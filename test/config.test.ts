@@ -16,37 +16,90 @@ describe('getConfig', () => {
 
   const load = async () => (await import('@fairgarden/members/lib/config')).getConfig()
 
-  it('works out signing in with the id service mounted beside it', async () => {
+  const site = async (segment: string, headers: Record<string, string> = {}) =>
+    (await import('@fairgarden/members/lib/site')).resolveSite(segment, new Headers(headers))
+  const MONOLITH = {
+    MONOLITH_MOUNTS: JSON.stringify({ '@fairgarden/id': '/id', '@fairgarden/members': '/members' }),
+    MONOLITH_APPS: JSON.stringify({
+      '@fairgarden/id': { mount: '/id', tenant: true },
+      '@fairgarden/members': { mount: '/members', tenant: true },
+    }),
+  }
+
+  it('works out signing in with the id service mounted beside it, for one tenant', async () => {
+    process.env.FG_TENANT = 'example.com'
     process.env.FG_ID_URL = 'https://example.com'
     process.env.FG_MEMBERS_URL = 'https://example.com'
     process.env.FG_MEMBERS_SECRET = 'session'
-    process.env.MONOLITH_MOUNTS = JSON.stringify({ '@fairgarden/id': '/id', '@fairgarden/members': '/members' })
+    Object.assign(process.env, MONOLITH)
     // the one variable both apps read, newest first
     process.env.FG_ID_SERVICE_MEMBERS_SECRET = 'newest older'
-    const config = await load()
-    expect(config.issuer).toBe('https://example.com/id')
-    expect(config.clientSecret).toBe('newest')
+    expect(await site('host~example.com', { host: 'example.com' })).toMatchObject({
+      single: true,
+      url: 'https://example.com/members',
+      basePath: '/members',
+      issuer: 'https://example.com/id',
+    })
+    expect((await load()).clientSecret).toBe('newest')
+  })
+
+  it("signs in on each tenant's own domain with id there, and on a preview with id under the tenant", async () => {
+    process.env.FG_MEMBERS_SECRET = 'session'
+    Object.assign(process.env, MONOLITH)
+    expect(await site('host~acme.org', { host: 'acme.org', 'x-forwarded-proto': 'https' })).toMatchObject({
+      tenant: 'acme.org',
+      single: false,
+      url: 'https://acme.org/members',
+      issuer: 'https://acme.org/id',
+    })
+    expect(await site('path~acme.org', { host: 'localhost:3000', 'x-forwarded-proto': 'http' })).toMatchObject({
+      inPath: true,
+      url: 'http://localhost:3000/members/acme.org',
+      basePath: '/members/acme.org',
+      issuer: 'http://localhost:3000/id/acme.org',
+    })
   })
 
   it('follows a Vercel deployment to its own domain, id and all', async () => {
+    process.env.FG_TENANT = 'example.com'
     process.env.VERCEL_ENV = 'preview'
     process.env.VERCEL_URL = 'core-abc123.vercel.app'
     process.env.FG_MEMBERS_SECRET = 'session'
-    process.env.MONOLITH_MOUNTS = JSON.stringify({ '@fairgarden/id': '/id', '@fairgarden/members': '/members' })
-    const config = await load()
-    expect(config.url).toBe('https://core-abc123.vercel.app/members')
-    expect(config.issuer).toBe('https://core-abc123.vercel.app/id')
+    Object.assign(process.env, MONOLITH)
+    expect(await site('host~example.com', { host: 'core-git-x.vercel.app' })).toMatchObject({
+      url: 'https://core-abc123.vercel.app/members',
+      issuer: 'https://core-abc123.vercel.app/id',
+    })
+  })
+
+  it("takes each tenant's id service from FG_MEMBERS_ID_URL, with {tenant} for its hostname", async () => {
+    process.env.FG_MEMBERS_SECRET = 'session'
+    process.env.FG_MEMBERS_ID_URL = 'http://localhost:3010/{tenant}'
+    expect((await site('path~acme.org', { host: 'localhost:3020', 'x-forwarded-proto': 'http' }))?.issuer).toBe(
+      'http://localhost:3010/acme.org'
+    )
   })
 
   it('will not guess where the id service is when deployed without it', async () => {
     process.env.FG_MEMBERS_URL = 'https://members.example.com'
     process.env.FG_MEMBERS_SECRET = 'session'
-    await expect(load()).rejects.toThrow(/Set FG_MEMBERS_ID_URL/)
+    await expect(site('host~members.example.com', { host: 'members.example.com' })).rejects.toThrow(
+      /Set FG_MEMBERS_ID_URL/
+    )
+  })
+
+  it('refuses a segment the rewrites did not write, and any tenant but the one it serves', async () => {
+    process.env.FG_MEMBERS_SECRET = 'session'
+    process.env.FG_MEMBERS_ID_URL = 'https://id.example.com'
+    expect(await site('acme.org', { host: 'acme.org' })).toBeUndefined()
+    vi.resetModules()
+    process.env.FG_TENANT = 'example.com'
+    expect(await site('host~acme.org', { host: 'acme.org' })).toBeUndefined()
   })
 
   it('reads its secrets from their slots once rotated, the shared one included', async () => {
     process.env.FG_MEMBERS_URL = 'https://example.com'
-    process.env.MONOLITH_MOUNTS = JSON.stringify({ '@fairgarden/id': '/id', '@fairgarden/members': '/members' })
+    Object.assign(process.env, MONOLITH)
     process.env.FG_MEMBERS_SECRET_A = 'session-before'
     process.env.FG_MEMBERS_SECRET_B = 'session-now'
     process.env.FG_MEMBERS_SECRET_CURRENT = 'B'

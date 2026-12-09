@@ -2,10 +2,14 @@ import { EncryptJWT, jwtDecrypt, type JWTPayload } from 'jose'
 import { cookies } from 'next/headers'
 import { getConfig } from './config.ts'
 import type { Address } from './policy.ts'
+import type { Site } from './site.ts'
 
 /**
  * The members session, and the state of a sign-in in progress, each kept in
- * an encrypted cookie: nothing about a session is stored server side.
+ * an encrypted cookie: nothing about a session is stored server side. Each
+ * names the tenant it was made on, and is scoped to that site's path, so a
+ * session on one site is never taken for one on another — on a preview,
+ * where every tenant shares an origin, least of all.
  */
 
 const SESSION_COOKIE = 'fg_members_session'
@@ -13,6 +17,8 @@ const FLOW_COOKIE = 'fg_members_flow'
 const SESSION_HOURS = 12
 
 export interface Session {
+  /** The site it was made on: a tenant's hostname. */
+  tenant: string
   sub: string
   email: string
   emailVerified: boolean
@@ -25,6 +31,7 @@ export interface Session {
 }
 
 export interface Flow {
+  tenant: string
   verifier: string
   state: string
   nonce: string
@@ -53,41 +60,45 @@ const open = async <T>(value: string | undefined): Promise<T | undefined> => {
   return undefined
 }
 
-// Only this app's own paths: inside a monolith the other apps share the origin,
-// and have no use for these.
-const cookiePath = () => getConfig().mount || '/'
+// Only this site's own paths: inside a monolith the other apps share the
+// origin, and on a preview every tenant does.
+const cookiePath = (site: Site) => site.basePath || '/'
 
-const cookieOptions = () => ({
+const cookieOptions = (site: Site) => ({
   httpOnly: true,
   sameSite: 'lax' as const,
-  secure: getConfig().url.startsWith('https:'),
-  path: cookiePath(),
+  secure: site.url.startsWith('https:'),
+  path: cookiePath(site),
 })
 
-export const currentSession = async (): Promise<Session | undefined> =>
-  open<Session>((await cookies()).get(SESSION_COOKIE)?.value)
-
-export const startSession = async (session: Session) => {
-  ;(await cookies()).set(SESSION_COOKIE, await seal({ ...session }, `${SESSION_HOURS}h`), {
-    ...cookieOptions(),
-    maxAge: SESSION_HOURS * 60 * 60,
-  })
+/** The session on this site, if there is one: one made on another is none. */
+export const currentSession = async (site: Site): Promise<Session | undefined> => {
+  const session = await open<Session>((await cookies()).get(SESSION_COOKIE)?.value)
+  return session?.tenant === site.tenant ? session : undefined
 }
 
-export const endSession = async () => {
-  ;(await cookies()).delete({ name: SESSION_COOKIE, path: cookiePath() })
+export const startSession = async (site: Site, session: Omit<Session, 'tenant'>) => {
+  ;(await cookies()).set(
+    SESSION_COOKIE,
+    await seal({ ...session, tenant: site.tenant }, `${SESSION_HOURS}h`),
+    { ...cookieOptions(site), maxAge: SESSION_HOURS * 60 * 60 }
+  )
 }
 
-export const saveFlow = async (flow: Flow) => {
-  ;(await cookies()).set(FLOW_COOKIE, await seal({ ...flow }, '10m'), {
-    ...cookieOptions(),
+export const endSession = async (site: Site) => {
+  ;(await cookies()).delete({ name: SESSION_COOKIE, path: cookiePath(site) })
+}
+
+export const saveFlow = async (site: Site, flow: Omit<Flow, 'tenant'>) => {
+  ;(await cookies()).set(FLOW_COOKIE, await seal({ ...flow, tenant: site.tenant }, '10m'), {
+    ...cookieOptions(site),
     maxAge: 10 * 60,
   })
 }
 
-export const takeFlow = async (): Promise<Flow | undefined> => {
+export const takeFlow = async (site: Site): Promise<Flow | undefined> => {
   const store = await cookies()
   const flow = await open<Flow>(store.get(FLOW_COOKIE)?.value)
-  store.delete({ name: FLOW_COOKIE, path: cookiePath() })
-  return flow
+  store.delete({ name: FLOW_COOKIE, path: cookiePath(site) })
+  return flow?.tenant === site.tenant ? flow : undefined
 }

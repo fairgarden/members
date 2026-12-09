@@ -1,10 +1,12 @@
-import { getConfig } from '@fairgarden/members/lib/config'
+import { resolveSite } from '@fairgarden/members/lib/site'
 
-// The OpenAPI 3.1 document for this service's API: so far, only the claims
-// reviews the id service sends. Their schema is the id service's own; it is
-// referenced rather than copied, so the two cannot drift.
-export const GET = () => {
-  const { url, issuer } = getConfig()
+// The OpenAPI 3.1 document for this service's API on a site: so far, only the
+// claims reviews the site's id service sends. Their schema is the id
+// service's own; it is referenced rather than copied, so the two cannot drift.
+export const GET = async (request: Request, { params }: { params: Promise<{ tenant: string }> }) => {
+  const site = resolveSite((await params).tenant, request.headers)
+  if (!site) return Response.json({ kind: 'Status', code: 404, reason: 'NotFound' }, { status: 404 })
+  const { url, issuer } = site
   const review = { $ref: `${issuer}/api/openapi/v3#/components/schemas/ClaimsReview` }
   const statusSchema = { $ref: `${issuer}/api/openapi/v3#/components/schemas/Status` }
   return Response.json({

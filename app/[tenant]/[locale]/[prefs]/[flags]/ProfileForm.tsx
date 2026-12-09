@@ -6,14 +6,18 @@ import { Button } from '@fairgarden/design/actions/button'
 import { Field, FieldDescription, FieldLabel } from '@fairgarden/design/forms/field'
 import { Form, FormActions, FormRow } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
+import type { Place } from '@fairgarden/members/lib/href'
 import { saveProfile } from './actions'
 
 /** The part of a member's profile they fill in themselves. */
 export function ProfileForm({
+  place,
   nickname,
   pronouns,
   bio,
 }: {
+  /** Where the page is: whose member this is. */
+  place: Place
   nickname: string | null
   pronouns: string | null
   bio: string | null
@@ -23,7 +27,7 @@ export function ProfileForm({
 
   const submit = async (values: Record<string, unknown>) => {
     setBusy(true)
-    const { error } = await saveProfile(values)
+    const { error } = await saveProfile(place, values)
     setResult(error ? { error } : { saved: true })
     setBusy(false)
   }

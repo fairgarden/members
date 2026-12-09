@@ -19,8 +19,10 @@ export const apply = async (
   purpose: 'Preview' | 'Join',
   code: string | undefined
 ): Promise<Application> => {
-  const found = code ? await findReferral(code) : undefined
+  // On the site the session was made on: a referral from another is none.
+  const found = code ? await findReferral(session.tenant, code) : undefined
   const admission = await decideAdmission({
+    tenant: session.tenant,
     user: { name: session.sub },
     purpose,
     applicant: {

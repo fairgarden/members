@@ -3,15 +3,21 @@ import { Button } from '@fairgarden/design/actions/button'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type from '@fairgarden/design/utils/type.module.css'
 import { apply } from '@fairgarden/members/lib/admission'
-import { getConfig } from '@fairgarden/members/lib/config'
-import { href } from '@fairgarden/members/lib/link'
+import { href, type Place } from '@fairgarden/members/lib/href'
 import { findMember, referralsOf, type Member } from '@fairgarden/members/lib/members'
 import { requestedScopes } from '@fairgarden/members/lib/policy'
 import { currentSession, type Session } from '@fairgarden/members/lib/session'
+import { siteOf } from '@fairgarden/members/lib/site-request'
+import type { Site } from '@fairgarden/members/lib/site'
+import ThemeToggle from '@fairgarden/members/lib/theme'
 import { Note, Panel, Section, Stack } from '@fairgarden/members/lib/ui/Panel'
 import { join, refer } from './actions'
 import styles from './home.module.css'
 import { ProfileForm } from './ProfileForm'
+
+// Who is signed in decides everything here, so every request renders afresh:
+// serving many tenants, no variant is built ahead for Next to learn that from.
+export const dynamic = 'force-dynamic'
 
 const ERRORS: Record<string, string> = {
   access_denied: 'You cancelled signing in.',
@@ -30,11 +36,12 @@ const STATUSES: Record<Member['status'], string> = {
 
 type Search = { error?: string; referral?: string }
 
-const signInHref = (returnTo: string, consent = false) =>
-  href(`/auth/login?${new URLSearchParams({ returnTo, ...(consent ? { consent: '' } : {}) })}`)
+/** To a route handler, which is the same for every locale: never `Link`, which would fetch it. */
+const signInHref = (place: Place, returnTo: string, consent = false) =>
+  href(`/auth/login?${new URLSearchParams({ returnTo, ...(consent ? { consent: '' } : {}) })}`, place)
 
-/** Where the organization's rules are shown in full: the id service's policy page. */
-const policyHref = () => `${getConfig().issuer}/policy`
+/** Where the organization's rules are shown in full: the id service's policy page, on this site. */
+const policyHref = (site: Site) => `${site.issuer}/policy`
 
 function ErrorAlert({ error }: { error?: string }) {
   if (!error) return null
@@ -45,9 +52,9 @@ function ErrorAlert({ error }: { error?: string }) {
   )
 }
 
-function SignOut() {
+function SignOut({ place }: { place: Place }) {
   return (
-    <form method="post" action={href('/auth/logout')}>
+    <form method="post" action={href('/auth/logout', place)}>
       <Button type="submit" variant="text">
         Sign Out
       </Button>
@@ -64,7 +71,7 @@ const unshared = async (session: Session) => {
     address: Boolean(session.address),
     residential_address: Boolean(session.residentialAddress),
   }
-  return (await requestedScopes()).filter((scope) => scope in shared && !shared[scope])
+  return (await requestedScopes(session.tenant)).filter((scope) => scope in shared && !shared[scope])
 }
 
 /**
@@ -72,7 +79,17 @@ const unshared = async (session: Session) => {
  * say about them joining, what to do about anything in the way, and the
  * button to ask.
  */
-async function JoinPanel({ session, search }: { session: Session; search: Search }) {
+async function JoinPanel({
+  site,
+  place,
+  session,
+  search,
+}: {
+  site: Site
+  place: Place
+  session: Session
+  search: Search
+}) {
   const { admission, referrer, referralUnavailable } = await apply(session, 'Preview', search.referral)
   const returnTo = search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/'
   const reasons = Object.entries(admission.reasons)
@@ -102,7 +119,7 @@ async function JoinPanel({ session, search }: { session: Session; search: Search
         </ul>
       ) : null}
       {admission.allowed ? (
-        <form action={join}>
+        <form action={join.bind(null, place)}>
           {referrer ? <input type="hidden" name="referral" value={search.referral} /> : null}
           <Button type="submit" variant="solid" size="lg">
             Join
@@ -113,14 +130,14 @@ async function JoinPanel({ session, search }: { session: Session; search: Search
           <Stack row>
             {missing.length > 0 ? (
               // Asks again what to share with Members, on the id service's own page.
-              <Button render={<a href={signInHref(returnTo, true)} />} nativeButton={false}>
+              <Button render={<a href={signInHref(place, returnTo, true)} />} nativeButton={false}>
                 Share More With Members
               </Button>
             ) : null}
-            <Button render={<a href={`${getConfig().issuer}/account`} />} nativeButton={false}>
+            <Button render={<a href={`${site.issuer}/account`} />} nativeButton={false}>
               Go to Your Account
             </Button>
-            <Button variant="text" render={<a href={signInHref(returnTo)} />} nativeButton={false}>
+            <Button variant="text" render={<a href={signInHref(place, returnTo)} />} nativeButton={false}>
               Check Again
             </Button>
           </Stack>
@@ -128,31 +145,31 @@ async function JoinPanel({ session, search }: { session: Session; search: Search
         </>
       )}
       <Note>
-        Who may join is set by the organization’s <a href={policyHref()}>policy</a>. Signed in as{' '}
+        Who may join is set by the organization’s <a href={policyHref(site)}>policy</a>. Signed in as{' '}
         {session.email}.
       </Note>
-      <SignOut />
+      <SignOut place={place} />
     </Panel>
   )
 }
 
 /** A member's referral links: each one lets one person join with them as referrer. */
-async function ReferralsSection({ member }: { member: Member }) {
-  const links = (await referralsOf(member.sub)).filter(
+async function ReferralsSection({ site, place, member }: { site: Site; place: Place; member: Member }) {
+  const links = (await referralsOf(site.tenant, member.sub)).filter(
     (referral) => !referral.usedBy && referral.expiresAt > new Date()
   )
   return (
     <Section title="Refer someone">
       <Note>
         Give someone you vouch for a link; it works once, for 30 days. Whether a referral counts is up to
-        the organization’s <a href={policyHref()}>policy</a>.
+        the organization’s <a href={policyHref(site)}>policy</a>.
       </Note>
       {links.length > 0 ? (
         <ul className={styles.list} id="referrals">
           {links.map((referral) => (
             <li key={referral.id} className={styles.link}>
               <span className={`${type.typeData} ${styles.url}`}>
-                {`${getConfig().url}/?referral=${referral.id}`}
+                {`${site.url}/?referral=${referral.id}`}
               </span>
               <span className={styles.muted}>
                 Until {referral.expiresAt.toLocaleDateString('en', { dateStyle: 'medium' })}
@@ -161,7 +178,7 @@ async function ReferralsSection({ member }: { member: Member }) {
           ))}
         </ul>
       ) : null}
-      <form action={refer}>
+      <form action={refer.bind(null, place)}>
         <Button type="submit">Create a Referral Link</Button>
       </form>
     </Section>
@@ -174,9 +191,18 @@ async function ReferralsSection({ member }: { member: Member }) {
  * addresses — lives in the id service, and is only here because they agreed
  * to share it. Someone who is not a member yet is shown how to become one.
  */
-export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
+export default async function Home({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ tenant: string; locale: string }>
+  searchParams: Promise<Search>
+}) {
+  const { tenant, locale } = await params
+  const place: Place = { tenant, locale }
+  const site = await siteOf(tenant)
   const search = await searchParams
-  const session = await currentSession()
+  const session = await currentSession(site)
 
   if (!session) {
     const returnTo = search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/'
@@ -198,7 +224,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             // A route handler that sends the browser to the id service, so a
             // full navigation rather than a client-side one.
             // Without an email address there is nothing to keep, so ask again what to share.
-            render={<a href={signInHref(returnTo, search.error === 'email_needed')} />}
+            render={<a href={signInHref(place, returnTo, search.error === 'email_needed')} />}
             nativeButton={false}
           >
             Sign In
@@ -208,8 +234,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
     )
   }
 
-  const member = await findMember(session.sub)
-  if (!member) return <JoinPanel session={session} search={search} />
+  const member = await findMember(site.tenant, session.sub)
+  if (!member) return <JoinPanel site={site} place={place} session={session} search={search} />
 
   return (
     <Panel
@@ -232,17 +258,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         </Note>
       </Section>
       <Section title="Your profile">
-        <ProfileForm nickname={member.nickname} pronouns={member.pronouns} bio={member.bio} />
+        <ProfileForm place={place} nickname={member.nickname} pronouns={member.pronouns} bio={member.bio} />
       </Section>
-      <ReferralsSection member={member} />
+      <ReferralsSection site={site} place={place} member={member} />
       <Section title="Your account">
         <Note>Your email, name, phone number and addresses are kept by your account, which decides who else sees them.</Note>
         <Stack row>
-          <Button render={<a href={`${getConfig().issuer}/account`} />} nativeButton={false}>
+          <Button render={<a href={`${site.issuer}/account`} />} nativeButton={false}>
             Manage Your Account
           </Button>
-          <SignOut />
+          <SignOut place={place} />
         </Stack>
+      </Section>
+      <Section title="Appearance">
+        <ThemeToggle />
       </Section>
     </Panel>
   )

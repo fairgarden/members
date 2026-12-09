@@ -5,13 +5,15 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toEntry } from '@fairgarden/policy/drizzle'
 import { ROOT, useDatabase } from './helpers/database'
 
 const membership = { membership: { status: 'active', since: '2026-01-01T00:00:00.000Z', roles: ['steward'] } }
+const TENANT = 'one.test'
 const input = (subject: string, client = 'events') => ({
+  tenant: TENANT,
   user: { name: subject },
   client: { id: client, name: client },
   purpose: 'Release',
@@ -19,6 +21,7 @@ const input = (subject: string, client = 'events') => ({
 })
 
 const applying = (subject: string, overrides: Record<string, unknown> = {}) => ({
+  tenant: TENANT,
   user: { name: subject },
   purpose: 'Join' as const,
   applicant: {
@@ -40,10 +43,15 @@ const load = async (env: Record<string, string> = {}) => {
   return import('@fairgarden/members/lib/policy')
 }
 
-const recorded = async (subject: string) => {
+const recorded = async (subject: string, tenant = TENANT) => {
   const { db } = await import('@fairgarden/members/lib/db')
   const { policyDecisions } = await import('@fairgarden/members/lib/schema')
-  return (await (await db()).select().from(policyDecisions).where(eq(policyDecisions.subject, subject))).map(toEntry)
+  return (
+    await (await db())
+      .select()
+      .from(policyDecisions)
+      .where(and(eq(policyDecisions.tenant, tenant), eq(policyDecisions.subject, subject)))
+  ).map(toEntry)
 }
 
 describe("the members service's own policy", () => {
@@ -57,12 +65,13 @@ describe("the members service's own policy", () => {
     const [entry] = await recorded('m1')
     expect(entry).toMatchObject({
       path: 'fairgarden/members/release',
-      input: { user: { name: 'm1' }, client: { id: 'events' }, purpose: 'Release' },
+      input: { tenant: TENANT, user: { name: 'm1' }, client: { id: 'events' }, purpose: 'Release' },
       result: { claims: membership },
       erased: ['/input/claims'],
       labels: { service: 'members', engine: 'builtin' },
     })
     expect(entry.input).not.toHaveProperty('claims')
+    expect(await recorded('m1', 'other.test')).toEqual([])
   })
 
   it('can keep claims from a service, and say why', async () => {
@@ -106,13 +115,13 @@ describe("the members service's own policy", () => {
       status: 'active',
       reasons: { policy: 'Joining is unavailable right now. Try again later.' },
     })
-    expect(await policy.requestedScopes()).toEqual(['openid', 'email', 'profile'])
+    expect(await policy.requestedScopes(TENANT)).toEqual(['openid', 'email', 'profile'])
   })
 
   it('lets anyone join by default, straight away, and asks only for what membership needs', async () => {
     const policy = await load()
     expect(await policy.decideAdmission(applying('m5'))).toEqual({ allowed: true, status: 'active', reasons: {} })
-    expect(await policy.requestedScopes()).toEqual(['openid', 'email', 'profile'])
+    expect(await policy.requestedScopes(TENANT)).toEqual(['openid', 'email', 'profile'])
     // Who they are, beyond their sub, and where they live are not kept in the record.
     const [entry] = await recorded('m5')
     expect(entry).toMatchObject({
@@ -153,13 +162,13 @@ describe("the members service's own policy", () => {
       const policy = await load(build())
       expect(await policy.decideRelease(input('m4'))).toEqual({ claims: membership, reasons: {} })
       expect(await policy.decideAdmission(applying('m4'))).toEqual({ allowed: true, status: 'active', reasons: {} })
-      expect(await policy.requestedScopes()).toEqual(['openid', 'email', 'profile'])
+      expect(await policy.requestedScopes(TENANT)).toEqual(['openid', 'email', 'profile'])
     })
 
     it("follows an organization's bylaws on who may join", async () => {
       const policy = await load(build({ bylaws: true }))
       // The address is asked for, because who may join depends on it.
-      expect(await policy.requestedScopes()).toEqual(['openid', 'email', 'profile', 'residential_address'])
+      expect(await policy.requestedScopes(TENANT)).toEqual(['openid', 'email', 'profile', 'residential_address'])
 
       const referral = { referral: { by: { name: 'old', status: 'active', roles: [], since: '2025-01-01T00:00:00Z' } } }
       expect(await policy.decideAdmission(applying('m6', referral))).toEqual({

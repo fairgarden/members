@@ -14,6 +14,7 @@
     "app",
     "public",
     "next.config.ts",
+    "proxy.ts",
     "lib",
     "drizzle",
     "drizzle.config.ts",
@@ -48,6 +49,7 @@
     "@electric-sql/pglite": "^0.6.1",
     "@electric-sql/pglite-socket": "^0.3.1",
     "@fairgarden/distribution": "^0.1.0-alpha.7",
+    "@fairgarden/indicators": "^0.1.0-alpha.1",
     "@fairgarden/monolith": "^0.1.0-alpha.0",
     "@fairgarden/policy": "^0.1.0-alpha.0",
     "classnames": "^2.5.1",
@@ -99,6 +101,10 @@
       "claims": "membership"
     },
     "env": {
+      "FG_TENANT": {
+        "description": "Serve this one tenant, by its hostname, on every host, with no tenant in any path; read when building. Leave it out to serve many.",
+        "example": "example.org"
+      },
       "FG_MEMBERS_SECRET": {
         "description": "Encrypts the session cookie.",
         "required": "deployed",
@@ -106,7 +112,7 @@
         "rotate": true
       },
       "FG_MEMBERS_ID_URL": {
-        "description": "The id service's issuer: its FG_ID_URL, and its mount point if a monolith serves it.",
+        "description": "The id service's issuer: its FG_ID_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname.",
         "required": "deployed",
         "example": "https://id.example.org",
         "unlessMounted": "@fairgarden/id"
