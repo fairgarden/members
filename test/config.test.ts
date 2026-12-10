@@ -102,9 +102,9 @@ describe('getConfig', () => {
     Object.assign(process.env, MONOLITH)
     process.env.FG_MEMBERS_SECRET_A = 'session-before'
     process.env.FG_MEMBERS_SECRET_B = 'session-now'
-    process.env.FG_MEMBERS_SECRET_CURRENT = 'B'
+    process.env.FG_MEMBERS_ROTATION = 'B'
     process.env.FG_ID_SERVICE_MEMBERS_SECRET_A = 'client-now'
-    process.env.FG_ID_SERVICE_MEMBERS_SECRET_CURRENT = 'A'
+    process.env.FG_ID_SERVICE_MEMBERS_ROTATION = 'A'
     const config = await load()
     expect(config.sessionKeys).toHaveLength(2)
     expect(Buffer.from(config.sessionKeys[0])).toEqual(createHash('sha256').update('session-now').digest())
