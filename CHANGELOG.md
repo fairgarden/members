@@ -2,7 +2,7 @@
 
 ## 0.1.0-alpha.0
 
-- Email templates for a nonprofit's receipts, recurring gifts, failed payments, giving statements, appeals, newsletters, event invitations and registrations, volunteer shifts and membership renewals, in `emails/`, built from `@fairgarden/design`'s email components and documented under Emails, with previews (draft)
+- Email templates for a nonprofit's receipts, recurring gifts, failed payments, giving statements, appeals, newsletters, event invitations and registrations, volunteer shifts and membership renewals, in `emails/`, built from `@fairgarden/design`'s email components and documented under Emails, with previews  (draft) ([#9](https://github.com/fairgarden/members/pull/9))
 - **Breaking:** Rotated secrets are pointed at by `FG_MEMBERS_ROTATION` and its like, not `*_SECRET_CURRENT`, which Vercel flagged as a readable secret; needs `@fairgarden/distribution` 0.1.0-alpha.8 ([#8](https://github.com/fairgarden/members/pull/8))
 - Update dependencies, among them Next 16.5, ESLint 10 and PGlite 0.6. PGlite 0.6 runs PostgreSQL 19, which cannot open the PostgreSQL 18 database an earlier version left in `.data/members`: delete that directory and the next start creates and migrates a new one ([#4](https://github.com/fairgarden/members/pull/4))
 - Don't install a second workspace before `pnpm run` inside a distribution ([#5](https://github.com/fairgarden/members/pull/5))
