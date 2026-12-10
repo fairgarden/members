@@ -1,0 +1,64 @@
+# Giving Statement
+
+A year-end summary of a donor's gifts, for their taxes: every gift in a table, the total and the tax statement.
+
+```tsx
+import { GivingStatement } from '@fairgarden/members/emails/giving-statement'
+import { render } from 'react-email'
+
+const html = await render(
+  <GivingStatement
+    organization={organization}
+    donor={{ name: donor.name, greetingName: donor.firstName }}
+    year={2026}
+    gifts={gifts.map((gift) => ({ date: gift.receivedOn, designation: gift.fund, amount: gift.amount }))}
+    pdfUrl={statement.pdfUrl}
+  />
+)
+```
+
+## When to send it
+
+Once a year, in January, to every donor who gave in the past year, before they file their taxes. It replaces nothing: each gift already had its [Donation Receipt](/emails/donation-receipt).
+
+## What it shows
+
+The masthead and "Your 2026 giving statement" (`heading`), a lead with the year's total and number of gifts, a message you can replace (`message`), "Download Your Statement" when there is a PDF (`pdfUrl`) and the sign-off. On a white band, a table of the year's gifts (date, designation, amount) with the total on its double rule, notes under it, and the tax statement. Amounts keep their cents in every row when any gift has them, so the column aligns. A gift without a designation shows "—", defined in the notes. Keep a year's list to what reads well in an email: a monthly donor's twelve gifts fit; a weekly donor's belong in the PDF.
+
+## Tax and legal content
+
+The tax statement names the organization's legal name, tax status and tax identifier, then says no goods or services were provided in exchange for these contributions. A gift given partly for goods or services (a dinner ticket) takes `goodsAndServices` with its description and fair-market value: a lettered note under the table names it, and the statement discloses the total fair-market value and the deductible amount. A statement is transactional email: the footer shows the postal address and manage preferences, not unsubscribe.
+
+## Preview
+
+[Open the preview](/preview/emails/giving-statement): four gifts in 2026, one of them two dinner tickets.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| donor\* | `Person` | The donor: greeted by `greetingName`, named on the statement by `name`. |
+| year\* | `number` | The tax year the statement covers: `2026`. |
+| gifts\* | `readonly StatementGift[]` | Every gift that year, in date order. |
+| pdfUrl | `string` | A PDF of the statement, for the donor's records: the "Download Your Statement" button. |
+| heading | `string` | The heading, the email's one h1. Default "Your *year* giving statement". |
+| message | `React.ReactNode` | The message under the lead, as a string, strings (a paragraph each) or `Text` elements. Default: a thank-you for the year and a note on the statement. |
+| signature | `Signature \| null` | The sign-off. Default "With gratitude," from "Everyone at *organization*"; `null` for none. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl`.
+
+### StatementGift
+
+```ts
+/** One gift on a giving statement. */
+interface StatementGift {
+  /** The day it was received: `2026-03-14` or a Date. */
+  date: string | Date
+  /** The fund or campaign it was designated to; omitted, "—" (defined in the table's notes). */
+  designation?: string
+  /** Its amount, in `currency`. */
+  amount: number
+  /** What the donor received in return for this gift, with its fair-market value: noted under the table and in the tax statement. */
+  goodsAndServices?: GoodsAndServices
+}
+```

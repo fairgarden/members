@@ -21,7 +21,12 @@
       {
         "name": "next"
       }
-    ]
+    ],
+    "paths": {
+      "@fairgarden/members/emails/*": [
+        "../emails/*"
+      ]
+    }
   },
   "include": [
     "next-env.d.ts",

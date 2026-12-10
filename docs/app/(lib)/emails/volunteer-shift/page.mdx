@@ -1,0 +1,77 @@
+# Volunteer Shift
+
+A volunteer shift's confirmation or reminder: the role, when and where, what to bring and wear, and who to ask.
+
+```tsx
+import { VolunteerShift } from '@fairgarden/members/emails/volunteer-shift'
+import { render } from 'react-email'
+
+const html = await render(
+  <VolunteerShift
+    kind="reminder"
+    organization={organization}
+    volunteer={{ name: volunteer.name, greetingName: volunteer.firstName }}
+    role={shift.role}
+    time={{ start: shift.startsAt, end: shift.endsAt, timeZone: 'America/Los_Angeles' }}
+    place={{ name: shift.site, address: shift.addressLines, mapUrl: shift.mapUrl, note: shift.checkInNote }}
+    bring={shift.bring}
+    wear={shift.wear}
+    coordinator={{ name: lead.name, title: 'Volunteer Coordinator', email: lead.email, phone: lead.phone }}
+    cancelUrl={`https://example.org/volunteer/shifts/${shift.id}/cancel`}
+  />
+)
+```
+
+## When to send it
+
+`kind="confirmation"` (default) right after someone signs up for a shift; `kind="reminder"` a day or two before it. Both carry every detail, so the reminder stands on its own.
+
+## What it shows
+
+The masthead and the heading: "Thanks for signing up, Maya", or for a reminder "See you Saturday, Maya", the weekday read in the shift's time zone (`heading` overrides it). A lead with the date and an optional `message`. Then the role and what it involves, when and where as two labelled cells side by side, stacked on phones (the hours with their time zone, a note such as "arrive 10 minutes early", the place's address, its check-in note and "Get directions"), and "Add to Calendar". On a white band, what to bring and what to wear as two lists, side by side (stacked on phones), and the coordinator's profile: their name, role, and email and phone as links. Then "Can't Make It?" (`cancelUrl`), so a volunteer who can't come says so instead of not showing up, and the sign-off.
+
+## Legal content
+
+A shift confirmation or reminder is transactional email: the footer shows the postal address and manage preferences, not unsubscribe.
+
+## Preview
+
+[Open the preview](/preview/emails/volunteer-shift): a trail crew shift on Saturday morning, sent on Thursday.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| kind | `'confirmation' \| 'reminder'` | `confirmation` (default): sent on sign-up. `reminder`: sent a day or two before the shift. |
+| volunteer\* | `Person` | The volunteer, greeted by `greetingName`. |
+| role\* | `string` | The role they signed up for, in sentence case: "Trail crew". |
+| roleDescription | `React.ReactNode` | What the role involves, a sentence or two. |
+| time\* | `EventTime` | When the shift starts and ends, in its own time zone. |
+| timeNote | `React.ReactNode` | A line under the hours: "Please arrive 10 minutes early to sign in." |
+| place\* | `Place` | Where to report: the place, its address, a map link and a note (where to park, where to check in). |
+| bring | `readonly React.ReactNode[]` | What to bring, a short phrase each. |
+| wear | `readonly React.ReactNode[]` | What to wear, a short phrase each. |
+| coordinator | `Coordinator` | Who to contact with questions. |
+| cancelUrl\* | `string` | Where the volunteer cancels or swaps the shift: the "Can't Make It?" button. |
+| calendarUrl | `string` | An iCalendar (`.ics`) file for the shift: the "Add to Calendar" link. |
+| heading | `string` | The heading, the email's one h1. Default "Thanks for signing up, *greeting name*", or for a reminder "See you *weekday*, *greeting name*". |
+| message | `React.ReactNode` | The message under the lead, as a string, strings (a paragraph each) or `Text` elements. |
+| signature | `Signature \| null` | The sign-off. Default "Thank you for your time," from "Everyone at *organization*"; `null` for none. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl`.
+
+### Coordinator
+
+```ts
+/** The person volunteers turn to about a shift. */
+interface Coordinator {
+  /** Their name. */
+  name: string
+  /** Their role: "Volunteer Coordinator". */
+  title?: string
+  /** Their email address. */
+  email?: string
+  /** Their phone number, as it should read. */
+  phone?: string
+}
+```

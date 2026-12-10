@@ -16,6 +16,7 @@
     "next.config.ts",
     "proxy.ts",
     "lib",
+    "emails",
     "drizzle",
     "drizzle.config.ts",
     "policies"
@@ -59,7 +60,8 @@
     "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-email": "^6.11.19"
   },
   "peerDependencies": {
     "@fairgarden/design": "^0.1.0-alpha.0"

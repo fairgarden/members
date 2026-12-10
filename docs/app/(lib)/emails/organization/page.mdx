@@ -1,0 +1,222 @@
+# Organization
+
+The organization every email is from, the props every email takes, and the pieces the emails share.
+
+```tsx
+import type { Organization } from '@fairgarden/members/emails/organization'
+
+export const organization: Organization = {
+  name: 'Riverbend Land Trust',
+  legalName: 'Riverbend Land Trust, Inc.',
+  website: 'https://riverbend.example.org',
+  address: ['12 Mill Road', 'Riverbend, OR 97000'],
+  email: 'hello@riverbend.example.org',
+  phone: '(541) 555-0142',
+  taxId: '93-1234567',
+  preferencesUrl: 'https://riverbend.example.org/email/preferences',
+  unsubscribeUrl: 'https://riverbend.example.org/email/unsubscribe',
+  privacyUrl: 'https://riverbend.example.org/privacy',
+}
+```
+
+Pass the same `organization` to every email. Its name and logo make the masthead at the head of each email; its postal address, email, phone, website and links fill the footer, on the night band, at its foot; its legal name, tax standing and tax identifier go on receipts.
+
+## The organization
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| name\* | `string` | The name readers know, in the masthead and the footer. |
+| legalName | `string` | The registered name, on receipts, when it differs from `name`. |
+| logo | `{ src: string; alt?: string }` | The mark, at an absolute URL (an image the client can fetch), shown 40 px tall beside the name, on a round plate of the ground's light ink in dark scopes, as the web lockup does. |
+| website\* | `string` | The website, linked from the footer. |
+| address\* | `readonly string[]` | The postal address, a line each: anti-spam law (CAN-SPAM, CASL) wants it in every bulk email. |
+| email | `string` | A reply-to address for questions, shown in the footer. |
+| phone | `string` | A phone number, shown in the footer. |
+| taxId | `string` | The tax identifier printed on receipts (the EIN in the United States). |
+| taxIdLabel | `string` | What the tax identifier is called on receipts. Default "EIN". |
+| taxStatus | `string` | The organization's tax standing, completing "*legal name* is …" on receipts. Default "a 501(c)(3) tax-exempt organization". |
+| preferencesUrl | `string` | Where readers manage their email: required for bulk email. |
+| unsubscribeUrl | `string` | One-click unsubscribe. |
+| privacyUrl | `string` | The privacy policy. |
+
+Required fields are marked \*.
+
+## Common props
+
+Every email takes these besides its own. Money and dates are formatted with `locale` and `currency`; event times are shown in the event's own time zone.
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| organization\* | `Organization` | The organization that sends the email: its masthead, its footer and, on receipts, its tax standing. |
+| preview | `string` | The line an inbox shows after the subject, up to 200 characters, and the plain-text version's first line (where clients such as Thunderbird read their preview). Default: a sentence from the email. |
+| lang | `string` | The email's language, for screen readers and hyphenation. Default: `locale`, else `en`. |
+| locale | `string` | A BCP 47 locale for numbers and dates. Default `en-US`. |
+| currency | `string` | An ISO 4217 currency. Default `USD`. |
+| ground | `PageGroundPreset` | The page ground: `paper` (default), `white` or a pastel (`tide`, `meadow`, `pollen`, `apricot`, `rose`, `heather`). |
+| fontOrigin | `string \| null` | Where the webfonts are fetched from (Email's `fontOrigin`): an npm mirror; `null` for the system faces. Default jsDelivr. |
+| print | `PrintMode` | How it prints (Email's `print`), from a mail client or to post as a letter: `mono` (default) black and white, or `color`. The rendered html element's `data-print` carries it, so it can be switched after. |
+| reason | `React.ReactNode` | The footer's colophon: why the reader got this email. Default: a line for the template. |
+| preferencesUrl | `string` | The reader's own manage-preferences link, in place of the organization's `preferencesUrl`. |
+| unsubscribeUrl | `string` | The reader's own one-click unsubscribe link, in place of the organization's `unsubscribeUrl`. A bulk email must have one: the template throws without either. |
+
+`unsubscribeUrl` is for the bulk emails: [Appeal](/emails/appeal), [Newsletter](/emails/newsletter), [Event Invitation](/emails/event-invitation) and [Membership Renewal](/emails/membership-renewal).
+
+## Bulk and transactional email
+
+An appeal, a newsletter, an event invitation and a membership renewal are bulk (marketing) email: the footer carries the postal address, manage preferences and unsubscribe, which CAN-SPAM and CASL require. Pass each reader's own one-click `unsubscribeUrl` (and `preferencesUrl`), or set them on the organization: a bulk email throws rather than render without an unsubscribe link or a postal address. Send the matching `List-Unsubscribe` and `List-Unsubscribe-Post` headers with it from your mail service.
+
+Receipts, confirmations, reminders and statements are transactional email: the footer shows the postal address and manage preferences, never unsubscribe.
+
+## Rendering
+
+`render` from `react-email` turns an email into the HTML a mail client receives, and with `plainText` into the plain-text version to send beside it.
+
+```tsx
+import { render } from 'react-email'
+import { DonationReceipt } from '@fairgarden/members/emails/donation-receipt'
+
+const email = (
+  <DonationReceipt
+    organization={organization}
+    donor={{ name: 'Maya Ortiz', greetingName: 'Maya' }}
+    amount={250}
+    date="2026-12-09"
+    receiptNumber="RLT-2026-004213"
+  />
+)
+const html = await render(email)
+const text = await render(email, { plainText: true })
+```
+
+The emails are built from the design system's email components (`@fairgarden/design/email/…`), so they need a `@fairgarden/design` release that has them, with `react-email` beside it. Each email's page links a preview (`/preview/emails/…`) that renders it with the sample data in `app/(lib)/emails/samples.ts`; the previews work once that release is out.
+
+## Building blocks
+
+For an email of your own, `@fairgarden/members/emails/organization` exports the frame and the pieces the emails share:
+
+| Export | What it is |
+| :--- | :--- |
+| `OrganizationEmail` | The frame: the design system's `Email` with the masthead at its head and the footer at its foot. `kind="bulk"` adds unsubscribe and throws without it. |
+| `Masthead` | The organization's lockup. |
+| `TaxStatement` | A receipt's tax statement, with the goods-and-services disclosure and the deductible amount. |
+| `EventDetails` | When and where, as a Spec Grid, with "Get directions". |
+| `Group`, `Prose`, `BulletList` | A tight group inside a Section; strings as paragraphs; a bulleted list. |
+| `SignOff`, `TestimonialQuote`, `ContactLinks` | The sign-off; a real person's words as a Quote; an email address and a phone number as links. |
+| `heroPhoto` | A photo as the Image a Hero takes. |
+| `formatMoney`, `formatDate`, `formatEventDate`, `formatEventTime` | Money, dates and event times in the reader's locale: dates read in UTC, event times in the event's own zone. |
+| `frequencyAdjective`, `frequencyEvery`, `frequencyPhrase`, `capitalize`, `countOf`, `unbroken`, `telHref` | Words for a recurring gift's frequency, counts, and phone numbers that never break. |
+
+An email is built from the design system's email components alone: no React Email component, no HTML element, no `style`, `className` or `dangerouslySetInnerHTML`, nothing from `@fairgarden/design/utils/…` and no web component, which `eslint` enforces in `emails/`. What an email needs that the components can't say is a component to add to the design system, not a style to write here. Every email takes everything it shows as props.
+
+## Shared types
+
+`PrintMode` comes from `@fairgarden/design/email/email`; `PageGroundPreset` (the `ground` an `Email` takes) and `TemplateProps`, `BulkTemplateProps` and `Locale` (the common props) from `@fairgarden/members/emails/organization`, with these:
+
+### Person
+
+```ts
+/** The reader an email is for. */
+interface Person {
+  /** The full name, as on a receipt or a registration. */
+  name: string
+  /** The name to greet them by, a first or preferred name. Default `name`. */
+  greetingName?: string
+}
+```
+
+### Signature
+
+```ts
+/** Who signs an email. */
+interface Signature {
+  /** The closing line. Default "With gratitude,". */
+  closing?: string
+  /** The name of the person (or team) signing. */
+  name: string
+  /** Their role, under the name: "Executive Director". */
+  title?: string
+}
+```
+
+### EventTime
+
+```ts
+/** When something happens: its start, its end and the time zone it is read in. */
+interface EventTime {
+  /** The start, an ISO 8601 date and time with its offset (`2026-12-12T18:00:00-08:00`) or a Date. */
+  start: string | Date
+  /** The end, on the same day; omitted, only the start time shows. */
+  end?: string | Date
+  /** The IANA time zone the times are shown in, the event's own (`America/Los_Angeles`). */
+  timeZone: string
+  /** The zone as words, after the times ("Pacific Time"). Default: the locale's short name ("PST"). */
+  timeZoneLabel?: string
+}
+```
+
+### Place
+
+```ts
+/** Where something happens. */
+interface Place {
+  /** The venue: "Mill Road Barn". */
+  name: string
+  /** Its street address, a line each. */
+  address?: readonly string[]
+  /** A map or directions link (an absolute URL). */
+  mapUrl?: string
+  /** A note under the address: parking, the entrance, access. */
+  note?: React.ReactNode
+}
+```
+
+### ImageSource
+
+```ts
+/** A photo for an email. */
+interface ImageSource {
+  /** An absolute URL the client can fetch; crop it at the source to the shape it shows in. */
+  src: string
+  /** What the photo shows, for readers who can't see it; empty (`''`) when it only decorates. */
+  alt: string
+  /** Its width in px at the email's full column (552). Default 552. */
+  width?: number
+  /** Its height in px at that width. Default: two thirds of the width (3:2). */
+  height?: number
+}
+```
+
+### Testimonial
+
+```ts
+/** A quotation from a real person: never fabricate or anonymize one. */
+interface Testimonial {
+  /** Their words, up to about 40 words, without quote marks. */
+  text: string
+  /** Who said it. */
+  name: string
+  /** Their role or relation: "Pantry guest and volunteer". */
+  role?: string
+  /** Their photo, cropped to a circle beside the name. */
+  portrait?: { src: string; alt?: string }
+}
+```
+
+### GoodsAndServices
+
+```ts
+/** What a donor received in return for a contribution (a dinner, a gift): the quid pro quo disclosure. */
+interface GoodsAndServices {
+  /** What they received, completing "In exchange for this contribution you received …": "two dinner tickets". */
+  description: string
+  /** A good-faith estimate of its fair-market value, in the email's currency. */
+  value: number
+}
+```
+
+### Frequency
+
+```ts
+/** How often a recurring gift is charged. */
+type Frequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly'
+```

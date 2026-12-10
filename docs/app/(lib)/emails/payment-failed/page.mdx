@@ -1,0 +1,55 @@
+# Payment Failed
+
+A recurring gift's charge failed: what went wrong, what happens next, and one button to fix it.
+
+```tsx
+import { PaymentFailed } from '@fairgarden/members/emails/payment-failed'
+import { render } from 'react-email'
+
+const html = await render(
+  <PaymentFailed
+    organization={organization}
+    donor={{ name: donor.name, greetingName: donor.firstName }}
+    amount={plan.amount}
+    failedDate={charge.attemptedOn}
+    paymentMethod={plan.paymentMethod}
+    failureReason="The card has expired."
+    retryDate={charge.nextRetryOn}
+    updateUrl={`https://example.org/account/payment?plan=${plan.id}`}
+  />
+)
+```
+
+## When to send it
+
+When a recurring gift's charge is declined, from the payment processor's webhook. Send it once per failed charge: with `retryDate` while a retry is scheduled, and without it once retries are exhausted and the gift is paused.
+
+## What it shows
+
+The masthead and "Your monthly gift didn't go through" (`heading`), a lead thanking the donor for giving, then an Alert: a warning while a retry is scheduled ("We'll try again on …"), danger once the gift is paused. `failureReason` says why in plain words; keep processor codes out of it. Then the solid "Update Payment Method" button, the email's single action at its tallest size, a reassurance you can replace (`message`), the organization's email and phone for questions, and the sign-off.
+
+## Legal content
+
+A failed-payment notice is transactional email: the footer shows the postal address and the manage-preferences link, not unsubscribe. The email never asks for card details; `updateUrl` goes to your own secure page.
+
+## Preview
+
+[Open the preview](/preview/emails/payment-failed): an expired card, with a retry a week later.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| donor\* | `Person` | The donor, greeted by `greetingName`. |
+| amount\* | `number` | The gift's amount, in `currency`. |
+| frequency | `Frequency` | How often the gift repeats. Default `monthly`. |
+| failedDate\* | `string \| Date` | The day the charge failed: `2026-12-01` or a Date. |
+| paymentMethod | `string` | The payment method that failed: "Visa ending in 4242". |
+| failureReason | `string` | Why it failed, in plain words, as a sentence: "The card has expired." |
+| retryDate | `string \| Date` | The day the charge will be tried again. Omitted, there is no retry: the gift is paused until the donor updates their payment method, and the alert turns from warning to danger. |
+| updateUrl\* | `string` | Where the donor updates their payment method: the "Update Payment Method" button. |
+| heading | `string` | The heading, the email's one h1. Default "Your *frequency* gift didn't go through". |
+| message | `React.ReactNode` | The reassurance under the button, as a string, strings (a paragraph each) or `Text` elements. Default: it takes a minute, nothing else changes. |
+| signature | `Signature \| null` | The sign-off. Default "Thank you," from "Everyone at *organization*"; `null` for none. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl`.

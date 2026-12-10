@@ -1,0 +1,111 @@
+# Appeal
+
+A fundraising campaign's letter: the story, progress toward the goal, suggested gifts, a matching gift and a voice from the work.
+
+```tsx
+import { Appeal } from '@fairgarden/members/emails/appeal'
+import { render } from 'react-email'
+
+const html = await render(
+  <Appeal
+    organization={organization}
+    recipient={{ name: contact.name, greetingName: contact.firstName }}
+    unsubscribeUrl={contact.unsubscribeUrl}
+    campaign="Year-end appeal"
+    headline="Help us keep Heron Bend wild, forever"
+    story={campaign.paragraphs}
+    progress={{ raised: campaign.raised, goal: campaign.goal, deadline: campaign.closesOn }}
+    giveUrl={campaign.givingPageUrl}
+  />
+)
+```
+
+## When to send it
+
+To your list during a campaign: the launch, a midpoint update with the new total, and the last days before the deadline. Re-render it for each send so the Meter shows today's total.
+
+## What it shows
+
+The masthead, then the hero: the campaign's name over the headline (the email's h1) and an optional photo below them (`image`, with its alt text, 552 × 368 at 3:2). Then "Dear Maya," when there is a `recipient`, and the `story`: strings (a paragraph each) or `Text` elements of your own. Then a Meter of what's raised toward the goal (`progress`, with the donor count and the closing date in a caption), the suggested gifts as outline buttons ("Give $50", each to its own giving page) and the solid "Give Today". An optional matching gift (`match`) sits on the amber campaign field with "Double Your Gift"; an optional testimonial (`quote`) on a pastel band (`accentGround`, default meadow), and the letter closes with the sign-off and a P.S. (`postscript`). Quote only real people, with their permission, never invented or anonymized.
+
+## Legal content
+
+An appeal is bulk email. Its footer carries the postal address, manage preferences and unsubscribe, which CAN-SPAM and CASL require: pass each reader's own one-click `unsubscribeUrl` (and `preferencesUrl`), or set them on the organization. The template throws rather than render a bulk email without an unsubscribe link or a postal address. Send the matching `List-Unsubscribe` and `List-Unsubscribe-Post` headers with it from your mail service.
+
+## Preview
+
+[Open the preview](/preview/emails/appeal): a land trust's year-end campaign, two thirds of the way to its goal, with a foundation's match.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| recipient | `Person` | The reader, greeted "Dear *greeting name*,"; omitted, the letter opens without a salutation. |
+| campaign | `string` | The campaign's name, the eyebrow over the headline: "Year-End Appeal". |
+| headline\* | `string` | The headline, the email's one h1. |
+| image | `ImageSource` | The hero's photo, below the headline, 552 × 368 (3:2) by default. |
+| salutation | `string` | The salutation. Default "Dear *greeting name*," when there is a recipient. |
+| story\* | `React.ReactNode` | The story: the appeal's letter, as a string, strings (a paragraph each) or `Text` elements. |
+| progress | `AppealProgress` | The campaign's progress toward its goal: a Meter of what's raised. |
+| giveUrl\* | `string` | The giving page: the solid "Give Today" button. |
+| giveLabel | `string` | The main button's label, a verb and an object in title case. Default "Give Today". |
+| amounts | `readonly SuggestedAmount[]` | Suggested gifts, as outline buttons beside the main one ("Give $50"): two or three. |
+| match | `AppealMatch` | A matching gift: a campaign field (CTABlock) after the actions. |
+| quote | `Testimonial` | A testimonial from someone the work reaches, on a band of `accentGround`. |
+| accentGround | `PageGroundPreset` | The band behind the quote: a pastel. Default `meadow`. |
+| signature | `Signature \| null` | The sign-off. Default "With gratitude," from "Everyone at *organization*"; `null` for none. |
+| postscript | `React.ReactNode` | A postscript after the sign-off, as a string or inline content: "P.S." is added. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl` and `unsubscribeUrl`.
+
+### SuggestedAmount
+
+```ts
+/** A suggested gift: its amount and the giving page that starts at it. */
+interface SuggestedAmount {
+  /** The amount, in `currency`: the button reads "Give $50". */
+  amount: number
+  /** The giving page with this amount chosen. */
+  href: string
+}
+```
+
+### AppealProgress
+
+```ts
+/** The campaign's progress toward its goal. */
+interface AppealProgress {
+  /** Raised so far, in `currency`. */
+  raised: number
+  /** The goal, in `currency`. */
+  goal: number
+  /** How many people have given so far. */
+  donors?: number
+  /** The day the campaign closes: `2026-12-31` or a Date. */
+  deadline?: string | Date
+}
+```
+
+### AppealMatch
+
+```ts
+/** A matching gift: a donor who matches what readers give. */
+interface AppealMatch {
+  /** Who matches: "the Alder Foundation". */
+  matcher: string
+  /** The most they match, in `currency`. */
+  limit?: number
+  /** The day the match ends: `2026-12-31` or a Date. */
+  deadline?: string | Date
+  /** Where the match's action goes. Default: `giveUrl`. */
+  href?: string
+  /** The kicker over the headline. Default "Your gift, doubled". */
+  kicker?: string
+  /** The headline. Default "Double your gift today". */
+  headline?: string
+  /** The support line. Default: who matches, how much and until when. */
+  support?: React.ReactNode
+  /** The action's label, a verb and an object in title case. Default "Double Your Gift". */
+  label?: string
+}
+```
