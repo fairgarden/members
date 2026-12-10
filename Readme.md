@@ -39,6 +39,20 @@ Nothing outside this repository is needed, not even the id service: the
 browser tests sign in with `e2e/mock-id.ts`, an oidc-provider standing in for
 it, which also sends signed claims reviews.
 
+## Tenants
+
+One deployment serves many sites, each a tenant named by its hostname, through
+the tenant segment of `@fairgarden/indicators`: every page is under
+`app/[tenant]/[locale]/[prefs]/[flags]/`, as in apps/id (with id's `theme`
+cookie, so a theme chosen in one holds in the other inside a monolith), the
+API under `app/api/[tenant]/`, and signing in at `app/[tenant]/auth/`, beside
+the locale, the same for every locale and theme. Every member and
+referral is the tenant's, and each site signs in with the id service for its
+own tenant: in a monolith, id's mount on the same site (`https://acme.org/id`,
+or on a preview `https://<preview>/id/acme.org`). A session is the site's
+alone. Set `FG_TENANT=acme.org` when building to serve one tenant on every
+host, with no tenant in any path.
+
 ## Signing in
 
 `/auth/login` sends the browser to the id service (authorization code with

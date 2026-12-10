@@ -175,6 +175,9 @@ importers:
       '@fairgarden/distribution':
         specifier: ^0.1.0-alpha.7
         version: 0.1.0-alpha.7
+      '@fairgarden/indicators':
+        specifier: 0.1.0-0.canary.7 || ^0.1.0-alpha.2
+        version: 0.1.0-0.canary.7(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@fairgarden/monolith':
         specifier: ^0.1.0-alpha.0
         version: 0.1.0-alpha.0(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -1076,6 +1079,12 @@ packages:
         optional: true
       prettier:
         optional: true
+
+  '@fairgarden/indicators@0.1.0-0.canary.7':
+    resolution: {integrity: sha512-7XCEfL8//lSaT8vSO3E72aloeW/0p7lWXNTdBBWe8sBo6nTIvYv+cLwImD4Q2+0gad3yIy+KWe/9EcanAAgNpg==}
+    peerDependencies:
+      next: '>=15'
+      react: '>=19'
 
   '@fairgarden/monolith@0.1.0-alpha.0':
     resolution: {integrity: sha512-ftlcLLxSWEuFu1N6ulXKgZKQ774Wlju+D2yAN7Sh1a2fJE8fPZ1cMOPhjONS/6KSYICWDTIqpvDyXENKQNvilw==}
@@ -5122,6 +5131,11 @@ snapshots:
       prettier: 3.10.2
     transitivePeerDependencies:
       - supports-color
+
+  '@fairgarden/indicators@0.1.0-0.canary.7(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      next: 16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
 
   '@fairgarden/monolith@0.1.0-alpha.0(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:

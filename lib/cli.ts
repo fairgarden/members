@@ -2,8 +2,8 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { and, eq, gte, like } from 'drizzle-orm'
-import { newestFirst, toEntry } from '@fairgarden/policy/drizzle'
+import { and, desc, eq, gte, like } from 'drizzle-orm'
+import { toEntry } from '@fairgarden/policy/drizzle'
 import { openConnection, type Connection } from './db.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { members, policyDecisions } from './schema.ts'
@@ -46,14 +46,21 @@ const USAGE = `Usage:
   pnpm db:rollback --to TAG          roll back everything after TAG (0 for all)
   pnpm db:generate --name NAME       write the next migration from lib/schema.ts
 
-  pnpm policy:log [--subject SUB] [--decision NAME] [--since 24h] [--limit N]
+  pnpm policy:log [--subject SUB] [--decision NAME] [--since 24h] [--limit N] [--tenant HOST]
                                      decisions, as OPA decision log JSON lines
 
-  pnpm members add --sub SUB --email EMAIL [--name NAME] [--status active|probationary] [--role ROLE...]
+  pnpm members add --sub SUB --email EMAIL [--name NAME] [--status active|probationary] [--role ROLE...] [--tenant HOST]
                                      make someone a member without asking the
                                      policy: the founders, when the rules for
                                      joining need members to exist already
 `
+
+/** `--tenant`, or the one tenant `FG_TENANT` names; read once the env files are loaded. */
+const tenantOf = (given: string | undefined): string => {
+  const tenant = (given ?? process.env.FG_TENANT)?.trim().toLowerCase()
+  if (!tenant) throw new Error('Which tenant? Pass --tenant HOST, or set FG_TENANT.')
+  return tenant
+}
 
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   async 'db status'() {
@@ -120,10 +127,13 @@ Object.assign(commands, {
         decision: { type: 'string' },
         since: { type: 'string' },
         limit: { type: 'string', default: '100' },
+        tenant: { type: 'string' },
       },
     })
+    const tenant = tenantOf(values.tenant)
     await withConnection(async ({ database }) => {
       const conditions = [
+        eq(policyDecisions.tenant, tenant),
         values.subject ? eq(policyDecisions.subject, values.subject) : undefined,
         values.decision ? like(policyDecisions.path, `%/${values.decision}`) : undefined,
         values.since ? gte(policyDecisions.decidedAt, since(values.since)) : undefined,
@@ -132,7 +142,7 @@ Object.assign(commands, {
         .select()
         .from(policyDecisions)
         .where(and(...conditions))
-        .orderBy(...newestFirst(policyDecisions))
+        .orderBy(desc(policyDecisions.decidedAt), desc(policyDecisions.id))
         .limit(Number(values.limit))
       // OPA's own decision log format, one per line, oldest first.
       for (const row of rows.reverse()) console.log(JSON.stringify(toEntry(row)))
@@ -150,14 +160,17 @@ Object.assign(commands, {
         name: { type: 'string' },
         status: { type: 'string', default: 'active' },
         role: { type: 'string', multiple: true, default: [] },
+        tenant: { type: 'string' },
       },
     })
+    const tenant = tenantOf(values.tenant)
     if (!values.sub || !values.email) throw new Error('Give the --sub the id service knows them by, and their --email.')
     if (values.status !== 'active' && values.status !== 'probationary') throw new Error('--status is active or probationary.')
     await withConnection(async ({ database }) => {
       const [added] = await database
         .insert(members)
         .values({
+          tenant,
           sub: values.sub!,
           email: values.email!,
           name: values.name ?? null,
@@ -167,7 +180,9 @@ Object.assign(commands, {
         .onConflictDoNothing()
         .returning()
       if (!added) throw new Error(`${values.sub} is already a member.`)
-      console.log(`Added ${added.email}, ${added.status}${added.roles.length ? `, ${added.roles.join(', ')}` : ''}.`)
+      console.log(
+        `Added ${added.email} to ${tenant}, ${added.status}${added.roles.length ? `, ${added.roles.join(', ')}` : ''}.`
+      )
     })
   },
 })

@@ -1,5 +1,9 @@
 import type { NextConfig } from 'next'
 import { withMonolithicPortability } from '@fairgarden/monolith'
+import { withFairGardenIndicators } from '@fairgarden/indicators/withFairGardenIndicators'
+// With the extension: a monolith loads this file with Node itself, which
+// resolves a relative import only when it has one.
+import { indicators } from './lib/indicators.ts'
 // import localesPlugin from '@react-aria/optimize-locales-plugin'
 
 const nextConfig: NextConfig = {
@@ -36,5 +40,6 @@ const nextConfig: NextConfig = {
   // },
 }
 
-// Reports anything a monolith could not mount.
-export default withMonolithicPortability(nextConfig)
+// The tenant goes into the path — see lib/indicators.ts — and the portability
+// check reports anything a monolith could not mount.
+export default withMonolithicPortability(withFairGardenIndicators(nextConfig, indicators))

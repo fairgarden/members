@@ -12,12 +12,8 @@ import { policySourceFromEnv, type PolicySource } from '@fairgarden/policy'
 const PACKAGE_NAME = '@fairgarden/members'
 
 export interface Config {
-  /** The public URL, including any monolith mount point. */
-  url: string
   /** The monolith mount point, or `''` when running on its own. */
   mount: string
-  /** The id service's issuer, which members signs in with. */
-  issuer: string
   clientId: string
   clientSecret: string | undefined
   /**
@@ -38,21 +34,41 @@ export interface Config {
   policyLog: { retentionDays: number; stdout: boolean }
 }
 
-const env = (name: string): string | undefined => process.env[name]?.trim() || undefined
-const trimSlash = (value: string) => value.replace(/\/+$/, '')
+export const env = (name: string): string | undefined => process.env[name]?.trim() || undefined
+export const trimSlash = (value: string) => value.replace(/\/+$/, '')
 
-/** Where a monolith mounted each app it serves, this one included; empty on its own. */
-const mounts = (): Record<string, string> => {
+/** One app a monolith mounts, as `MONOLITH_APPS` describes it. */
+export interface MountedApp {
+  mount: string
+  /** Whether its routes sit under a tenant segment, so a preview has the tenant after its mount. */
+  tenant?: boolean
+}
+
+/**
+ * Where a monolith mounted each app it serves, this one included, and
+ * whether each serves many tenants; empty on its own. Written out in full:
+ * a monolith passes these through its `env` config, which Next substitutes
+ * only for a literal member access.
+ */
+export const mountedApps = (): Record<string, MountedApp> => {
   try {
-    return JSON.parse(process.env.MONOLITH_MOUNTS ?? '{}') as Record<string, string>
+    const apps = JSON.parse(process.env.MONOLITH_APPS ?? '{}') as Record<string, MountedApp>
+    const mounts = JSON.parse(process.env.MONOLITH_MOUNTS ?? '{}') as Record<string, string>
+    for (const [pkg, mount] of Object.entries(mounts)) apps[pkg] ??= { mount }
+    return apps
   } catch {
     return {}
   }
 }
 
-const ID_PACKAGE = '@fairgarden/id'
+export const ID_PACKAGE = '@fairgarden/id'
 
-const publicUrl = (): string => {
+/**
+ * The public URL before any mount, for a deployment serving one tenant:
+ * `FG_MEMBERS_URL`, else the Vercel deployment's domain, else localhost.
+ * Serving many, each site's is the one its request came to.
+ */
+export const publicUrl = (): string => {
   const configured = env('FG_MEMBERS_URL')
   if (configured) return trimSlash(configured)
   const production = env('VERCEL_PROJECT_PRODUCTION_URL')
@@ -62,6 +78,8 @@ const publicUrl = (): string => {
   return `http://localhost:${env('PORT') ?? '3020'}`
 }
 
+export const isLocal = (url: string): boolean => /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(url)
+
 const policySettings = (): Config['policy'] => ({
   source: policySourceFromEnv(),
   package: (env('FG_MEMBERS_POLICY_PACKAGE') ?? 'fairgarden/members').replace(/\./g, '/'),
@@ -69,42 +87,32 @@ const policySettings = (): Config['policy'] => ({
 
 let cached: Config | undefined
 
+/**
+ * What the whole deployment is told, whichever site a request is for. Where
+ * a site is, and the id service it signs in with, are the request's: see
+ * `site.ts`.
+ */
 export const getConfig = (): Config => {
   if (cached) return cached
-  const mounted = mounts()
-  const mount = mounted[PACKAGE_NAME] ?? ''
-  const url = `${publicUrl()}${mount}`
-  const local = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(url)
+  const mounted = mountedApps()
+  const mount = mounted[PACKAGE_NAME]?.mount ?? ''
 
   // Newest first, from its slots once rotated, or as set by hand.
   const secrets = secretValues('FG_MEMBERS_SECRET')
-  if (secrets.length === 0 && !local) throw new Error('Set FG_MEMBERS_SECRET to a long random value.')
+  if (secrets.length === 0 && !isLocal(publicUrl())) throw new Error('Set FG_MEMBERS_SECRET to a long random value.')
 
-  // Beside the id service in a monolith, everything about signing in with it
-  // follows from the one deployment: its issuer is this origin at its mount,
-  // and the client secret is the one variable both apps read — the one id
-  // knows this service by. On its own, the issuer has to be said.
-  const idMount = mounted[ID_PACKAGE]
-  const issuer =
-    env('FG_MEMBERS_ID_URL') ??
-    (idMount !== undefined ? `${trimSlash(env('FG_ID_URL') ?? publicUrl())}${idMount}` : undefined) ??
-    (local ? 'http://localhost:3010' : undefined)
-  if (!issuer) {
-    throw new Error(
-      "Set FG_MEMBERS_ID_URL to the id service's issuer: its FG_ID_URL, and its mount point if a monolith serves it."
-    )
-  }
+  // Beside the id service in a monolith, the client secret is the one
+  // variable both apps read — the one id knows this service by. On its own,
+  // it has to be said.
   const clientId = env('FG_MEMBERS_CLIENT_ID') ?? 'members'
   const own = secretValues('FG_MEMBERS_CLIENT_SECRET')
   const clientSecrets =
-    own.length > 0 || idMount === undefined
+    own.length > 0 || mounted[ID_PACKAGE] === undefined
       ? own
       : secretValues(`FG_ID_SERVICE_${clientId.toUpperCase().replace(/-/g, '_')}_SECRET`)
 
   cached = {
-    url,
     mount,
-    issuer: trimSlash(issuer),
     clientId,
     // The newest: id accepts the ones before it until the next rotation.
     clientSecret: clientSecrets[0],

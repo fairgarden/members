@@ -6,7 +6,7 @@ import {
   type DecisionLogger,
   type Policy,
 } from '@fairgarden/policy'
-import { drizzleLogger, drizzleRevisions } from '@fairgarden/policy/drizzle'
+import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { policyDecisions, policyRevisions } from './schema.ts'
@@ -28,6 +28,8 @@ import { policyDecisions, policyRevisions } from './schema.ts'
  * to the member while they decide what to share.
  */
 export interface ReleaseInput {
+  /** The site asked about: a tenant's hostname. */
+  tenant: string
   user: { name: string }
   /** The service the claims are for. */
   client: { id: string; name: string }
@@ -59,6 +61,8 @@ export interface Address {
  * to join (`Join`); the reasons are what the page tells them to do.
  */
 export interface AdmitInput {
+  /** The site they are joining: a tenant's hostname. */
+  tenant: string
   /** The applicant, as their `sub`. */
   user: { name: string }
   purpose: 'Preview' | 'Join'
@@ -92,7 +96,7 @@ type MembersDecisions = {
   release: { input: ReleaseInput; result: Partial<Release> }
   admit: { input: AdmitInput; result: { allow?: boolean; status?: string; reasons?: Record<string, string> } }
   /** `scopes`: what to ask the id service for when someone signs in. */
-  scopes: { input: Record<string, never>; result: { scopes?: string[] } }
+  scopes: { input: { tenant: string }; result: { scopes?: string[] } }
 }
 
 /** What members asks for without a policy saying otherwise. */
@@ -105,6 +109,16 @@ const sweeping: DecisionLogger = async () => {
   await (await db())
     .delete(policyDecisions)
     .where(lt(policyDecisions.decidedAt, sql`now() - ${retentionDays} * interval '1 day'`))
+}
+
+/**
+ * The decision log, with the tenant each decision was made for, which every
+ * input here names.
+ */
+const decisionLog: DecisionLogger = async (entry) => {
+  const tenant = (entry.input as { tenant?: unknown } | undefined)?.tenant
+  if (typeof tenant !== 'string') throw new Error(`The ${entry.path} decision names no tenant`)
+  await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
 
 let policy: Policy<MembersDecisions> | undefined
@@ -123,7 +137,7 @@ const current = (): Policy<MembersDecisions> => {
       scopes: () => ({ scopes: BASIC_SCOPES }),
     },
     loggers: [
-      drizzleLogger(db, policyDecisions),
+      decisionLog,
       sweeping,
       ...(policyLog.stdout ? [jsonLinesLogger()] : []),
     ],
@@ -182,9 +196,9 @@ export const decideAdmission = async (input: AdmitInput): Promise<Admission> => 
  * organization's rules for joining read, such as an address. If the policy
  * cannot be evaluated, only what membership needs.
  */
-export const requestedScopes = async (): Promise<string[]> => {
+export const requestedScopes = async (tenant: string): Promise<string[]> => {
   try {
-    const { scopes = BASIC_SCOPES } = await current().decide('scopes', {})
+    const { scopes = BASIC_SCOPES } = await current().decide('scopes', { tenant })
     return [...new Set(['openid', ...scopes])]
   } catch (error) {
     if (!(error instanceof PolicyUnavailableError)) throw error

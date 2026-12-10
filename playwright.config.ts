@@ -15,6 +15,8 @@ const MOCK_ID = 'http://localhost:3121'
 const CLUB = 'http://localhost:3122'
 
 const members = {
+  // One tenant, so nothing has a tenant in its path.
+  FG_TENANT: 'localhost',
   FG_MEMBERS_ID_URL: MOCK_ID,
   FG_MEMBERS_CLIENT_ID: 'members',
   FG_MEMBERS_CLIENT_SECRET: 'members-secret',

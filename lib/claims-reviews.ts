@@ -3,6 +3,7 @@ import { getConfig } from './config.ts'
 import { findMember, membershipClaim } from './members.ts'
 import { oidcConfiguration } from './auth.ts'
 import { decideRelease } from './policy.ts'
+import { resolveSite, type Site } from './site.ts'
 
 /**
  * `POST /api/v1alpha1/claimsreviews`: the id service asking for the claims
@@ -11,7 +12,9 @@ import { decideRelease } from './policy.ts'
  *
  * The contract, `ClaimsReview`, is the id service's (see its OpenAPI
  * document's `webhooks`): it signs the request with its token key, and this
- * checks that against the JWKS it publishes before answering.
+ * checks that against the JWKS it publishes before answering. The review
+ * comes to a tenant's site, and only that tenant's id service — its issuer,
+ * its keys — can ask there, about that tenant's members.
  */
 
 const REVIEW_VERSION = 'id.fairgarden.org/v1alpha1'
@@ -30,14 +33,18 @@ interface ClaimsReview {
   }
 }
 
-let jwks: ReturnType<typeof createRemoteJWKSet> | undefined
+const jwks = new Map<string, ReturnType<typeof createRemoteJWKSet>>()
 
-const keys = async () => {
-  if (!jwks) {
-    const { jwks_uri: uri } = (await oidcConfiguration()).serverMetadata()
-    jwks = createRemoteJWKSet(new URL(uri!))
+/** The keys of the site's id service, by its issuer. */
+const keys = async (site: Site) => {
+  let found = jwks.get(site.issuer)
+  if (!found) {
+    const { jwks_uri: uri } = (await oidcConfiguration(site)).serverMetadata()
+    found = createRemoteJWKSet(new URL(uri!))
+    if (jwks.size > 200) jwks.clear()
+    jwks.set(site.issuer, found)
   }
-  return jwks
+  return found
 }
 
 const status = (code: number, reason: string, message: string) =>
@@ -46,15 +53,17 @@ const status = (code: number, reason: string, message: string) =>
     { status: code, headers: { 'Cache-Control': 'no-store' } }
   )
 
-export const reviewClaims = async (request: Request): Promise<Response> => {
+export const reviewClaims = async (request: Request, tenant: unknown): Promise<Response> => {
+  const site = resolveSite(tenant, request.headers)
+  if (!site) return status(404, 'NotFound', 'There is no such site.')
   const token = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
   if (!token) return status(401, 'Unauthorized', 'A bearer token from the id service is required.')
 
-  const { issuer, clientId } = getConfig()
+  const { clientId } = getConfig()
   let payload
   try {
-    ;({ payload } = await jwtVerify(token, await keys(), {
-      issuer,
+    ;({ payload } = await jwtVerify(token, await keys(site), {
+      issuer: site.issuer,
       audience: clientId,
       typ: TOKEN_TYPE,
       maxTokenAge: '2m',
@@ -78,12 +87,13 @@ export const reviewClaims = async (request: Request): Promise<Response> => {
     return status(403, 'Forbidden', 'The review does not match its token.')
   }
 
-  const member = await findMember(asked.subject)
+  const member = await findMember(site.tenant, asked.subject)
   const everything: Record<string, unknown> = {}
   if (member && asked.claims.includes('membership')) everything.membership = membershipClaim(member)
 
   // This service's policy has the last word on what leaves it, and says why.
   const { claims, reasons } = await decideRelease({
+    tenant: site.tenant,
     user: { name: asked.subject },
     client: asked.client,
     purpose: asked.purpose,

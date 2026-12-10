@@ -29,6 +29,13 @@
       "when": 1790276539311,
       "tag": "0003_policy_revisions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796798485821,
+      "tag": "0004_tenants",
+      "breakpoints": true
     }
   ]
 }

@@ -94,7 +94,8 @@ test.describe('the members service', () => {
       [path.resolve(import.meta.dirname, '..', 'lib', 'cli.ts'), 'policy', 'log', '--subject', email],
       {
         cwd: path.resolve(import.meta.dirname, '..'),
-        env: { ...process.env, FG_MEMBERS_DATA_DIR: 'e2e/.data', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54420' },
+        // The tenant the servers here serve, not the one .env.development names.
+        env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.data', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54420' },
         stdio: ['ignore', 'pipe', 'ignore'],
       }
     )
@@ -199,7 +200,7 @@ test.describe("an organization's rules for joining", () => {
   const founder = (email: string) =>
     execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email], {
       cwd: ROOT,
-      env: { ...process.env, FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54422' },
+      env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54422' },
       stdio: 'ignore',
     })
 

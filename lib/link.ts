@@ -1,6 +1,12 @@
-import { createHref } from '@fairgarden/monolith/link'
+'use client'
 
-// Every path to this app's own routes goes through this — links, form actions,
-// redirects — so it carries the mount point when the app is served inside a
-// monolith. On its own the mount is empty and a path comes back unchanged.
-export const href = createHref('@fairgarden/members')
+import { createNavigation } from '@fairgarden/indicators/link'
+import { mountPrefix } from '@fairgarden/monolith/link'
+import { indicators } from './indicators.ts'
+
+// Use these instead of next/link, so hrefs carry the locale, the tenant on a
+// preview, and, when this app is served inside a monolith, its mount point.
+// On the server, `href` in href.ts builds the same paths.
+export const { Link, useHref, useIndicators, useLocale, usePref } = createNavigation(indicators, {
+  mount: mountPrefix('@fairgarden/members'),
+})

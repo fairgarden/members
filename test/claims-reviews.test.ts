@@ -2,19 +2,22 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { reviewClaims } from '@fairgarden/members/lib/claims-reviews'
 import { admitMember, updateProfile } from '@fairgarden/members/lib/members'
 import { useDatabase } from './helpers/database'
-import { useIssuer } from './helpers/issuer'
+import { TENANT, useIssuer } from './helpers/issuer'
 
 describe('claims reviews from the id service', () => {
   useDatabase()
   const { review, strangerKey } = useIssuer()
 
   beforeAll(async () => {
-    await admitMember({ sub: 'member-1', email: 'one@example.com', name: 'Member One', status: 'active' })
-    await updateProfile('member-1', { nickname: 'Uno', pronouns: 'they/them', bio: 'Private, never released.' })
+    await admitMember(TENANT, { sub: 'member-1', email: 'one@example.com', name: 'Member One', status: 'active' })
+    await updateProfile(TENANT, 'member-1', { nickname: 'Uno', pronouns: 'they/them', bio: 'Private, never released.' })
   })
 
+  /** As the route under `app/api/[tenant]/` hands it over, on the site it was sent to. */
+  const reviewed = (request: Request) => reviewClaims(request, `host~${new URL(request.url).hostname}`)
+
   const answer = async (request: Request) => {
-    const response = await reviewClaims(request)
+    const response = await reviewed(request)
     return { status: response.status, body: await response.json() }
   }
 
@@ -52,8 +55,24 @@ describe('claims reviews from the id service', () => {
     ['that is an ID token, not a review', async () => review('member-1', { signed: { typ: 'JWT' } }), 401],
     ['whose body does not match its token', async () => review('member-1', { uid: 'a', tokenUid: 'b' }), 403],
   ])('refuses a review %s', async (_what, make, status) => {
-    const response = await reviewClaims(await make())
+    const response = await reviewed(await make())
     expect(response.status).toBe(status)
     expect(await response.json()).toMatchObject({ kind: 'Status', status: 'Failure', code: status })
+  })
+
+  it("never answers for another tenant's members, nor takes one tenant's id service for another's", async () => {
+    // Asked by the other site's own id service: it has no such member.
+    const there = await answer(await review('member-1', { to: 'other.test', signed: { tenant: 'other.test' } }))
+    expect(there.status).toBe(200)
+    expect(there.body.response.claims).toEqual({})
+    // Signed by this site's id service, but sent to the other site: not its issuer.
+    expect((await answer(await review('member-1', { to: 'other.test' }))).status).toBe(401)
+    // And the other way: the other site's id service asking here.
+    expect((await answer(await review('member-1', { signed: { tenant: 'other.test' } }))).status).toBe(401)
+  })
+
+  it('refuses a review for a segment the rewrites did not write', async () => {
+    const response = await reviewClaims(await review('member-1'), TENANT)
+    expect(response.status).toBe(404)
   })
 })

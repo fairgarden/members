@@ -1,13 +1,18 @@
 import { completeSignIn } from '@fairgarden/members/lib/auth'
-import { getConfig } from '@fairgarden/members/lib/config'
 import { refreshMember } from '@fairgarden/members/lib/members'
 import { startSession, takeFlow } from '@fairgarden/members/lib/session'
+import { resolveSite } from '@fairgarden/members/lib/site'
 
-// Back from the id service: check what it sent, and start a session.
-export const GET = async (request: Request) => {
-  const { url } = getConfig()
+type Params = { params: Promise<{ tenant: string }> }
+
+// Back from the site's id service: check what it sent, and start a session
+// on this site.
+export const GET = async (request: Request, { params }: Params) => {
+  const site = resolveSite((await params).tenant, request.headers)
+  if (!site) return new Response('Not found', { status: 404 })
+  const { url } = site
   const search = new URL(request.url).search
-  const flow = await takeFlow()
+  const flow = await takeFlow(site)
   if (!flow) return Response.redirect(`${url}/?error=expired`, 303)
 
   // Back where they started — a referral link, say — with what went wrong.
@@ -17,16 +22,16 @@ export const GET = async (request: Request) => {
     return Response.redirect(back.href, 303)
   }
 
-  const params = new URLSearchParams(search)
+  const query = new URLSearchParams(search)
   // Most often, the person cancelled signing in.
-  if (params.has('error')) return failed(params.get('error')!)
+  if (query.has('error')) return failed(query.get('error')!)
 
   try {
-    const session = await completeSignIn(search, flow)
+    const session = await completeSignIn(site, search, flow)
     // Membership is kept by email address; without it there is nothing to keep.
     if (!session.email) return failed('email_needed')
-    await refreshMember(session.sub, session.email, session.name)
-    await startSession(session)
+    await refreshMember(site.tenant, session.sub, session.email, session.name)
+    await startSession(site, session)
     return Response.redirect(`${url}${flow.returnTo}`, 303)
   } catch (error) {
     console.error('[members] sign-in failed', error)
