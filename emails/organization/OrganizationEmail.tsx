@@ -33,8 +33,8 @@ export interface TemplateProps extends Locale {
   fontOrigin?: string | null
   /**
    * How it prints (Email's `print`), from a mail client or to post as a
-   * letter: `mono` (default) black and white, or `color`. The rendered
-   * html element's `data-print` carries it, so it can be switched after.
+   * letter: `mono` (default) black and white, or `color`. Only that mode's
+   * print styles are written: render again to print in the other.
    */
   print?: PrintMode
   /** The footer's colophon: why the reader got this email. Default: a line for the template. */

@@ -54,7 +54,7 @@ Every email takes these besides its own. Money and dates are formatted with `loc
 | currency | `string` | An ISO 4217 currency. Default `USD`. |
 | ground | `PageGroundPreset` | The page ground: `paper` (default), `white` or a pastel (`tide`, `meadow`, `pollen`, `apricot`, `rose`, `heather`). |
 | fontOrigin | `string \| null` | Where the webfonts are fetched from (Email's `fontOrigin`): an npm mirror; `null` for the system faces. Default jsDelivr. |
-| print | `PrintMode` | How it prints (Email's `print`), from a mail client or to post as a letter: `mono` (default) black and white, or `color`. The rendered html element's `data-print` carries it, so it can be switched after. |
+| print | `PrintMode` | How it prints (Email's `print`), from a mail client or to post as a letter: `mono` (default) black and white, or `color`. Only that mode's print styles are written: render again to print in the other. |
 | reason | `React.ReactNode` | The footer's colophon: why the reader got this email. Default: a line for the template. |
 | preferencesUrl | `string` | The reader's own manage-preferences link, in place of the organization's `preferencesUrl`. |
 | unsubscribeUrl | `string` | The reader's own one-click unsubscribe link, in place of the organization's `unsubscribeUrl`. A bulk email must have one: the template throws without either. |
@@ -69,10 +69,11 @@ Receipts, confirmations, reminders and statements are transactional email: the f
 
 ## Rendering
 
-`render` from `react-email` turns an email into the HTML a mail client receives, and with `plainText` into the plain-text version to send beside it.
+`render` from `react-email` turns an email into the HTML a mail client receives, and with `plainText` into the plain-text version to send beside it. Pass the design system's `plainTextOptions` with it, so headings keep the case they were written in.
 
 ```tsx
 import { render } from 'react-email'
+import { plainTextOptions } from '@fairgarden/design/email/email'
 import { DonationReceipt } from '@fairgarden/members/emails/donation-receipt'
 
 const email = (
@@ -85,7 +86,7 @@ const email = (
   />
 )
 const html = await render(email)
-const text = await render(email, { plainText: true })
+const text = await render(email, { plainText: true, htmlToTextOptions: plainTextOptions })
 ```
 
 The emails are built from the design system's email components (`@fairgarden/design/email/…`), so they need a `@fairgarden/design` release that has them, with `react-email` beside it. Each email's page links a preview (`/preview/emails/…`) that renders it with the sample data in `app/(lib)/emails/samples.ts`; the previews work once that release is out.
