@@ -55,11 +55,19 @@ export interface Messages {
    */
   ReadThePolicy: Message<Record<never, never>>
   /**
+   * Variables:
+   *   $gender (String) - Who is welcomed.
+   *
    * ```ftl
    * welcome = Welcome
    * ```
    */
-  Welcome: Message<Record<never, never>>
+  Welcome: Message<{
+    /**
+     * Only es and it use it, but every locale takes it.
+     */
+    gender: 'female' | 'male' | 'other' | (string & {})
+  }>
   /**
    * ```ftl
    * welcome-lede = Sign in to see your membership and profile.
@@ -110,12 +118,6 @@ export interface Messages {
   ErrorReferralUnavailable: Message<Record<never, never>>
   /**
    * ```ftl
-   * error-email-needed = Members needs your email address to keep your membership. Sign in again, and share it.
-   * ```
-   */
-  ErrorEmailNeeded: Message<Record<never, never>>
-  /**
-   * ```ftl
    * error-unknown = Something went wrong. Try again.
    * ```
    */
@@ -149,6 +151,21 @@ export interface Messages {
    * ```
    */
   JoinBlockedLede: Message<Record<never, never>>
+  /**
+   * What joining itself takes, in a list under the line above. An organization's
+   * own rules are listed beside it, in its own words.
+   *
+   * ```ftl
+   * join-email-unverified = Verify your email address: open the link we sent you. Your account can send another.
+   * ```
+   */
+  JoinEmailUnverified: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * join-email-unshared = Share your email address with Members, so we can write to you.
+   * ```
+   */
+  JoinEmailUnshared: Message<Record<never, never>>
   /**
    * Variables:
    *   $name (String) - What the member who referred them goes by.
@@ -207,17 +224,22 @@ export interface Messages {
   WhoMayJoin: Message<Record<never, never>>
   /**
    * Variables:
-   *   $email (String) - The address of the account they signed in with.
+   *   $who (String) - The address of the account they signed in with, or their name.
+   *   $gender (String) - Who signed in.
    *
    * ```ftl
-   * signed-in-as = Signed in as { $email }.
+   * signed-in-as = Signed in as { $who }.
    * ```
    */
   SignedInAs: Message<{
     /**
-     * The address of the account they signed in with.
+     * Only fr uses it, but every locale takes it.
      */
-    email: string
+    gender: 'female' | 'male' | 'other' | (string & {})
+    /**
+     * The address of the account they signed in with, or their name.
+     */
+    who: string
   }>
   /**
    * ```ftl
@@ -226,17 +248,27 @@ export interface Messages {
    */
   Membership: Message<Record<never, never>>
   /**
+   * Each is a tag beside the member's name.
+   *
    * ```ftl
    * member-status-probationary = Probationary
    * ```
    */
   MemberStatusProbationary: Message<Record<never, never>>
   /**
+   * Variables:
+   *   $gender (String) - Whose membership it is.
+   *
    * ```ftl
    * member-status-active = Active
    * ```
    */
-  MemberStatusActive: Message<Record<never, never>>
+  MemberStatusActive: Message<{
+    /**
+     * Only es and fr use it, but every locale takes it.
+     */
+    gender: 'female' | 'male' | 'other' | (string & {})
+  }>
   /**
    * ```ftl
    * member-status-lapsed = Lapsed
@@ -244,17 +276,25 @@ export interface Messages {
    */
   MemberStatusLapsed: Message<Record<never, never>>
   /**
+   * Variables:
+   *   $gender (String) - Whose membership it is.
+   *
    * ```ftl
    * member-status-suspended = Suspended
    * ```
    */
-  MemberStatusSuspended: Message<Record<never, never>>
+  MemberStatusSuspended: Message<{
+    /**
+     * Only es and fr use it, but every locale takes it.
+     */
+    gender: 'female' | 'male' | 'other' | (string & {})
+  }>
   /**
    * Variables:
    *   $joined (Date) - The day they became a member.
    *
    * ```ftl
-   * member-since = Member since { DATETIME($joined, dateStyle: "long") }. Services you share your membership with see this, your nickname and your pronouns.
+   * member-since = Member since { DATETIME($joined, dateStyle: "long") }. Services you share your membership with see this and your nickname.
    * ```
    */
   MemberSince: Message<{
@@ -275,21 +315,6 @@ export interface Messages {
    * ```
    */
   Nickname: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * pronouns = Pronouns
-   *     .placeholder = they/them
-   * ```
-   */
-  Pronouns: Message<Record<never, never>> & {
-    /**
-     * ```ftl
-     * pronouns = Pronouns
-     *     .placeholder = they/them
-     * ```
-     */
-    Placeholder: Message<Record<never, never>>
-  }
   /**
    * ```ftl
    * about-you = About You
@@ -366,7 +391,7 @@ export interface Messages {
   YourAccount: Message<Record<never, never>>
   /**
    * ```ftl
-   * your-account-note = Your email, name, phone number and addresses are kept by your account, which decides who else sees them.
+   * your-account-note = Your email, name, gender, language, phone number and addresses are kept by your account, which decides who else sees them.
    * ```
    */
   YourAccountNote: Message<Record<never, never>>
@@ -382,6 +407,18 @@ export interface Messages {
    * ```
    */
   Appearance: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * language = Language
+   * ```
+   */
+  Language: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * language-note = For this device only, so you can show a page to someone who reads another. The language you prefer is in your account.
+   * ```
+   */
+  LanguageNote: Message<Record<never, never>>
   /**
    * ```ftl
    * theme = Theme

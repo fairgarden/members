@@ -41,7 +41,7 @@ const provider = new Provider(ISSUER, {
   claims: {
     openid: ['sub'],
     email: ['email', 'email_verified'],
-    profile: ['name'],
+    profile: ['name', 'locale', 'gender', 'pronouns'],
     residential_address: ['residential_address'],
   },
   conformIdTokenClaims: false,
@@ -52,9 +52,11 @@ const provider = new Provider(ISSUER, {
       async claims() {
         return {
           sub,
-          email: sub,
+          // As the id service shares one nobody has proven: not at all.
+          email: sub.includes('unverified') ? null : sub,
           email_verified: !sub.includes('unverified'),
           name: `Member ${sub.split('@')[0]}`,
+          ...(sub.includes('haitian') ? { locale: 'ht', gender: 'female' } : {}),
           ...(sub.includes('nowhere')
             ? {}
             : {

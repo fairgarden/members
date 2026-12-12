@@ -15,8 +15,9 @@ import rego.v1
 # its own rules — its bylaws on who may join, say — in its own files in this
 # package, where they add to these:
 #
-#   unmet[<requirement>] := <reason>   something an applicant must do before
-#                                      they may join, in words they are shown
+#   unmet[<requirement>] := <reason>   something more an applicant must do
+#                                      before they may join, in words they are
+#                                      shown
 #   status := <status>                 what new members join as: "active",
 #                                      unless it says "probationary"
 #   extra_scopes contains <scope>      more to ask the id service for when
@@ -35,7 +36,7 @@ import rego.v1
 # input.user     {name}          the member, as their `sub`
 # input.client   {id, name}      the service the claims are for
 # input.purpose  Preview | Release
-# input.claims   {membership: {status, since, roles, nickname?, pronouns?}}
+# input.claims   {membership: {status, since, roles, nickname?}}
 
 # METADATA
 # title: What services learn about your membership
@@ -58,8 +59,10 @@ withheld[claim] := reason if {
 #
 # input.user       {name}  the applicant, as their `sub`
 # input.purpose    Preview (the join page is shown) | Join (they asked to)
-# input.applicant  {email, email_verified, name, address?, residential_address?}
-#                  what the id service vouches for. `address` is where they
+# input.applicant  {email?, email_verified, name, address?, residential_address?}
+#                  what the id service vouches for. `email` is null until they
+#                  verify it, and missing when they chose not to share it.
+#                  `address` is where they
 #                  receive post, `residential_address` where they live; each
 #                  as they gave it, and only there when they chose to share
 #                  it — ask for it with extra_scopes
@@ -69,10 +72,26 @@ withheld[claim] := reason if {
 # METADATA
 # title: Who may join
 # description: >-
-#   Anyone who signs in may join, unless the organization's rules say they
-#   must do something first; then you are told what.
+#   Anyone with an email address they have verified may join, unless the
+#   organization's rules say they must do something more first; then you are
+#   told what.
 # entrypoint: true
-admit := {"allow": count(unmet) == 0, "status": status, "reasons": unmet}
+admit := {"allow": count(left_to_do) == 0, "status": status, "reasons": left_to_do}
+
+# An organization may say the same thing its own way: its words are shown.
+left_to_do := object.union(members_asks, unmet)
+
+# A member is someone the organization can write to. This keeps nobody out of
+# Members, only from joining: the page says what is left to do. lib/policy.ts
+# has the same words, to show them in other languages.
+members_asks["email"] := "Share your email address with Members, so we can write to you." if not shared_email
+
+members_asks["email"] := "Verify your email address: open the link we sent you. Your account can send another." if {
+	shared_email
+	not input.applicant.email_verified
+}
+
+shared_email if "email" in object.keys(input.applicant)
 
 default status := "active"
 

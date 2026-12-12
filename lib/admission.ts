@@ -26,7 +26,7 @@ export const apply = async (
     user: { name: session.sub },
     purpose,
     applicant: {
-      email: session.email,
+      ...(session.email !== undefined ? { email: session.email } : {}),
       email_verified: session.emailVerified,
       name: session.name,
       ...(session.address ? { address: session.address } : {}),

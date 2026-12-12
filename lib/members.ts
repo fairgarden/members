@@ -16,18 +16,18 @@ export type Referral = typeof referrals.$inferSelect
 
 /**
  * On sign-in: refresh what the id service told us about a member. Signing in
- * does not make anyone one; joining does, when the policy admits them.
+ * does not make anyone one; joining does, when the policy admits them. The
+ * last email address they shared stays until they share another.
  */
 export const refreshMember = async (
   tenant: string,
   sub: string,
-  email: string,
-  name: string | null
+  { email, name }: { email?: string | null; name: string | null }
 ): Promise<Member | undefined> => {
   const database = await db()
   const [member] = await database
     .update(members)
-    .set({ email, name, updatedAt: sql`now()` })
+    .set({ ...(email ? { email } : {}), name, updatedAt: sql`now()` })
     .where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
     .returning()
   return member
@@ -52,7 +52,7 @@ export const admitMember = async (
   tenant: string,
   applicant: {
   sub: string
-  email: string
+  email?: string | null
   name: string | null
   status: AdmittedStatus
   referral?: string
@@ -111,7 +111,6 @@ export const findMember = async (tenant: string, sub: string): Promise<Member | 
 
 export interface ProfileUpdate {
   nickname: string | null
-  pronouns: string | null
   bio: string | null
 }
 
@@ -134,7 +133,6 @@ export const membershipClaim = (member: Member) => ({
   since: member.joinedAt.toISOString(),
   roles: member.roles,
   ...(member.nickname ? { nickname: member.nickname } : {}),
-  ...(member.pronouns ? { pronouns: member.pronouns } : {}),
 })
 
 const REFERRAL_DAYS = 30

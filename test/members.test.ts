@@ -24,7 +24,7 @@ describe('members', () => {
   const database = useDatabase()
 
   it('are made by joining, not by signing in, and refreshed on sign-in after', async () => {
-    expect(await refreshMember(TENANT, 'sub-1', 'first@example.com', 'First Name')).toBeUndefined()
+    expect(await refreshMember(TENANT, 'sub-1', { email: 'first@example.com', name: 'First Name' })).toBeUndefined()
     expect(await findMember(TENANT, 'sub-1')).toBeUndefined()
 
     const first = await admitMember(TENANT, { sub: 'sub-1', email: 'first@example.com', name: 'First Name', status: 'probationary' })
@@ -32,14 +32,26 @@ describe('members', () => {
     // Joining again changes nothing.
     expect(await admitMember(TENANT, { sub: 'sub-1', email: 'first@example.com', name: null, status: 'active' })).toEqual(first)
 
-    const again = await refreshMember(TENANT, 'sub-1', 'changed@example.com', null)
+    const again = await refreshMember(TENANT, 'sub-1', { email: 'changed@example.com', name: null })
     expect(again).toMatchObject({ email: 'changed@example.com', name: null, joinedAt: first.joinedAt })
+    // Sharing it no longer is not having none: the last one they gave stays.
+    for (const email of [null, undefined]) {
+      expect(await refreshMember(TENANT, 'sub-1', { email, name: 'Back' })).toMatchObject({
+        email: 'changed@example.com',
+        name: 'Back',
+      })
+    }
+  })
+
+  it('may have no email address, where an OPA server of the organization’s own let them in without one', async () => {
+    const joined = await admitMember(TENANT, { sub: 'sub-quiet', email: null, name: 'Quiet', status: 'active' })
+    expect(joined).toMatchObject({ email: null, name: 'Quiet' })
   })
 
   it('keep what they tell the community', async () => {
     await admitMember(TENANT, { sub: 'sub-2', email: 'second@example.com', name: 'Second', status: 'active' })
-    await updateProfile(TENANT, 'sub-2', { nickname: 'Two', pronouns: null, bio: 'Hello' })
-    expect(await findMember(TENANT, 'sub-2')).toMatchObject({ nickname: 'Two', pronouns: null, bio: 'Hello' })
+    await updateProfile(TENANT, 'sub-2', { nickname: 'Two', bio: 'Hello' })
+    expect(await findMember(TENANT, 'sub-2')).toMatchObject({ nickname: 'Two', bio: 'Hello' })
   })
 
   it('release their membership, and never their bio', async () => {
@@ -78,8 +90,8 @@ describe('members', () => {
   it("keep each tenant's members apart: one sub, two memberships, neither seen on the other site", async () => {
     await admitMember(TENANT, { sub: 'shared', email: 'here@example.com', name: 'Here', status: 'active' })
     expect(await findMember(OTHER, 'shared')).toBeUndefined()
-    expect(await refreshMember(OTHER, 'shared', 'there@example.com', null)).toBeUndefined()
-    expect(await updateProfile(OTHER, 'shared', { nickname: 'Intruder', pronouns: null, bio: null })).toBeUndefined()
+    expect(await refreshMember(OTHER, 'shared', { email: 'there@example.com', name: null })).toBeUndefined()
+    expect(await updateProfile(OTHER, 'shared', { nickname: 'Intruder', bio: null })).toBeUndefined()
     const there = await admitMember(OTHER, { sub: 'shared', email: 'there@example.com', name: null, status: 'probationary' })
     expect(there.status).toBe('probationary')
     expect(await findMember(TENANT, 'shared')).toMatchObject({ email: 'here@example.com', status: 'active', nickname: null })
@@ -97,6 +109,7 @@ describe('members', () => {
   it('roll back to nothing and forward again', async () => {
     const migrations = declaredMigrations(ROOT)!
     expect(await rollback(database.pool, migrations.directory, migrations, { to: '0' })).toEqual([
+      '0005_unverified_email',
       '0004_tenants',
       '0003_policy_revisions',
       '0002_referrals',
@@ -109,6 +122,7 @@ describe('members', () => {
       '0002_referrals',
       '0003_policy_revisions',
       '0004_tenants',
+      '0005_unverified_email',
     ])
   })
 })

@@ -23,3 +23,10 @@ export const href = (path: string, place: Place): string =>
     tenantSegment: place.tenant,
     mount,
   })
+
+/**
+ * A page of the id service's, in the language of the page linking to it: the
+ * two speak the same ones, each at the same prefix.
+ */
+export const idHref = (issuer: string, path: string, locale: string | undefined): string =>
+  indicators.isLocale(locale) && locale !== indicators.defaultLocale ? `${issuer}/${locale}${path}` : `${issuer}${path}`

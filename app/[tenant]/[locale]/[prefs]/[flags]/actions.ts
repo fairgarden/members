@@ -27,7 +27,6 @@ export async function saveProfile(place: Place, values: Record<string, unknown>)
   if (!session) return { error: 'session-ended' }
   await updateProfile(site.tenant, session.sub, {
     nickname: clean(values.nickname, 60),
-    pronouns: clean(values.pronouns, 40),
     bio: clean(values.bio, 1000),
   })
   revalidatePath(href('/', place))

@@ -36,6 +36,13 @@
       "when": 1796798485821,
       "tag": "0004_tenants",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797050987429,
+      "tag": "0005_unverified_email",
+      "breakpoints": true
     }
   ]
 }

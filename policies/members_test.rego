@@ -19,8 +19,27 @@ test_everything_is_released_by_default if {
 	decision.reasons == {}
 }
 
-test_anyone_may_join_by_default if {
+test_anyone_with_a_verified_address_may_join_by_default if {
 	members.admit == {"allow": true, "status": "active", "reasons": {}} with input as applying
+}
+
+test_an_address_not_verified_yet_stops_someone_joining if {
+	decision := members.admit with input as object.union(applying, {"applicant": {"email": null, "email_verified": false}})
+	not decision.allow
+	decision.reasons == {"email": "Verify your email address: open the link we sent you. Your account can send another."}
+}
+
+test_an_address_not_shared_is_asked_for if {
+	decision := members.admit with input as json.remove(applying, ["applicant/email", "applicant/email_verified"])
+	not decision.allow
+	decision.reasons == {"email": "Share your email address with Members, so we can write to you."}
+}
+
+test_an_organization_may_ask_for_it_in_its_own_words if {
+	decision := members.admit with input as object.union(applying, {"applicant": {"email": null, "email_verified": false}})
+		with members.unmet as {"email": "The club writes to you by email."}
+	not decision.allow
+	decision.reasons == {"email": "The club writes to you by email."}
 }
 
 test_only_what_membership_needs_is_asked_for_by_default if {

@@ -4,13 +4,16 @@ import { Button } from '@fairgarden/design/actions/button'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type from '@fairgarden/design/utils/type.module.css'
 import { apply } from '@fairgarden/members/lib/admission'
-import { href, type Place } from '@fairgarden/members/lib/href'
+import type { Gender } from '@fairgarden/members/lib/gender'
+import { href, idHref, type Place } from '@fairgarden/members/lib/href'
+import { indicators } from '@fairgarden/members/lib/indicators'
 import { findMember, referralsOf, type Member } from '@fairgarden/members/lib/members'
-import { requestedScopes } from '@fairgarden/members/lib/policy'
+import { EMAIL_REASONS, requestedScopes } from '@fairgarden/members/lib/policy'
 import { currentSession, type Session } from '@fairgarden/members/lib/session'
 import { siteOf } from '@fairgarden/members/lib/site-request'
 import type { Site } from '@fairgarden/members/lib/site'
 import ThemeToggle from '@fairgarden/members/lib/theme'
+import { LanguageSwitch } from '@fairgarden/members/lib/ui/LanguageSwitch'
 import { Note, Panel, Section, Stack } from '@fairgarden/members/lib/ui/Panel'
 import { Locale } from './_locales'
 import { join, refer } from './actions'
@@ -27,14 +30,19 @@ const ERRORS: Record<string, ReactNode> = {
   expired: <Locale.ErrorExpired />,
   sign_in_failed: <Locale.ErrorSignInFailed />,
   referral_unavailable: <Locale.ErrorReferralUnavailable />,
-  email_needed: <Locale.ErrorEmailNeeded />,
 }
 
-const STATUSES: Record<Member['status'], ReactNode> = {
-  probationary: <Locale.MemberStatusProbationary />,
-  active: <Locale.MemberStatusActive />,
-  lapsed: <Locale.MemberStatusLapsed />,
-  suspended: <Locale.MemberStatusSuspended />,
+const STATUSES: Record<Member['status'], (gender: Gender) => ReactNode> = {
+  probationary: () => <Locale.MemberStatusProbationary />,
+  active: (gender) => <Locale.MemberStatusActive gender={gender} />,
+  lapsed: () => <Locale.MemberStatusLapsed />,
+  suspended: (gender) => <Locale.MemberStatusSuspended gender={gender} />,
+}
+
+/** What members itself asks before someone joins, in the page's language; the organization's own reasons are in its words. */
+const OWN_REASONS: Record<string, ReactNode> = {
+  [EMAIL_REASONS.unshared]: <Locale.JoinEmailUnshared />,
+  [EMAIL_REASONS.unverified]: <Locale.JoinEmailUnverified />,
 }
 
 type Search = { error?: string; referral?: string }
@@ -44,7 +52,10 @@ const signInHref = (place: Place, returnTo: string, consent = false) =>
   href(`/auth/login?${new URLSearchParams({ returnTo, ...(consent ? { consent: '' } : {}) })}`, place)
 
 /** Where the organization's rules are shown in full: the id service's policy page, on this site. */
-const policyHref = (site: Site) => `${site.issuer}/policy`
+const policyHref = (site: Site, place: Place) => idHref(site.issuer, '/policy', place.locale)
+
+/** Where someone manages what the id service keeps about them. */
+const accountHref = (site: Site, place: Place) => idHref(site.issuer, '/account', place.locale)
 
 function ErrorAlert({ error }: { error?: string }) {
   if (!error) return null
@@ -70,11 +81,11 @@ function SignOut({ place }: { place: Place }) {
 }
 
 /** A sentence the organization's policy decides, and the way to read it. */
-function PolicyNote({ site, children }: { site: Site; children: ReactNode }) {
+function PolicyNote({ site, place, children }: { site: Site; place: Place; children: ReactNode }) {
   return (
     <Note>
       {children}{' '}
-      <a href={policyHref(site)}>
+      <a href={policyHref(site, place)}>
         <Locale.ReadThePolicy />
       </a>
     </Note>
@@ -87,6 +98,7 @@ function PolicyNote({ site, children }: { site: Site; children: ReactNode }) {
  */
 const unshared = async (session: Session) => {
   const shared: Record<string, boolean> = {
+    email: session.email !== undefined,
     address: Boolean(session.address),
     residential_address: Boolean(session.residentialAddress),
   }
@@ -103,16 +115,20 @@ async function JoinPanel({
   place,
   session,
   search,
+  gender,
 }: {
   site: Site
   place: Place
   session: Session
   search: Search
+  gender: Gender
 }) {
   const { admission, referrer, referralUnavailable } = await apply(session, 'Preview', search.referral)
   const returnTo = search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/'
   const reasons = Object.entries(admission.reasons)
   const missing = admission.allowed ? [] : await unshared(session)
+  // An address they have not verified is not shared, so then it is their name.
+  const who = session.email ?? session.name
 
   return (
     <Panel
@@ -142,7 +158,7 @@ async function JoinPanel({
         <ul className={styles.list}>
           {reasons.map(([requirement, reason]) => (
             <li key={requirement} className={styles.reason}>
-              {reason}
+              {OWN_REASONS[reason] ?? reason}
             </li>
           ))}
         </ul>
@@ -163,7 +179,7 @@ async function JoinPanel({
                 <Locale.ShareMore />
               </Button>
             ) : null}
-            <Button render={<a href={`${site.issuer}/account`} />} nativeButton={false}>
+            <Button render={<a href={accountHref(site, place)} />} nativeButton={false}>
               <Locale.GoToAccount />
             </Button>
             <Button variant="text" render={<a href={signInHref(place, returnTo)} />} nativeButton={false}>
@@ -175,12 +191,15 @@ async function JoinPanel({
           </Note>
         </>
       )}
-      <PolicyNote site={site}>
+      <PolicyNote site={site} place={place}>
         <Locale.WhoMayJoin />
       </PolicyNote>
-      <Note>
-        <Locale.SignedInAs email={session.email} />
-      </Note>
+      {who ? (
+        <Note>
+          <Locale.SignedInAs who={who} gender={gender} />
+        </Note>
+      ) : null}
+      <LanguageSwitch signedIn />
       <SignOut place={place} />
     </Panel>
   )
@@ -193,7 +212,7 @@ async function ReferralsSection({ site, place, member }: { site: Site; place: Pl
   )
   return (
     <Section title={<Locale.ReferSomeone />}>
-      <PolicyNote site={site}>
+      <PolicyNote site={site} place={place}>
         <Locale.ReferNote />
       </PolicyNote>
       {links.length > 0 ? (
@@ -223,16 +242,19 @@ async function ReferralsSection({ site, place, member }: { site: Site; place: Pl
  * A member's home: their membership as the organisation records it, the
  * profile they keep, and links to refer others. Who they are — email, name,
  * addresses — lives in the id service, and is only here because they agreed
- * to share it. Someone who is not a member yet is shown how to become one.
+ * to share it. Someone who is not a member yet is shown how to become one:
+ * nothing they have not shared or verified keeps them out of here.
  */
 export default async function Home({
   params,
   searchParams,
 }: {
-  params: Promise<{ tenant: string; locale: string }>
+  params: Promise<{ tenant: string; locale: string; prefs: string; flags: string }>
   searchParams: Promise<Search>
 }) {
   const { tenant, locale } = await params
+  const { prefs } = await indicators.read(params)
+  const gender = prefs.gender ?? 'other'
   const place: Place = { tenant, locale }
   const site = await siteOf(tenant)
   const search = await searchParams
@@ -243,7 +265,7 @@ export default async function Home({
     return (
       <Panel
         eyebrow={<Locale.Members />}
-        title={<Locale.Welcome />}
+        title={<Locale.Welcome gender={gender} />}
         lede={search.referral ? <Locale.WelcomeReferredLede /> : <Locale.WelcomeLede />}
       >
         <ErrorAlert error={search.error} />
@@ -253,31 +275,31 @@ export default async function Home({
             size="lg"
             // A route handler that sends the browser to the id service, so a
             // full navigation rather than a client-side one.
-            // Without an email address there is nothing to keep, so ask again what to share.
-            render={<a href={signInHref(place, returnTo, search.error === 'email_needed')} />}
+            render={<a href={signInHref(place, returnTo)} />}
             nativeButton={false}
           >
             <Locale.SignIn />
           </Button>
         </Stack>
+        <LanguageSwitch />
       </Panel>
     )
   }
 
   const member = await findMember(site.tenant, session.sub)
-  if (!member) return <JoinPanel site={site} place={place} session={session} search={search} />
+  if (!member) return <JoinPanel site={site} place={place} session={session} search={search} gender={gender} />
 
   return (
     <Panel
       wide
       eyebrow={<Locale.Members />}
-      title={member.nickname ?? member.name ?? member.email}
+      title={member.nickname ?? member.name ?? member.email ?? <Locale.YourProfile />}
       lede={member.email}
     >
       <ErrorAlert error={search.error} />
       <Section title={<Locale.Membership />}>
         <Stack row>
-          <Tag>{STATUSES[member.status]}</Tag>
+          <Tag>{STATUSES[member.status](gender)}</Tag>
           {member.roles.map((role) => (
             <Tag key={role}>{role}</Tag>
           ))}
@@ -287,7 +309,7 @@ export default async function Home({
         </Note>
       </Section>
       <Section title={<Locale.YourProfile />}>
-        <ProfileForm place={place} nickname={member.nickname} pronouns={member.pronouns} bio={member.bio} />
+        <ProfileForm place={place} nickname={member.nickname} bio={member.bio} />
       </Section>
       <ReferralsSection site={site} place={place} member={member} />
       <Section title={<Locale.YourAccount />}>
@@ -295,13 +317,14 @@ export default async function Home({
           <Locale.YourAccountNote />
         </Note>
         <Stack row>
-          <Button render={<a href={`${site.issuer}/account`} />} nativeButton={false}>
+          <Button render={<a href={accountHref(site, place)} />} nativeButton={false}>
             <Locale.ManageAccount />
           </Button>
           <SignOut place={place} />
         </Stack>
       </Section>
       <Section title={<Locale.Appearance />}>
+        <LanguageSwitch signedIn />
         <ThemeToggle />
       </Section>
     </Panel>

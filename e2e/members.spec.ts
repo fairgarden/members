@@ -7,11 +7,11 @@ const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 
 let count = 0
-/** The mock id service reads `far`, `nowhere` and `unverified` in a login; see mock-id.ts. */
+/** The mock id service reads `far`, `nowhere`, `unverified` and `haitian` in a login; see mock-id.ts. */
 const uniqueEmail = (label: string) => `${label}-${Date.now().toString(36)}-${process.pid}-${(count += 1)}@example.com`
 
 /** Sign in through the mock id service's development screens, starting at `start`. */
-const signIn = async (page: Page, email: string, start = '/') => {
+const signIn = async (page: Page, email: string, start = '/', back: string | RegExp = start) => {
   await page.goto(start)
   await page.getByRole('link', { name: 'Sign In' }).click()
   await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
@@ -19,7 +19,7 @@ const signIn = async (page: Page, email: string, start = '/') => {
   await page.getByPlaceholder('and password').fill('anything')
   await page.getByRole('button', { name: 'Sign-in' }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page).toHaveURL(start)
+  await expect(page).toHaveURL(back)
 }
 
 /** Ask to join, as someone signed in who may. */
@@ -62,7 +62,6 @@ test.describe('the members service', () => {
     await signIn(page, email)
     await join(page)
     await page.getByLabel('Nickname').fill('Sprout')
-    await page.getByLabel('Pronouns').fill('she/her')
     await page.getByLabel('About You').fill('Grows tomatoes.')
     await page.getByRole('button', { name: 'Save Profile' }).click()
     await expect(page.getByText('Saved.')).toBeVisible()
@@ -77,9 +76,42 @@ test.describe('the members service', () => {
     expect(body.response).toEqual({
       uid,
       claims: {
-        membership: { status: 'active', since: expect.any(String), roles: [], nickname: 'Sprout', pronouns: 'she/her' },
+        membership: { status: 'active', since: expect.any(String), roles: [], nickname: 'Sprout' },
       },
     })
+  })
+
+  test('lets someone in who has not verified their email address yet, and says it is what joining takes', async ({ page }) => {
+    await signIn(page, uniqueEmail('unverified'))
+    await expect(page.getByRole('heading', { name: 'Become a member' })).toBeVisible()
+    // Known by name until then: the id service shares no address it cannot vouch for.
+    await expect(page.getByText(/^Signed in as Member unverified-/)).toBeVisible()
+    await expect(page.getByText('Verify your email address: open the link we sent you.', { exact: false })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Join' })).toHaveCount(0)
+
+    // In the page's language: this is Members' own rule, so in its own words.
+    await page.getByRole('combobox', { name: 'Language' }).click()
+    await page.getByRole('option', { name: 'Français' }).click()
+    await expect(page.getByText('Confirmez votre adresse e-mail', { exact: false })).toBeVisible()
+  })
+
+  test('goes on in the language the id service says someone prefers, and remembers it', async ({ page, context }) => {
+    await signIn(page, uniqueEmail('haitian'), '/', /\/ht$/)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ht')
+    const cookies = Object.fromEntries((await context.cookies()).map(({ name, value }) => [name, value]))
+    expect(cookies).toMatchObject({ locale: 'ht', gender: 'female' })
+  })
+
+  test('shows a page in another language for now, and keeps to it', async ({ page }) => {
+    await signIn(page, uniqueEmail('switch'))
+    await page.getByRole('combobox', { name: 'Language' }).click()
+    await page.getByRole('option', { name: 'العربية' }).click()
+    await expect(page).toHaveURL('/ar')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+
+    // Signing in again leaves the choice as it is, whatever the account prefers.
+    await page.goto('/auth/login')
+    await expect(page).toHaveURL('/ar')
   })
 
   test('records every release decision, for audits', async ({ page }) => {
@@ -215,7 +247,7 @@ test.describe("an organization's rules for joining", () => {
   test('tell an applicant everything they need to do first', async ({ page }) => {
     await signIn(page, uniqueEmail('nowhere-unverified'))
     await expect(page.getByText('Before you can join:')).toBeVisible()
-    await expect(page.getByText('Verify your email address in your account first.')).toBeVisible()
+    await expect(page.getByText('Verify your email address: open the link we sent you.', { exact: false })).toBeVisible()
     await expect(page.getByText('A member needs to refer you. Ask one for a referral link.')).toBeVisible()
     await expect(page.getByText('Share where you live with Members, so we can check it is in Minneapolis.')).toBeVisible()
     // What to do about it: share what was held back, fix it at the id service, and look again.

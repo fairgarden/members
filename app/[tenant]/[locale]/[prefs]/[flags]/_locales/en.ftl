@@ -1,6 +1,9 @@
 # Everything Members says: its one page, and the forms on it.
-# The reasons someone cannot join come from the organization's policy, in its
-# own words, and are not here.
+# The reasons someone cannot join are here only for what Members itself asks;
+# an organization's policy gives its own, in its own words.
+#
+# `$gender` is `male`, `female` or `other`, for a language that agrees with it:
+# `other` is anyone who wrote their own words for it, or has not said.
 
 members = Members
 members-description = Your membership, and what you share with the community.
@@ -17,6 +20,8 @@ read-the-policy = Read the policy
 
 ## Signing in
 
+# Variables:
+#   $gender (String) - Who is welcomed.
 welcome = Welcome
 welcome-lede = Sign in to see your membership and profile.
 welcome-referred-lede = A member has invited you to join. Sign in to see what joining takes.
@@ -29,7 +34,6 @@ error-access-denied = You cancelled signing in.
 error-expired = Signing in took too long. Try again.
 error-sign-in-failed = Signing in did not work. Try again.
 error-referral-unavailable = That referral link has been used, or has expired. Ask for another.
-error-email-needed = Members needs your email address to keep your membership. Sign in again, and share it.
 error-unknown = Something went wrong. Try again.
 
 ## Becoming a member
@@ -42,6 +46,10 @@ join-lede = { $status ->
    *[active] You can join now.
 }
 join-blocked-lede = Before you can join:
+# What joining itself takes, in a list under the line above. An organization's
+# own rules are listed beside it, in its own words.
+join-email-unverified = Verify your email address: open the link we sent you. Your account can send another.
+join-email-unshared = Share your email address with Members, so we can write to you.
 # Variables:
 #   $name (String) - What the member who referred them goes by.
 referred-by = { $name } referred you.
@@ -53,26 +61,30 @@ check-again = Check Again
 check-again-note = Changed something in your account? Check again, and Members sees it.
 who-may-join = Who may join is set by the organization’s policy.
 # Variables:
-#   $email (String) - The address of the account they signed in with.
-signed-in-as = Signed in as { $email }.
+#   $who (String) - The address of the account they signed in with, or their name.
+#   $gender (String) - Who signed in.
+signed-in-as = Signed in as { $who }.
 
 ## Membership
 
 membership = Membership
+# Each is a tag beside the member's name.
 member-status-probationary = Probationary
+# Variables:
+#   $gender (String) - Whose membership it is.
 member-status-active = Active
 member-status-lapsed = Lapsed
+# Variables:
+#   $gender (String) - Whose membership it is.
 member-status-suspended = Suspended
 # Variables:
 #   $joined (Date) - The day they became a member.
-member-since = Member since { DATETIME($joined, dateStyle: "long") }. Services you share your membership with see this, your nickname and your pronouns.
+member-since = Member since { DATETIME($joined, dateStyle: "long") }. Services you share your membership with see this and your nickname.
 
 ## Their profile
 
 your-profile = Your profile
 nickname = Nickname
-pronouns = Pronouns
-    .placeholder = they/them
 about-you = About You
 about-you-note = Other members see this.
 save-profile = Save Profile
@@ -92,12 +104,14 @@ create-referral = Create a Referral Link
 ## Their account, kept by the id service
 
 your-account = Your account
-your-account-note = Your email, name, phone number and addresses are kept by your account, which decides who else sees them.
+your-account-note = Your email, name, gender, language, phone number and addresses are kept by your account, which decides who else sees them.
 manage-account = Manage Your Account
 
 ## Appearance
 
 appearance = Appearance
+language = Language
+language-note = For this device only, so you can show a page to someone who reads another. The language you prefer is in your account.
 theme = Theme
 theme-system = Match This Device
 theme-light = Light

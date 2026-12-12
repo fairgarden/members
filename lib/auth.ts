@@ -70,7 +70,10 @@ export const beginSignIn = async (
   return { url, flow }
 }
 
-/** Exchange the code the id service sent back for who signed in. */
+/**
+ * Exchange the code the id service sent back for who signed in, and how to
+ * address them, which is for the browser to go by rather than for the session.
+ */
 export const completeSignIn = async (site: Site, search: string, flow: Flow) => {
   const configuration = await oidcConfiguration(site)
   // Rebuilt from the site's URL, so the redirect URI matches exactly
@@ -85,15 +88,26 @@ export const completeSignIn = async (site: Site, search: string, flow: Flow) => 
   const addressIn = (value: unknown) => (value && typeof value === 'object' ? (value as Address) : undefined)
   const address = addressIn(claims.address)
   const residentialAddress = addressIn(claims.residential_address)
+  const textIn = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
+  const emailVerified = claims.email_verified === true
   return {
-    sub: claims.sub,
-    // Empty when they declined to share it, which membership cannot do without.
-    email: typeof claims.email === 'string' ? claims.email : '',
-    emailVerified: claims.email_verified === true,
-    name: typeof claims.name === 'string' ? claims.name : null,
-    ...(address ? { address } : {}),
-    ...(residentialAddress ? { residentialAddress } : {}),
-    idToken: tokens.id_token!,
+    session: {
+      sub: claims.sub,
+      // Only ever one they have proven is theirs, whatever the service sends.
+      ...('email' in claims ? { email: (emailVerified && textIn(claims.email)) || null } : {}),
+      emailVerified,
+      name: textIn(claims.name) ?? null,
+      ...(address ? { address } : {}),
+      ...(residentialAddress ? { residentialAddress } : {}),
+      idToken: tokens.id_token!,
+    },
+    preferences: {
+      locale: textIn(claims.locale),
+      // With their profile shared there are always pronouns, so a gender
+      // missing beside them is one they keep to themselves, which is null.
+      // With neither, they did not share any of it, and this says nothing.
+      gender: textIn(claims.gender) ?? ('pronouns' in claims ? null : undefined),
+    },
   }
 }
 

@@ -14,10 +14,10 @@ test_a_referred_neighbour_joins_on_probation if {
 }
 
 test_every_requirement_is_listed_at_once if {
-	decision := members.admit with input as joining({"email": "new@example.com", "email_verified": false, "name": null}, {})
+	decision := members.admit with input as joining({"email": null, "email_verified": false, "name": null}, {})
 	not decision.allow
 	decision.reasons == {
-		"email": "Verify your email address in your account first.",
+		"email": "Verify your email address: open the link we sent you. Your account can send another.",
 		"referral": "A member needs to refer you. Ask one for a referral link.",
 		"area": "Share where you live with Members, so we can check it is in Minneapolis.",
 	}
