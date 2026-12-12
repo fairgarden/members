@@ -10,6 +10,15 @@ saving = Сохраняем…
 sign-out = Выйти
 read-the-policy = Прочитать правила
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = Перейти к основному содержанию
+menu = Меню
+close = Закрыть
+account-menu = Аккаунт
+site-home = Главная страница { $name }
+your-services = Ваши сервисы
+
 ## Signing in
 
 welcome = Добро пожаловать

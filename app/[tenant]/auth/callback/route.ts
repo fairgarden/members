@@ -18,11 +18,13 @@ export const GET = async (request: Request, { params }: Params) => {
   const flow = await takeFlow(site)
   if (!flow) return Response.redirect(`${url}/?error=expired`, 303)
 
-  // Back where they started — a referral link, say — with what went wrong.
+  // Home, which says what went wrong, whatever page they were on the way to: a
+  // member's own would send someone signed out to sign in again, and so round
+  // and round. A referral link they came by still counts.
   const failed = (error: string) => {
-    const back = new URL(`${url}${flow.returnTo}`)
-    back.searchParams.set('error', error)
-    return Response.redirect(back.href, 303)
+    const referral = new URL(flow.returnTo, url).searchParams.get('referral')
+    const search = new URLSearchParams({ ...(referral ? { referral } : {}), error })
+    return Response.redirect(`${url}/?${search}`, 303)
   }
 
   const query = new URLSearchParams(search)

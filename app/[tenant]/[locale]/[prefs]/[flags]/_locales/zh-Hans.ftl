@@ -10,6 +10,15 @@ saving = 正在保存……
 sign-out = 退出登录
 read-the-policy = 查看政策
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = 跳转到主要内容
+menu = 菜单
+close = 关闭
+account-menu = 账户
+site-home = { $name } 首页
+your-services = 您的服务
+
 ## Signing in
 
 welcome = 欢迎

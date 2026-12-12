@@ -29,7 +29,7 @@ export async function saveProfile(place: Place, values: Record<string, unknown>)
     nickname: clean(values.nickname, 60),
     bio: clean(values.bio, 1000),
   })
-  revalidatePath(href('/', place))
+  revalidatePath(href('/profile', place))
   return {}
 }
 
@@ -76,6 +76,6 @@ export async function refer(place: Place): Promise<void> {
   if (!session) redirect(href('/?error=expired', place))
   if (!(await findMember(site.tenant, session.sub))) redirect(href('/', place))
   await createReferral(site.tenant, session.sub)
-  revalidatePath(href('/', place))
-  redirect(href('/#referrals', place))
+  revalidatePath(href('/referrals', place))
+  redirect(href('/referrals', place))
 }

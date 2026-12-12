@@ -2,27 +2,22 @@ import type { ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Tag } from '@fairgarden/design/feedback/tag'
-import type from '@fairgarden/design/utils/type.module.css'
 import { apply } from '@fairgarden/members/lib/admission'
 import type { Gender } from '@fairgarden/members/lib/gender'
-import { href, idHref, type Place } from '@fairgarden/members/lib/href'
+import { idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
-import { findMember, referralsOf, type Member } from '@fairgarden/members/lib/members'
+import type { PageProps } from '@fairgarden/members/lib/member-page'
+import type { Member } from '@fairgarden/members/lib/members'
 import { EMAIL_REASONS, requestedScopes } from '@fairgarden/members/lib/policy'
-import { currentSession, type Session } from '@fairgarden/members/lib/session'
-import { siteOf } from '@fairgarden/members/lib/site-request'
+import type { Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
-import ThemeToggle from '@fairgarden/members/lib/theme'
 import { LanguageSwitch } from '@fairgarden/members/lib/ui/LanguageSwitch'
-import { Note, Panel, Section, Stack } from '@fairgarden/members/lib/ui/Panel'
+import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
+import { PolicyNote } from '@fairgarden/members/lib/ui/PolicyNote'
+import { viewerOf } from '@fairgarden/members/lib/viewer'
 import { Locale } from './_locales'
-import { join, refer } from './actions'
+import { join } from './actions'
 import styles from './home.module.css'
-import { ProfileForm } from './ProfileForm'
-
-// Who is signed in decides everything here, so every request renders afresh:
-// serving many tenants, no variant is built ahead for Next to learn that from.
-export const dynamic = 'force-dynamic'
 
 /** What `?error=` says, by its code. */
 const ERRORS: Record<string, ReactNode> = {
@@ -47,13 +42,6 @@ const OWN_REASONS: Record<string, ReactNode> = {
 
 type Search = { error?: string; referral?: string }
 
-/** To a route handler, which is the same for every locale: never `Link`, which would fetch it. */
-const signInHref = (place: Place, returnTo: string, consent = false) =>
-  href(`/auth/login?${new URLSearchParams({ returnTo, ...(consent ? { consent: '' } : {}) })}`, place)
-
-/** Where the organization's rules are shown in full: the id service's policy page, on this site. */
-const policyHref = (site: Site, place: Place) => idHref(site.issuer, '/policy', place.locale)
-
 /** Where someone manages what the id service keeps about them. */
 const accountHref = (site: Site, place: Place) => idHref(site.issuer, '/account', place.locale)
 
@@ -67,28 +55,6 @@ function ErrorAlert({ error }: { error?: string }) {
     >
       {ERRORS[error] ?? <Locale.ErrorUnknown />}
     </Alert>
-  )
-}
-
-function SignOut({ place }: { place: Place }) {
-  return (
-    <form method="post" action={href('/auth/logout', place)}>
-      <Button type="submit" variant="text">
-        <Locale.SignOut />
-      </Button>
-    </form>
-  )
-}
-
-/** A sentence the organization's policy decides, and the way to read it. */
-function PolicyNote({ site, place, children }: { site: Site; place: Place; children: ReactNode }) {
-  return (
-    <Note>
-      {children}{' '}
-      <a href={policyHref(site, place)}>
-        <Locale.ReadThePolicy />
-      </a>
-    </Note>
   )
 }
 
@@ -110,7 +76,7 @@ const unshared = async (session: Session) => {
  * say about them joining, what to do about anything in the way, and the
  * button to ask.
  */
-async function JoinPanel({
+async function JoinPage({
   site,
   place,
   session,
@@ -131,8 +97,7 @@ async function JoinPanel({
   const who = session.email ?? session.name
 
   return (
-    <Panel
-      eyebrow={<Locale.Members />}
+    <Page
       title={<Locale.BecomeAMember />}
       lede={
         admission.allowed ? (
@@ -200,71 +165,29 @@ async function JoinPanel({
         </Note>
       ) : null}
       <LanguageSwitch signedIn />
-      <SignOut place={place} />
-    </Panel>
-  )
-}
-
-/** A member's referral links: each one lets one person join with them as referrer. */
-async function ReferralsSection({ site, place, member }: { site: Site; place: Place; member: Member }) {
-  const links = (await referralsOf(site.tenant, member.sub)).filter(
-    (referral) => !referral.usedBy && referral.expiresAt > new Date()
-  )
-  return (
-    <Section title={<Locale.ReferSomeone />}>
-      <PolicyNote site={site} place={place}>
-        <Locale.ReferNote />
-      </PolicyNote>
-      {links.length > 0 ? (
-        <ul className={styles.list} id="referrals">
-          {links.map((referral) => (
-            <li key={referral.id} className={styles.link}>
-              <span className={`${type.typeData} ${styles.url}`}>
-                {`${site.url}/?referral=${referral.id}`}
-              </span>
-              <span className={styles.muted}>
-                <Locale.ReferralUntil expires={referral.expiresAt} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <form action={refer.bind(null, place)}>
-        <Button type="submit">
-          <Locale.CreateReferral />
-        </Button>
-      </form>
-    </Section>
+    </Page>
   )
 }
 
 /**
- * A member's home: their membership as the organisation records it, the
- * profile they keep, and links to refer others. Who they are — email, name,
- * addresses — lives in the id service, and is only here because they agreed
- * to share it. Someone who is not a member yet is shown how to become one:
- * nothing they have not shared or verified keeps them out of here.
+ * A member's home: their membership as the organisation records it. Who they
+ * are — email, name, addresses — lives in the id service, and is only here
+ * because they agreed to share it. Someone who is not a member yet is shown
+ * how to become one: nothing they have not shared or verified keeps them out
+ * of here.
  */
-export default async function Home({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ tenant: string; locale: string; prefs: string; flags: string }>
-  searchParams: Promise<Search>
-}) {
+export default async function Home({ params, searchParams }: PageProps & { searchParams: Promise<Search> }) {
   const { tenant, locale } = await params
   const { prefs } = await indicators.read(params)
   const gender = prefs.gender ?? 'other'
   const place: Place = { tenant, locale }
-  const site = await siteOf(tenant)
+  const { site, session, member } = await viewerOf(tenant)
   const search = await searchParams
-  const session = await currentSession(site)
 
   if (!session) {
     const returnTo = search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/'
     return (
-      <Panel
-        eyebrow={<Locale.Members />}
+      <Page
         title={<Locale.Welcome gender={gender} />}
         lede={search.referral ? <Locale.WelcomeReferredLede /> : <Locale.WelcomeLede />}
       >
@@ -282,36 +205,23 @@ export default async function Home({
           </Button>
         </Stack>
         <LanguageSwitch />
-      </Panel>
+      </Page>
     )
   }
-
-  const member = await findMember(site.tenant, session.sub)
-  if (!member) return <JoinPanel site={site} place={place} session={session} search={search} gender={gender} />
+  if (!member) return <JoinPage site={site} place={place} session={session} search={search} gender={gender} />
 
   return (
-    <Panel
-      wide
-      eyebrow={<Locale.Members />}
-      title={member.nickname ?? member.name ?? member.email ?? <Locale.YourProfile />}
-      lede={member.email}
-    >
+    <Page title={<Locale.Membership />} lede={member.nickname ?? member.name ?? member.email}>
       <ErrorAlert error={search.error} />
-      <Section title={<Locale.Membership />}>
-        <Stack row>
-          <Tag>{STATUSES[member.status](gender)}</Tag>
-          {member.roles.map((role) => (
-            <Tag key={role}>{role}</Tag>
-          ))}
-        </Stack>
-        <Note>
-          <Locale.MemberSince joined={member.joinedAt} />
-        </Note>
-      </Section>
-      <Section title={<Locale.YourProfile />}>
-        <ProfileForm place={place} nickname={member.nickname} bio={member.bio} />
-      </Section>
-      <ReferralsSection site={site} place={place} member={member} />
+      <Stack row>
+        <Tag>{STATUSES[member.status](gender)}</Tag>
+        {member.roles.map((role) => (
+          <Tag key={role}>{role}</Tag>
+        ))}
+      </Stack>
+      <Note>
+        <Locale.MemberSince joined={member.joinedAt} />
+      </Note>
       <Section title={<Locale.YourAccount />}>
         <Note>
           <Locale.YourAccountNote />
@@ -320,13 +230,8 @@ export default async function Home({
           <Button render={<a href={accountHref(site, place)} />} nativeButton={false}>
             <Locale.ManageAccount />
           </Button>
-          <SignOut place={place} />
         </Stack>
       </Section>
-      <Section title={<Locale.Appearance />}>
-        <LanguageSwitch signedIn />
-        <ThemeToggle />
-      </Section>
-    </Panel>
+    </Page>
   )
 }

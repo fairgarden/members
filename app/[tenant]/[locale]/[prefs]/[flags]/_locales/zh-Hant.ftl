@@ -10,6 +10,15 @@ saving = 正在儲存……
 sign-out = 登出
 read-the-policy = 查看政策
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = 跳至主要內容
+menu = 選單
+close = 關閉
+account-menu = 帳戶
+site-home = { $name } 首頁
+your-services = 您的服務
+
 ## Signing in
 
 welcome = 歡迎

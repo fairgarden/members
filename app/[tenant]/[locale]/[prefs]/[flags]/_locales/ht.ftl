@@ -10,6 +10,15 @@ saving = N ap anrejistre…
 sign-out = Dekonekte
 read-the-policy = Li règleman an
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = Ale nan kontni prensipal la
+menu = Meni
+close = Fèmen
+account-menu = Kont
+site-home = Paj akèy { $name }
+your-services = Sèvis ou yo
+
 ## Signing in
 
 welcome = Byenveni

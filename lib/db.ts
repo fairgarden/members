@@ -125,7 +125,13 @@ export const openConnection = async ({
   if (embedded && autoMigrate) {
     const migrations = findMigrations()
     if (migrations) {
-      const applied = await migrate(pool, migrations.directory, migrations)
+      const applied = await migrate(pool, migrations.directory, migrations).catch(async (error: unknown) => {
+        // Closed again, so that whoever asks next is told this too, rather
+        // than that the database it left open could not be started.
+        await pool.end()
+        await embedded.stop()
+        throw error
+      })
       if (applied.length > 0) console.info(`[members] applied ${applied.join(', ')}`)
     } else {
       console.warn('[members] could not find drizzle/ to migrate the embedded database; run pnpm db:migrate')

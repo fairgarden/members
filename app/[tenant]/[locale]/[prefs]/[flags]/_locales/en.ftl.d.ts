@@ -55,6 +55,57 @@ export interface Messages {
    */
   ReadThePolicy: Message<Record<never, never>>
   /**
+   * ```ftl
+   * skip-to-content = Skip to main content
+   * ```
+   */
+  SkipToContent: Message<Record<never, never>>
+  /**
+   * The button that opens the sidebar on a narrow screen, and the one that closes it.
+   *
+   * ```ftl
+   * menu = Menu
+   * ```
+   */
+  Menu: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * close = Close
+   * ```
+   */
+  Close: Message<Record<never, never>>
+  /**
+   * The button in the bar that says who is signed in, and signs them out.
+   *
+   * ```ftl
+   * account-menu = Account
+   * ```
+   */
+  AccountMenu: Message<Record<never, never>>
+  /**
+   * What the logo links to, for someone who hears the page.
+   * Variables:
+   *   $name (String) - What the site calls itself, and this service.
+   *
+   * ```ftl
+   * site-home = { $name } home
+   * ```
+   */
+  SiteHome: Message<{
+    /**
+     * What the site calls itself, and this service.
+     */
+    name: string
+  }>
+  /**
+   * In the account menu: the list of services, which the id service keeps.
+   *
+   * ```ftl
+   * your-services = Your services
+   * ```
+   */
+  YourServices: Message<Record<never, never>>
+  /**
    * Variables:
    *   $gender (String) - Who is welcomed.
    *

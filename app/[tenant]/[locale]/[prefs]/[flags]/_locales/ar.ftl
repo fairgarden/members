@@ -10,6 +10,15 @@ saving = جارٍ الحفظ…
 sign-out = تسجيل الخروج
 read-the-policy = قراءة القواعد
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = الانتقال إلى المحتوى الرئيسي
+menu = القائمة
+close = إغلاق
+account-menu = الحساب
+site-home = الصفحة الرئيسية في { $name }
+your-services = خدماتك
+
 ## Signing in
 
 welcome = مرحبًا بك

@@ -10,6 +10,15 @@ saving = Salvataggio…
 sign-out = Esci
 read-the-policy = Leggi il regolamento
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = Vai al contenuto principale
+menu = Menu
+close = Chiudi
+account-menu = Account
+site-home = Pagina iniziale di { $name }
+your-services = I suoi servizi
+
 ## Signing in
 
 welcome = { $gender ->
