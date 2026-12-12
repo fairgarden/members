@@ -1,4 +1,5 @@
 import { signOutUrl } from '@fairgarden/members/lib/auth'
+import { forgetGender } from '@fairgarden/members/lib/remember'
 import { currentSession, endSession } from '@fairgarden/members/lib/session'
 import { resolveSite } from '@fairgarden/members/lib/site'
 
@@ -16,5 +17,6 @@ export const POST = async (request: Request, { params }: Params) => {
   }
   const session = await currentSession(site)
   await endSession(site)
+  await forgetGender(site)
   return Response.redirect(await signOutUrl(site, session?.idToken), 303)
 }

@@ -25,10 +25,19 @@ export const members = pgTable(
   {
     tenant: tenant(),
     sub: text('sub').notNull(),
-    /** As of their last sign-in, for showing; the id service owns it. */
-    email: text('email').notNull(),
+    /**
+     * As of their last sign-in, for showing; the id service owns it. Joining
+     * takes a verified one, so every member has it but one let in without by an
+     * organization's own OPA server, which decides alone.
+     */
+    email: text('email'),
     name: text('name'),
     nickname: text('nickname'),
+    /**
+     * No longer read or written: the id service keeps how to address someone.
+     * Still here for the release before this one, which reads it and may be
+     * rolled back to; the next release can drop it.
+     */
     pronouns: text('pronouns'),
     bio: text('bio'),
     /**

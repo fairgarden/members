@@ -4,9 +4,8 @@ import { useState } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Field, FieldDescription, FieldLabel } from '@fairgarden/design/forms/field'
-import { Form, FormActions, FormRow } from '@fairgarden/design/forms/form'
+import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
-import { useText } from '@fairgarden/localization/locale'
 import type { Place } from '@fairgarden/members/lib/href'
 import { Locale } from './_locales'
 import { saveProfile } from './actions'
@@ -15,18 +14,15 @@ import { saveProfile } from './actions'
 export function ProfileForm({
   place,
   nickname,
-  pronouns,
   bio,
 }: {
   /** Where the page is: whose member this is. */
   place: Place
   nickname: string | null
-  pronouns: string | null
   bio: string | null
 }) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ error?: 'session-ended'; saved?: boolean }>({})
-  const pronounsPlaceholder = useText(Locale.Pronouns.Placeholder)
 
   const submit = async (values: Record<string, unknown>) => {
     setBusy(true)
@@ -48,20 +44,12 @@ export function ProfileForm({
           <Locale.Saved />
         </Alert>
       ) : null}
-      <FormRow>
-        <Field name="nickname">
-          <FieldLabel marker={<Locale.Optional />}>
-            <Locale.Nickname />
-          </FieldLabel>
-          <Input defaultValue={nickname ?? ''} autoComplete="nickname" />
-        </Field>
-        <Field name="pronouns">
-          <FieldLabel marker={<Locale.Optional />}>
-            <Locale.Pronouns />
-          </FieldLabel>
-          <Input defaultValue={pronouns ?? ''} placeholder={pronounsPlaceholder} />
-        </Field>
-      </FormRow>
+      <Field name="nickname">
+        <FieldLabel marker={<Locale.Optional />}>
+          <Locale.Nickname />
+        </FieldLabel>
+        <Input defaultValue={nickname ?? ''} autoComplete="nickname" />
+      </Field>
       <Field name="bio">
         <FieldLabel marker={<Locale.Optional />}>
           <Locale.AboutYou />

@@ -28,6 +28,7 @@ join (`Join`):
 ```
 
 `applicant` is what the id service vouches for, as far as they let it share:
+`email` is `null` until they verify it, and missing when they did not share it;
 `address` (where they receive post) and `residential_address` (where they
 live) only when the rules asked for them and they shared them, and as they
 gave them — id does not verify addresses. `referral` is there when they came with a member's link that still
@@ -37,7 +38,9 @@ works.
 { "allow": false, "status": "active", "reasons": { "referral": "A member needs to refer you. Ask one for a referral link." } }
 ```
 
-Every reason is shown to them. Built in: anyone may join, as `active`.
+Every reason is shown to them. Built in: anyone with a verified
+email address may join, as `active`. An organization's rules add to that, and
+may give its reason, `email`, in their own words.
 
 ## `scopes`
 
@@ -81,8 +84,8 @@ withheld[<claim>] := <reason>      # a claim kept from a service, or part of one
 ```
 
 The organization writes them in its distribution's `policies/`, in package
-`fairgarden.members`. `examples/admission` is one: new members on probation,
-with a verified email, referred by an active member, living in Minneapolis
+`fairgarden.members`. `examples/admission` is one: new members start
+on probation, referred by an active member, living in Minneapolis
 (and nobody, should its settings go missing) —
 
 ```rego

@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -131,6 +131,27 @@ describe("the members service's own policy", () => {
     expect((entry.input as { applicant: object }).applicant).toEqual({ email_verified: true })
   })
 
+  it('lets nobody join without a verified email address, and says which is missing', async () => {
+    const policy = await load()
+    const applicant = { name: null }
+    expect(await policy.decideAdmission(applying('m8', { applicant: { ...applicant, email: null, email_verified: false } }))).toEqual({
+      allowed: false,
+      status: 'active',
+      reasons: { email: policy.EMAIL_REASONS.unverified },
+    })
+    expect(await policy.decideAdmission(applying('m9', { applicant: { ...applicant, email_verified: false } }))).toEqual({
+      allowed: false,
+      status: 'active',
+      reasons: { email: policy.EMAIL_REASONS.unshared },
+    })
+  })
+
+  it('says it in the words its Rego does, which the page knows in other languages', async () => {
+    const { EMAIL_REASONS } = await load()
+    const rego = readFileSync(path.join(ROOT, 'policies/members.rego'), 'utf8')
+    for (const reason of Object.values(EMAIL_REASONS)) expect(rego).toContain(`"${reason}"`)
+  })
+
   // members' Rego, built into a signed bundle with an organization's layer on
   // top, and run the way a deployment runs it. Needs the opa CLI to build.
   const opa = process.env.OPA ?? 'opa'
@@ -177,7 +198,7 @@ describe("the members service's own policy", () => {
         reasons: {},
       })
       const nobody = await policy.decideAdmission(
-        applying('m7', { applicant: { email: 'm7@example.com', email_verified: false, name: null } })
+        applying('m7', { applicant: { email: null, email_verified: false, name: null } })
       )
       expect(nobody.allowed).toBe(false)
       expect(Object.keys(nobody.reasons).sort()).toEqual(['area', 'email', 'referral'])

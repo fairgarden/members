@@ -68,7 +68,8 @@ export interface AdmitInput {
   purpose: 'Preview' | 'Join'
   /** What the id service vouches for, as far as they let it tell us. */
   applicant: {
-    email: string
+    /** Null until they have verified it, and missing when they did not share it. */
+    email?: string | null
     email_verified: boolean
     name: string | null
     /** Where they receive post, when they shared it: as they gave it, not checked. */
@@ -97,6 +98,22 @@ type MembersDecisions = {
   admit: { input: AdmitInput; result: { allow?: boolean; status?: string; reasons?: Record<string, string> } }
   /** `scopes`: what to ask the id service for when someone signs in. */
   scopes: { input: { tenant: string }; result: { scopes?: string[] } }
+}
+
+/**
+ * What members itself asks of someone before they join, under any
+ * organization's rules: an address they have verified, so there is a way to
+ * write to them. The words are policies/members.rego's too; the join page has
+ * these in each language, and an organization's own rules only in its own.
+ */
+export const EMAIL_REASONS = {
+  unshared: 'Share your email address with Members, so we can write to you.',
+  unverified: 'Verify your email address: open the link we sent you. Your account can send another.',
+} as const
+
+const emailReason = ({ applicant }: AdmitInput): Record<string, string> => {
+  if (applicant.email === undefined) return { email: EMAIL_REASONS.unshared }
+  return applicant.email_verified ? {} : { email: EMAIL_REASONS.unverified }
 }
 
 /** What members asks for without a policy saying otherwise. */
@@ -129,11 +146,15 @@ const current = (): Policy<MembersDecisions> => {
   policy = createPolicy<MembersDecisions>({
     package: settings.package,
     source: settings.source,
-    // Built in: everything asked for, for everyone; anyone who signs in may
-    // join, straight away; and only what membership needs is asked of id.
+    // Built in: everything asked for, for everyone; anyone with a verified
+    // email address may join, straight away; and only what membership needs is
+    // asked of id.
     builtIn: {
       release: ({ claims }) => ({ claims, reasons: {} }),
-      admit: () => ({ allow: true, status: 'active', reasons: {} }),
+      admit: (input) => {
+        const reasons = emailReason(input)
+        return { allow: Object.keys(reasons).length === 0, status: 'active', reasons }
+      },
       scopes: () => ({ scopes: BASIC_SCOPES }),
     },
     loggers: [

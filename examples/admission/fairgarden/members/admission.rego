@@ -11,15 +11,12 @@ import rego.v1
 # Article II §1: new members join on probation.
 status := "probationary"
 
-# Article II §2: with an email address the id service has verified.
-unmet["email"] := "Verify your email address in your account first." if not input.applicant.email_verified
-
-# Article II §3: referred by an active member.
+# Article II §2: referred by an active member.
 unmet["referral"] := "A member needs to refer you. Ask one for a referral link." if {
 	not input.referral.by.status == "active"
 }
 
-# Article II §4: living in the area, which needs where you live, from your
+# Article II §3: living in the area, which needs where you live, from your
 # account — so Members asks for it. (`address` is where you receive post.)
 extra_scopes contains "residential_address"
 

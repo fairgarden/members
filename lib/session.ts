@@ -20,7 +20,8 @@ export interface Session {
   /** The site it was made on: a tenant's hostname. */
   tenant: string
   sub: string
-  email: string
+  /** Null when they have not verified it yet, and missing when they did not share it. */
+  email?: string | null
   emailVerified: boolean
   name: string | null
   /** Where they receive post and where they live: only when the policy asked, and they chose to share it. */

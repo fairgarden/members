@@ -10,7 +10,7 @@ describe('claims reviews from the id service', () => {
 
   beforeAll(async () => {
     await admitMember(TENANT, { sub: 'member-1', email: 'one@example.com', name: 'Member One', status: 'active' })
-    await updateProfile(TENANT, 'member-1', { nickname: 'Uno', pronouns: 'they/them', bio: 'Private, never released.' })
+    await updateProfile(TENANT, 'member-1', { nickname: 'Uno', bio: 'Private, never released.' })
   })
 
   /** As the route under `app/api/[tenant]/` hands it over, on the site it was sent to. */
@@ -36,7 +36,6 @@ describe('claims reviews from the id service', () => {
             since: expect.any(String),
             roles: [],
             nickname: 'Uno',
-            pronouns: 'they/them',
           },
         },
       },

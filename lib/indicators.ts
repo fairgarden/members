@@ -1,4 +1,6 @@
 import { createIndicators } from '@fairgarden/indicators'
+import { GENDERS } from './gender.ts'
+import { DEFAULT_LANGUAGE, LANGUAGE_TAGS } from './languages.ts'
 
 /**
  * What goes into the path for every page of this app, as for apps/id.
@@ -20,9 +22,13 @@ import { createIndicators } from '@fairgarden/indicators'
  */
 export const indicators = createIndicators({
   tenant: true,
-  locales: ['en'],
-  defaultLocale: 'en',
+  locales: LANGUAGE_TAGS,
+  defaultLocale: DEFAULT_LANGUAGE,
+  // Whatever page someone arrives at, they read it in the language they chose.
+  followLocaleCookie: true,
+  cookieDomain: 'site',
   prefs: {
+    gender: { values: GENDERS, prerender: false },
     theme: { values: ['light', 'dark'] },
   },
   flags: {},

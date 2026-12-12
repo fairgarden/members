@@ -11,7 +11,7 @@ make anyone a member; joining does, when the policy admits them.
 | `roles` | the organisation |
 | `referredBy` | the member whose referral link they joined with |
 | `joinedAt` | joining |
-| `nickname`, `pronouns`, `bio` | the member, on their page |
+| `nickname`, `bio` | the member, on their page |
 | `email`, `name` | the id service, refreshed at every sign-in, for showing |
 
 There is no page for the organisation's side yet; set it in the database.
@@ -26,7 +26,10 @@ thing, and can share with Members what they held back, change something in
 their account, or check again once they have — and the policy is asked again
 when they ask to join.
 
-With no organization policy, anyone who signs in may join, as `active`.
+Members asks one thing itself: an email address they have shared and verified,
+so there is a way to write to them. It decides who may join; nobody needs one
+to sign in and look. With no organization policy that is all it takes, and they
+join as `active`.
 
 ## Referrals
 
@@ -55,7 +58,9 @@ unless it says `probationary`.
 The `membership` claim, when the member shares it:
 
 ```json
-{ "status": "active", "since": "2026-09-24T16:39:32.319Z", "roles": ["steward"], "nickname": "Sprout", "pronouns": "she/her" }
+{ "status": "active", "since": "2026-09-24T16:39:32.319Z", "roles": ["steward"], "nickname": "Sprout" }
 ```
 
-A bio is never part of it: it is for other members, on this service.
+A bio is never part of it: it is for other members, on this service. How to
+address someone is not either: their language, gender and pronouns are the id
+service's, in its `profile` scope.
