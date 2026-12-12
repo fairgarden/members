@@ -21,5 +21,5 @@
 - Serves the logo at its own address, passing `/brand/<digest>.svg` on to the id service when that is at another origin, so a page opens no second connection for it. `FG_MEMBERS_ID_URL` has to be there when it builds ([#12](https://github.com/fairgarden/members/pull/12))
 - Says what it is called in every language it speaks, for the id service to list it by. **Breaking:** deployed apart from it, the id service's build asks for `FG_ID_SERVICE_MEMBERS_NAME`, which says so; `pnpm dist env setup` sets it ([#12](https://github.com/fairgarden/members/pull/12))
 - No page can be framed by another site ([#12](https://github.com/fairgarden/members/pull/12))
-- Following a link in the sidebar shows the page at once, with its title, its labels and skeletons for what is loading, instead of the last page until the server is done. Needs `@fairgarden/design` 0.1.0-alpha.5
-- A member's referral links are under the button that makes one, so it stays where it is
+- Following a link in the sidebar shows the page at once, with its title, its labels and skeletons for what is loading, instead of the last page until the server is done. Needs `@fairgarden/design` 0.1.0-alpha.5 ([#14](https://github.com/fairgarden/members/pull/14))
+- A member's referral links are under the button that makes one, so it stays where it is ([#14](https://github.com/fairgarden/members/pull/14))
