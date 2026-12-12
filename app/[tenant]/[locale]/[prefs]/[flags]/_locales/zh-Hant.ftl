@@ -7,6 +7,7 @@ optional = （選填）
 status-error = 錯誤
 status-warning = 注意
 saving = 正在儲存……
+loading = 正在載入……
 sign-out = 登出
 read-the-policy = 查看政策
 

@@ -14,6 +14,7 @@ optional = (optional)
 status-error = Error
 status-warning = Warning
 saving = Saving…
+loading = Loading…
 sign-out = Sign Out
 # The link after a sentence about what the organization's policy decides.
 read-the-policy = Read the policy

@@ -24,6 +24,12 @@ export default async function ReferralsPage({ params }: PageProps) {
       <PolicyNote site={site} place={place}>
         <Locale.ReferNote />
       </PolicyNote>
+      <form action={refer.bind(null, place)}>
+        <Button type="submit">
+          <Locale.CreateReferral />
+        </Button>
+      </form>
+      {/* After the button, so it stays where it is however many there are. The newest is right under it. */}
       {links.length > 0 ? (
         <ul className={styles.list} id="referrals">
           {links.map((referral) => (
@@ -36,11 +42,6 @@ export default async function ReferralsPage({ params }: PageProps) {
           ))}
         </ul>
       ) : null}
-      <form action={refer.bind(null, place)}>
-        <Button type="submit">
-          <Locale.CreateReferral />
-        </Button>
-      </form>
     </Page>
   )
 }

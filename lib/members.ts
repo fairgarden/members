@@ -7,6 +7,9 @@ import { members, referrals } from './schema.ts'
 export type Member = typeof members.$inferSelect
 export type Referral = typeof referrals.$inferSelect
 
+/** What to call a member on their own pages: as they asked to be, or by what they shared. */
+export const nameOf = ({ nickname, name, email }: Member): string | null => nickname ?? name ?? email
+
 /*
  * Every member and referral belongs to one tenant — the site they joined —
  * and every function here takes the tenant whose rows it may touch. The

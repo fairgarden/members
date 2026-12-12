@@ -7,6 +7,7 @@ optional = (اختیاری)
 status-error = خرابی
 status-warning = انتباہ
 saving = محفوظ ہو رہا ہے…
+loading = لوڈ ہو رہا ہے…
 sign-out = سائن آؤٹ کریں
 read-the-policy = پالیسی پڑھیں
 

@@ -8,6 +8,7 @@ import { href, idHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import { brandOf } from '@fairgarden/members/lib/site-brand'
 import { Frame } from '@fairgarden/members/lib/ui/Frame'
+import { nameOf } from '@fairgarden/members/lib/members'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 
 import { Locale, LocaleProvider } from './_locales'
@@ -59,7 +60,7 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
         <ClientProvider locale={locale}>
           <Frame
             brand={await brandOf(site, place)}
-            member={member !== undefined}
+            member={member ? { name: nameOf(member), joinedAt: member.joinedAt } : null}
             account={
               session
                 ? {

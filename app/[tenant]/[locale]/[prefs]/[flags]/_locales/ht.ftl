@@ -7,6 +7,7 @@ optional = (si w vle)
 status-error = Erè
 status-warning = Atansyon
 saving = N ap anrejistre…
+loading = Ap chaje…
 sign-out = Dekonekte
 read-the-policy = Li règleman an
 

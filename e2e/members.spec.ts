@@ -230,6 +230,110 @@ test.describe('the members service', () => {
     await expect(page).toHaveTitle('Your profile · Test Garden Members')
   })
 
+  for (const width of [1280, 390]) {
+    test(`shows the page asked for while it is made, and nothing on it moves, at ${width} px`, async ({ page }) => {
+      await signIn(page, uniqueEmail(`still-${width}`))
+      await join(page)
+      await page.setViewportSize({ width, height: 900 })
+
+      // Every part of it. A Select's own copy of its value is hidden, and Membership's button is a link once it is there.
+      const places = () =>
+        page
+          .getByRole('main')
+          .locator('h1, h1 + p, h2, p, label, legend, button, section a, input:not([aria-hidden=true]), textarea')
+          .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)))
+
+      for (const name of ['Your profile', 'Refer someone', 'Appearance', 'Membership']) {
+        let letGo = () => {}
+        const held = new Promise<void>((resolve) => (letGo = resolve))
+        await page.route(
+          () => true,
+          async (route) => {
+            const { rsc, 'next-router-prefetch': ahead } = route.request().headers()
+            if (rsc && !ahead) await held
+            await route.continue()
+          }
+        )
+        const narrow = width < 1024
+        if (narrow) await page.getByRole('button', { name: 'Menu' }).click()
+        const list = narrow ? page.getByRole('dialog', { name: 'Menu' }) : page.getByRole('navigation', { name: 'Members' })
+        await list.getByRole('link', { name, exact: true }).click()
+
+        await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        if (name !== 'Appearance') await expect(page.locator('main [aria-busy=true]').first()).toBeAttached()
+        const before = await places()
+        letGo()
+        await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+        await expect(page).toHaveTitle(name === 'Membership' ? 'Test Garden Members' : `${name} · Test Garden Members`)
+        expect(await places(), name).toEqual(before)
+        await page.unrouteAll({ behavior: 'wait' })
+      }
+    })
+  }
+
+  test('goes back to the page someone was on, when they change their mind on the way', async ({ page }) => {
+    await signIn(page, uniqueEmail('back'))
+    await join(page)
+    let letGo = () => {}
+    const held = new Promise<void>((resolve) => (letGo = resolve))
+    // Both ways: the page they are on is there already, so the way back to it is no wait either.
+    await page.route(
+      (url) => ['/profile', '/'].includes(url.pathname),
+      async (route) => {
+        const { rsc, 'next-router-prefetch': ahead } = route.request().headers()
+        if (rsc && !ahead) await held
+        await route.continue()
+      }
+    )
+    const list = page.getByRole('navigation', { name: 'Members' })
+    await list.getByRole('link', { name: 'Your profile' }).click()
+    await expect(page.getByRole('heading', { name: 'Your profile', level: 1 })).toBeVisible()
+    // One group says what is loading, however many parts of the page there are.
+    await expect(page.locator('main [role=status]')).toHaveCount(1)
+
+    await list.getByRole('link', { name: 'Membership' }).click()
+    await expect(page.getByRole('heading', { name: 'Membership', level: 1 })).toBeVisible()
+    await expect(list.getByRole('link', { name: 'Membership' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+    letGo()
+    await page.waitForTimeout(500)
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('heading', { name: 'Membership', level: 1 })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Manage Your Account' })).toBeVisible()
+  })
+
+  test('offers no control on a page that is not there yet', async ({ page }) => {
+    await signIn(page, uniqueEmail('early'))
+    await join(page)
+    let letGo = () => {}
+    const held = new Promise<void>((resolve) => (letGo = resolve))
+    await page.route(
+      (url) => ['/appearance', '/'].includes(url.pathname),
+      async (route) => {
+        const { rsc, 'next-router-prefetch': ahead } = route.request().headers()
+        if (rsc && !ahead) await held
+        await route.continue()
+      }
+    )
+    await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Appearance' }).click()
+    const main = page.getByRole('main')
+    await expect(main.getByText('Language', { exact: true })).toBeVisible()
+    await expect(main.getByRole('combobox')).toHaveCount(0)
+    await expect(main.getByRole('radio')).toHaveCount(0)
+    letGo()
+    await expect(main.getByRole('combobox')).toBeVisible()
+    await expect(main.getByRole('radio')).toHaveCount(3)
+  })
+
+  test('sends someone signed out to sign in before it answers with a page', async ({ request }) => {
+    for (const path of ['/profile', '/referrals', '/appearance']) {
+      const answer = await request.get(path, { maxRedirects: 0 })
+      expect(answer.status(), path).toBe(307)
+      expect(answer.headers().location, path).toContain('/auth/login')
+    }
+  })
+
   test('goes by the logo and name the id service has for it, at its own address', async ({ page, request }) => {
     const asked: string[] = []
     page.on('request', (sent) => asked.push(new URL(sent.url()).origin))

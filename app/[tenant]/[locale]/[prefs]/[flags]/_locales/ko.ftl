@@ -7,6 +7,7 @@ optional = (선택 사항)
 status-error = 오류
 status-warning = 주의
 saving = 저장 중…
+loading = 불러오는 중…
 sign-out = 로그아웃
 read-the-policy = 정책 보기
 

@@ -7,7 +7,7 @@ import type { Gender } from '@fairgarden/members/lib/gender'
 import { idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
-import type { Member } from '@fairgarden/members/lib/members'
+import { nameOf, type Member } from '@fairgarden/members/lib/members'
 import { EMAIL_REASONS, requestedScopes } from '@fairgarden/members/lib/policy'
 import type { Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
@@ -211,7 +211,7 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   if (!member) return <JoinPage site={site} place={place} session={session} search={search} gender={gender} />
 
   return (
-    <Page title={<Locale.Membership />} lede={member.nickname ?? member.name ?? member.email}>
+    <Page title={<Locale.Membership />} lede={nameOf(member)}>
       <ErrorAlert error={search.error} />
       <Stack row>
         <Tag>{STATUSES[member.status](gender)}</Tag>

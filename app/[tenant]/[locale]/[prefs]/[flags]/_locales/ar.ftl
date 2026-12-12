@@ -7,6 +7,7 @@ optional = (اختياري)
 status-error = خطأ
 status-warning = تنبيه
 saving = جارٍ الحفظ…
+loading = جارٍ التحميل…
 sign-out = تسجيل الخروج
 read-the-policy = قراءة القواعد
 
