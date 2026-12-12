@@ -1,0 +1,135 @@
+# Newsletter
+
+An impact newsletter: a short letter, the lead story, the numbers, more stories, a voice from the work, what's coming up and one call to action.
+
+```tsx
+import { Newsletter } from '@fairgarden/members/emails/newsletter'
+import { render } from 'react-email'
+
+const html = await render(
+  <Newsletter
+    organization={organization}
+    unsubscribeUrl={subscriber.unsubscribeUrl}
+    issue="Field Notes"
+    date={issue.publishedOn}
+    headline={issue.headline}
+    intro={issue.letter}
+    lead={issue.stories[0]}
+    stats={issue.stats}
+    stories={issue.stories.slice(1)}
+    events={upcoming}
+    cta={{ headline: 'Care for the land all year', action: { label: 'Give Monthly', href: 'https://example.org/give/monthly' } }}
+  />
+)
+```
+
+## When to send it
+
+On a steady schedule, monthly or quarterly, to everyone who signed up for news. Every part but the headline is optional, so a short issue is a letter and one story.
+
+## What it shows
+
+The masthead, the issue's name and month over the headline (the h1), the letter (`intro`, strings or `Text` elements) and its sign-off (`signature`, none by default), and the lead story as a faced card with its photo, kicker, linked title, meta, summary and "Read the Story". On a white band, up to four impact numbers under "By the numbers" (`stats`, `statsHeading`), two across. Then more stories (`stories`, `storiesHeading`) two by two, one column on phones; a testimonial on a pastel band (`quote`, `accentGround`); upcoming events as ruled rows (`events`, `eventsHeading`: each its date above its linked title, then its place and hours in its own time zone) with "See all events" under them (`eventsUrl`); and a closing call to action on the forest field (`cta`). Card photos are 552 px wide for the lead story and 264 px in the grid, cropped to 3:2 at the source.
+
+## Legal content
+
+A newsletter is bulk email: the footer carries the postal address, manage preferences and unsubscribe. Pass each subscriber's own `unsubscribeUrl`; the template throws without one. Gmail clips an email past 102 KB of HTML, hiding the footer and its unsubscribe link: the full demo renders at about 92 KB, so keep an issue to a lead story, up to three more and a few events (each story adds about 4 KB, each event about 2.5 KB).
+
+## Preview
+
+[Open the preview](/preview/emails/newsletter): every part, from a land trust's winter issue.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| issue | `string` | The issue's name, in the eyebrow: "Winter 2026", "Issue 14". |
+| date | `string \| Date` | The issue's date, in the eyebrow after its name: `2026-12-09` or a Date. |
+| headline\* | `string` | The issue's headline, the email's one h1. |
+| intro | `React.ReactNode` | A short letter under the headline, as a string, strings (a paragraph each) or `Text` elements. |
+| signature | `Signature \| null` | Who signs the letter. Default: no sign-off. |
+| lead | `Story` | The lead story: a faced card across the column. |
+| statsHeading | `string` | The impact numbers' heading. Default "By the numbers". |
+| stats | `readonly NewsletterStat[]` | One to four impact numbers, on a white band. |
+| storiesHeading | `string` | The stories' heading. Default "More news". |
+| stories | `readonly Story[]` | More stories, two by two (one column on phones). |
+| quote | `Testimonial` | A testimonial, on a band of `accentGround`. |
+| accentGround | `PageGroundPreset` | The band behind the quote: a pastel. Default `meadow`. |
+| eventsHeading | `string` | The events' heading. Default "Coming up". |
+| events | `readonly NewsletterEvent[]` | Upcoming events, a short list. |
+| eventsUrl | `string` | Every event: the "See all events" link. |
+| cta | `NewsletterCTA` | The closing call to action, on a forest field. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl` and `unsubscribeUrl`.
+
+### Story
+
+```ts
+/** One story in a newsletter. */
+interface Story {
+  /** The headline, linked to the story. */
+  title: string
+  /** The full story online. */
+  href: string
+  /** Two to four lines on what happened. */
+  summary?: React.ReactNode
+  /** The category, in sentence case: "Conservation". */
+  kicker?: string
+  /** The date and place, joined by "·": "December 3 · Heron Bend". */
+  meta?: string
+  /** The story's photo, 3:2. In the two-up grid it shows 264 px wide. */
+  image?: ImageSource
+}
+```
+
+### NewsletterStat
+
+```ts
+/** One impact number. */
+interface NewsletterStat {
+  /** The caps label above the figure, in sentence case: "Trees planted". */
+  label: string
+  /** The figure, with locale separators and a stated rounding: "1,240", "15,000+". */
+  value: string
+  /** The unit after the figure: "acres". */
+  unit?: string
+  /** A qualifier under it: "since January". */
+  qualifier?: string
+  /** Where the number comes from: "Planting log, November 2026". */
+  source?: string
+}
+```
+
+### NewsletterEvent
+
+```ts
+/** One upcoming event. */
+interface NewsletterEvent {
+  /** Its name, linked to its page. */
+  title: string
+  /** Its page: details and registration. */
+  href: string
+  /** When it happens, in its own time zone. */
+  time: EventTime
+  /** Where: "Mill Road trailhead". */
+  place?: string
+}
+```
+
+### NewsletterCTA
+
+```ts
+/** The closing call to action. */
+interface NewsletterCTA {
+  /** The kicker over the headline. */
+  kicker?: string
+  /** The headline, at most four lines. */
+  headline: string
+  /** A support line, at most 45 characters a line. */
+  support?: string
+  /** The solid action. */
+  action: CTAAction
+  /** An outline twin. */
+  secondaryAction?: CTAAction
+}
+```

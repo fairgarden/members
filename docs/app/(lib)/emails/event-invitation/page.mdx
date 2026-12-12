@@ -1,0 +1,74 @@
+# Event Invitation
+
+An invitation to an event: what it is, when and where, and a two-button reply.
+
+```tsx
+import { EventInvitation } from '@fairgarden/members/emails/event-invitation'
+import { render } from 'react-email'
+
+const html = await render(
+  <EventInvitation
+    organization={organization}
+    recipient={{ name: guest.name, greetingName: guest.firstName }}
+    unsubscribeUrl={guest.unsubscribeUrl}
+    title={event.title}
+    time={{ start: event.startsAt, end: event.endsAt, timeZone: 'America/Los_Angeles' }}
+    place={{ name: event.venue, address: event.addressLines, mapUrl: event.mapUrl }}
+    description={event.paragraphs}
+    rsvpYesUrl={`${event.url}/rsvp?guest=${guest.id}&reply=yes`}
+    rsvpNoUrl={`${event.url}/rsvp?guest=${guest.id}&reply=no`}
+    calendarUrl={`${event.url}.ics`}
+  />
+)
+```
+
+## When to send it
+
+Four to six weeks before an event, with a reminder to those who haven't replied a week before `rsvpBy`. Once someone registers, send [Event Registration](/emails/event-registration).
+
+## What it shows
+
+The masthead, then the hero: "You're invited" (`eyebrow`) over the event's title (the h1), a welcome by name and an optional photo below them (`image`, 552 × 368 at 3:2). Then the `description`. On a white band, a grid of labelled cells, two across and stacked on phones: when (the full date and the hours in the event's own time zone, with the zone's name, "5:30 – 9:00 PM PST", or your `timeZoneLabel`), where (the venue, its address, a note and "Get directions"), and the short facts after them (`details`: tickets, dress, access); then "Add to Calendar", linking an iCalendar file you serve (`calendarUrl`). Then the reply: "I'll Be There" and "Can't Make It" side by side, the date replies are due, and the sign-off.
+
+Times are shown in the event's time zone, never the reader's or the server's: pass ISO dates with their offset and the IANA `timeZone`.
+
+## Legal content
+
+An invitation is bulk email: the footer carries the postal address, manage preferences and unsubscribe. Pass each guest's own `unsubscribeUrl`; the template throws without one. Make the reply links unique to each guest so a click needs no sign-in.
+
+## Preview
+
+[Open the preview](/preview/emails/event-invitation): a ticketed supper in a farm's barn, in Pacific Time.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| recipient | `Person` | The reader, greeted by `greetingName` in the lead; omitted, the lead greets no one by name. |
+| eyebrow | `string` | The eyebrow over the title. Default "You're invited". |
+| title\* | `string` | The event's name, the email's one h1. |
+| image | `ImageSource` | The hero's photo, below the title and welcome, 552 × 368 (3:2) by default. |
+| time\* | `EventTime` | When it happens, in its own time zone: the date, the hours and the zone. |
+| timeNote | `React.ReactNode` | A line under the hours: "Doors open at 5:30 PM". |
+| place | `Place` | Where it happens: the venue, its address and a map link. |
+| description\* | `React.ReactNode` | What the event is and why to come, as a string, strings (a paragraph each) or `Text` elements. |
+| details | `readonly EventFact[]` | Short facts, as more cells of the when-and-where grid: cost, dress, accessibility. |
+| rsvpYesUrl\* | `string` | The "I'll Be There" reply link. |
+| rsvpNoUrl | `string` | The "Can't Make It" reply link. |
+| rsvpBy | `string \| Date` | The day replies are due: `2026-11-30` or a Date. |
+| calendarUrl | `string` | An iCalendar (`.ics`) file for the event: the "Add to Calendar" link. |
+| signature | `Signature \| null` | The sign-off. Default "We hope to see you there," from "Everyone at *organization*"; `null` for none. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl` and `unsubscribeUrl`.
+
+### EventFact
+
+```ts
+/** A short fact about an event: "Cost" — "Free". */
+interface EventFact {
+  /** The label, in sentence case: "Cost", "Dress", "Accessibility". */
+  label: string
+  /** The value, a short phrase: "Free", "Casual". */
+  value: string
+}
+```

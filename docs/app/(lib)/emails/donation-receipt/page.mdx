@@ -1,0 +1,73 @@
+# Donation Receipt
+
+A thank-you and tax receipt for one gift, one-time or recurring.
+
+```tsx
+import { DonationReceipt } from '@fairgarden/members/emails/donation-receipt'
+import { render } from 'react-email'
+
+const html = await render(
+  <DonationReceipt
+    organization={organization}
+    donor={{ name: donor.name, greetingName: donor.firstName }}
+    amount={gift.amount}
+    date={gift.receivedOn}
+    receiptNumber={gift.receiptNumber}
+    paymentMethod={gift.paymentMethod}
+    designation={gift.fund}
+    currency="USD"
+  />
+)
+```
+
+Every email takes the same `organization`, an [`Organization`](/emails/organization) from `@fairgarden/members/emails/organization`: its name and lockup for the masthead, its postal address, contact and links for the footer, and its legal name, tax standing and tax identifier for receipts. Money and dates are formatted with `locale` and `currency`.
+
+## When to send it
+
+Right after a gift is received, and after each charge of a recurring gift: one receipt per gift. Send it from your payment processor's webhook, once the payment has settled. For the confirmation that a recurring gift has been set up, send a [Recurring Gift](/emails/recurring-gift) instead; at year end, a [Giving Statement](/emails/giving-statement) sums them up.
+
+## What it shows
+
+The masthead, then the thank-you: "Thank you, Maya" (`heading`), a lead with the amount and date, a message you can replace with your own words (`message`), an optional tribute (`dedication`, in memory or in honor of someone, and who was told of it) and the sign-off (`signature`). Below it, on a white band, the receipt: who gave, the amount, date, frequency, designation, payment method and receipt number in a leader list, then the tax statement and, for a recurring gift with a `manageUrl`, "Manage Your Gift". The footer, on the night band, carries the postal address and the manage-preferences link.
+
+## Tax and legal content
+
+The tax statement reads "_legal name_ is _tax status_ (EIN …)" from the organization (`legalName`, `taxStatus`, default "a 501(c)(3) tax-exempt organization", `taxId` and `taxIdLabel`, default "EIN"), then "No goods or services were provided in exchange for this contribution." When the donor received something in return, pass `goodsAndServices` with a description and a good-faith estimate of its fair-market value: the statement discloses both and the deductible amount, as the IRS asks of any gift over $75 given partly for goods or services. Check the wording with your accountant; outside the United States, set `taxStatus` and `taxIdLabel` to your own registration. A receipt is transactional email: it shows the address and manage preferences, never unsubscribe.
+
+## Preview
+
+[Open the preview](/preview/emails/donation-receipt): a one-time gift in memory of a neighbor, signed by the executive director.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| donor\* | `Person` | The donor: greeted by `greetingName`, named on the receipt by `name`. |
+| amount\* | `number` | The gift's amount, in `currency`. |
+| date\* | `string \| Date` | The day the gift was received: `2026-12-09` or a Date. |
+| receiptNumber\* | `string` | The receipt's number, unique to it. |
+| paymentMethod | `string` | How it was paid: "Visa ending in 4242". |
+| designation | `string` | The fund or campaign the gift is designated to: "Spring Appeal". Keep it short: it sits on one line. |
+| frequency | `Frequency` | For a gift in a recurring series, how often it repeats; omitted, a one-time gift. |
+| manageUrl | `string` | Where the donor manages a recurring gift: a "Manage Your Gift" button under the receipt. |
+| dedication | `Dedication` | A tribute: the gift was made in memory or in honor of someone. |
+| goodsAndServices | `GoodsAndServices` | What the donor received in return (a dinner, a gift), with its fair-market value: the tax statement then discloses it and the deductible amount. Omitted, it says no goods or services were provided. |
+| heading | `string` | The heading, the email's one h1. Default "Thank you, *greeting name*". |
+| message | `React.ReactNode` | The thank-you under the heading, as a string, strings (a paragraph each) or `Text` elements. Default: two warm sentences and a note to keep the receipt. |
+| signature | `Signature \| null` | The sign-off. Default "With gratitude," from "Everyone at *organization*"; `null` for none. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl`.
+
+### Dedication
+
+```ts
+/** A tribute gift: made in memory or in honor of someone. */
+interface Dedication {
+  /** `memory`: "In loving memory of"; `honor`: "In honor of". */
+  kind: 'memory' | 'honor'
+  /** The person remembered or honored. */
+  name: string
+  /** Who was told of the gift (a family, a friend), for the line "We've let … know about your gift." */
+  notified?: string
+}
+```

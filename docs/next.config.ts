@@ -15,7 +15,7 @@ import {
 // `pnpm validate` brings them up to date, and fails under CI when one was
 // out of date.
 const extractToIndex = {
-  include: ['app/overview', 'app/reference'],
+  include: ['app/overview', 'app/emails', 'app/reference'],
   exclude: [],
 }
 
