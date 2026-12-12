@@ -3,6 +3,8 @@
 import { Fieldset, FieldsetLegend } from '@fairgarden/design/forms/fieldset'
 import { Radio } from '@fairgarden/design/forms/radio'
 import { RadioGroup } from '@fairgarden/design/forms/radio-group'
+import { useText } from '@fairgarden/localization/locale'
+import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { usePref } from './link.ts'
 
 const SYSTEM = 'system'
@@ -16,20 +18,27 @@ const SYSTEM = 'system'
  */
 export default function ThemeToggle() {
   const [theme, setTheme] = usePref('theme')
+  const label = useText(Locale.Theme)
 
   return (
     <Fieldset>
-      <FieldsetLegend>Theme</FieldsetLegend>
+      <FieldsetLegend>{label}</FieldsetLegend>
       <RadioGroup
-        aria-label="Theme"
+        aria-label={label}
         value={theme ?? SYSTEM}
         onValueChange={(value) =>
           setTheme(value === SYSTEM ? undefined : (value as 'light' | 'dark'))
         }
       >
-        <Radio value={SYSTEM}>Match This Device</Radio>
-        <Radio value="light">Light</Radio>
-        <Radio value="dark">Dark</Radio>
+        <Radio value={SYSTEM}>
+          <Locale.ThemeSystem />
+        </Radio>
+        <Radio value="light">
+          <Locale.ThemeLight />
+        </Radio>
+        <Radio value="dark">
+          <Locale.ThemeDark />
+        </Radio>
       </RadioGroup>
     </Fieldset>
   )
