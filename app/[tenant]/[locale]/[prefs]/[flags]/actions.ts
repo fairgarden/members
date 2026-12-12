@@ -20,11 +20,11 @@ const clean = (value: unknown, max: number): string | null => {
   return text ? text.slice(0, max) : null
 }
 
-/** Save what a member tells the community about themselves. */
-export async function saveProfile(place: Place, values: Record<string, unknown>): Promise<{ error?: string }> {
+/** Save what a member tells the community about themselves. What went wrong is the form's to say, in the page's language. */
+export async function saveProfile(place: Place, values: Record<string, unknown>): Promise<{ error?: 'session-ended' }> {
   const site = await siteOf(place.tenant)
   const session = await currentSession(site)
-  if (!session) return { error: 'Your session ended. Sign in again.' }
+  if (!session) return { error: 'session-ended' }
   await updateProfile(site.tenant, session.sub, {
     nickname: clean(values.nickname, 60),
     pronouns: clean(values.pronouns, 40),

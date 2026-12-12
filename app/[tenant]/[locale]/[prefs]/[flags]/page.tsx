@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Tag } from '@fairgarden/design/feedback/tag'
@@ -11,6 +12,7 @@ import { siteOf } from '@fairgarden/members/lib/site-request'
 import type { Site } from '@fairgarden/members/lib/site'
 import ThemeToggle from '@fairgarden/members/lib/theme'
 import { Note, Panel, Section, Stack } from '@fairgarden/members/lib/ui/Panel'
+import { Locale } from './_locales'
 import { join, refer } from './actions'
 import styles from './home.module.css'
 import { ProfileForm } from './ProfileForm'
@@ -19,19 +21,20 @@ import { ProfileForm } from './ProfileForm'
 // serving many tenants, no variant is built ahead for Next to learn that from.
 export const dynamic = 'force-dynamic'
 
-const ERRORS: Record<string, string> = {
-  access_denied: 'You cancelled signing in.',
-  expired: 'Signing in took too long. Try again.',
-  sign_in_failed: 'Signing in did not work. Try again.',
-  referral_unavailable: 'That referral link has been used, or has expired. Ask for another.',
-  email_needed: 'Members needs your email address to keep your membership. Sign in again, and share it.',
+/** What `?error=` says, by its code. */
+const ERRORS: Record<string, ReactNode> = {
+  access_denied: <Locale.ErrorAccessDenied />,
+  expired: <Locale.ErrorExpired />,
+  sign_in_failed: <Locale.ErrorSignInFailed />,
+  referral_unavailable: <Locale.ErrorReferralUnavailable />,
+  email_needed: <Locale.ErrorEmailNeeded />,
 }
 
-const STATUSES: Record<Member['status'], string> = {
-  probationary: 'Probationary',
-  active: 'Active',
-  lapsed: 'Lapsed',
-  suspended: 'Suspended',
+const STATUSES: Record<Member['status'], ReactNode> = {
+  probationary: <Locale.MemberStatusProbationary />,
+  active: <Locale.MemberStatusActive />,
+  lapsed: <Locale.MemberStatusLapsed />,
+  suspended: <Locale.MemberStatusSuspended />,
 }
 
 type Search = { error?: string; referral?: string }
@@ -46,8 +49,12 @@ const policyHref = (site: Site) => `${site.issuer}/policy`
 function ErrorAlert({ error }: { error?: string }) {
   if (!error) return null
   return (
-    <Alert status="warning" title="That didn't work.">
-      {ERRORS[error] ?? 'Something went wrong. Try again.'}
+    <Alert
+      status="warning"
+      statusLabel={<Locale.StatusWarning />}
+      title={<Locale.ErrorTitle />}
+    >
+      {ERRORS[error] ?? <Locale.ErrorUnknown />}
     </Alert>
   )
 }
@@ -56,9 +63,21 @@ function SignOut({ place }: { place: Place }) {
   return (
     <form method="post" action={href('/auth/logout', place)}>
       <Button type="submit" variant="text">
-        Sign Out
+        <Locale.SignOut />
       </Button>
     </form>
+  )
+}
+
+/** A sentence the organization's policy decides, and the way to read it. */
+function PolicyNote({ site, children }: { site: Site; children: ReactNode }) {
+  return (
+    <Note>
+      {children}{' '}
+      <a href={policyHref(site)}>
+        <Locale.ReadThePolicy />
+      </a>
+    </Note>
   )
 }
 
@@ -97,18 +116,28 @@ async function JoinPanel({
 
   return (
     <Panel
-      eyebrow="Members"
-      title="Become a member"
+      eyebrow={<Locale.Members />}
+      title={<Locale.BecomeAMember />}
       lede={
-        admission.allowed
-          ? `You can join now${admission.status === 'probationary' ? ', as a probationary member' : ''}.`
-          : 'Before you can join:'
+        admission.allowed ? (
+          <Locale.JoinLede status={admission.status} />
+        ) : (
+          <Locale.JoinBlockedLede />
+        )
       }
     >
       <ErrorAlert error={search.error} />
       {referralUnavailable && !search.error ? <ErrorAlert error="referral_unavailable" /> : null}
       {/* Only what the referrer tells the community: their name is theirs, and links get passed on. */}
-      {referrer ? <Note>{referrer.nickname ?? 'A member'} referred you.</Note> : null}
+      {referrer ? (
+        <Note>
+          {referrer.nickname ? (
+            <Locale.ReferredBy name={referrer.nickname} />
+          ) : (
+            <Locale.ReferredBySomeone />
+          )}
+        </Note>
+      ) : null}
       {reasons.length > 0 ? (
         <ul className={styles.list}>
           {reasons.map(([requirement, reason]) => (
@@ -122,7 +151,7 @@ async function JoinPanel({
         <form action={join.bind(null, place)}>
           {referrer ? <input type="hidden" name="referral" value={search.referral} /> : null}
           <Button type="submit" variant="solid" size="lg">
-            Join
+            <Locale.Join />
           </Button>
         </form>
       ) : (
@@ -131,22 +160,26 @@ async function JoinPanel({
             {missing.length > 0 ? (
               // Asks again what to share with Members, on the id service's own page.
               <Button render={<a href={signInHref(place, returnTo, true)} />} nativeButton={false}>
-                Share More With Members
+                <Locale.ShareMore />
               </Button>
             ) : null}
             <Button render={<a href={`${site.issuer}/account`} />} nativeButton={false}>
-              Go to Your Account
+              <Locale.GoToAccount />
             </Button>
             <Button variant="text" render={<a href={signInHref(place, returnTo)} />} nativeButton={false}>
-              Check Again
+              <Locale.CheckAgain />
             </Button>
           </Stack>
-          <Note>Changed something in your account? Check again, and Members sees it.</Note>
+          <Note>
+            <Locale.CheckAgainNote />
+          </Note>
         </>
       )}
+      <PolicyNote site={site}>
+        <Locale.WhoMayJoin />
+      </PolicyNote>
       <Note>
-        Who may join is set by the organization’s <a href={policyHref(site)}>policy</a>. Signed in as{' '}
-        {session.email}.
+        <Locale.SignedInAs email={session.email} />
       </Note>
       <SignOut place={place} />
     </Panel>
@@ -159,11 +192,10 @@ async function ReferralsSection({ site, place, member }: { site: Site; place: Pl
     (referral) => !referral.usedBy && referral.expiresAt > new Date()
   )
   return (
-    <Section title="Refer someone">
-      <Note>
-        Give someone you vouch for a link; it works once, for 30 days. Whether a referral counts is up to
-        the organization’s <a href={policyHref(site)}>policy</a>.
-      </Note>
+    <Section title={<Locale.ReferSomeone />}>
+      <PolicyNote site={site}>
+        <Locale.ReferNote />
+      </PolicyNote>
       {links.length > 0 ? (
         <ul className={styles.list} id="referrals">
           {links.map((referral) => (
@@ -172,14 +204,16 @@ async function ReferralsSection({ site, place, member }: { site: Site; place: Pl
                 {`${site.url}/?referral=${referral.id}`}
               </span>
               <span className={styles.muted}>
-                Until {referral.expiresAt.toLocaleDateString('en', { dateStyle: 'medium' })}
+                <Locale.ReferralUntil expires={referral.expiresAt} />
               </span>
             </li>
           ))}
         </ul>
       ) : null}
       <form action={refer.bind(null, place)}>
-        <Button type="submit">Create a Referral Link</Button>
+        <Button type="submit">
+          <Locale.CreateReferral />
+        </Button>
       </form>
     </Section>
   )
@@ -208,13 +242,9 @@ export default async function Home({
     const returnTo = search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/'
     return (
       <Panel
-        eyebrow="Members"
-        title="Welcome"
-        lede={
-          search.referral
-            ? 'A member has invited you to join. Sign in to see what joining takes.'
-            : 'Sign in to see your membership and profile.'
-        }
+        eyebrow={<Locale.Members />}
+        title={<Locale.Welcome />}
+        lede={search.referral ? <Locale.WelcomeReferredLede /> : <Locale.WelcomeLede />}
       >
         <ErrorAlert error={search.error} />
         <Stack row>
@@ -227,7 +257,7 @@ export default async function Home({
             render={<a href={signInHref(place, returnTo, search.error === 'email_needed')} />}
             nativeButton={false}
           >
-            Sign In
+            <Locale.SignIn />
           </Button>
         </Stack>
       </Panel>
@@ -240,12 +270,12 @@ export default async function Home({
   return (
     <Panel
       wide
-      eyebrow="Members"
+      eyebrow={<Locale.Members />}
       title={member.nickname ?? member.name ?? member.email}
       lede={member.email}
     >
       <ErrorAlert error={search.error} />
-      <Section title="Membership">
+      <Section title={<Locale.Membership />}>
         <Stack row>
           <Tag>{STATUSES[member.status]}</Tag>
           {member.roles.map((role) => (
@@ -253,24 +283,25 @@ export default async function Home({
           ))}
         </Stack>
         <Note>
-          Member since {member.joinedAt.toLocaleDateString('en', { dateStyle: 'long' })}. Services you
-          share your membership with see this, your nickname and your pronouns.
+          <Locale.MemberSince joined={member.joinedAt} />
         </Note>
       </Section>
-      <Section title="Your profile">
+      <Section title={<Locale.YourProfile />}>
         <ProfileForm place={place} nickname={member.nickname} pronouns={member.pronouns} bio={member.bio} />
       </Section>
       <ReferralsSection site={site} place={place} member={member} />
-      <Section title="Your account">
-        <Note>Your email, name, phone number and addresses are kept by your account, which decides who else sees them.</Note>
+      <Section title={<Locale.YourAccount />}>
+        <Note>
+          <Locale.YourAccountNote />
+        </Note>
         <Stack row>
           <Button render={<a href={`${site.issuer}/account`} />} nativeButton={false}>
-            Manage Your Account
+            <Locale.ManageAccount />
           </Button>
           <SignOut place={place} />
         </Stack>
       </Section>
-      <Section title="Appearance">
+      <Section title={<Locale.Appearance />}>
         <ThemeToggle />
       </Section>
     </Panel>

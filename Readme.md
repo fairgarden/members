@@ -1,4 +1,4 @@
-# Fair Garden Membership System
+# FairGarden Membership System
 
 <!-- fg:version -->
 
@@ -38,6 +38,21 @@ pnpm test:e2e                           # browser tests (Playwright)
 Nothing outside this repository is needed, not even the id service: the
 browser tests sign in with `e2e/mock-id.ts`, an oidc-provider standing in for
 it, which also sends signed claims reviews.
+
+## Words
+
+Everything the pages say is in `.ftl` files, one per language, in the
+`_locales/` folder beside the pages that say it, and used as components,
+`<Locale.SignIn />`, through
+[`@fairgarden/localization`](https://github.com/fairgarden/localization).
+There is only English so far. The reasons someone cannot join come from the
+organization's policy, in its own words. To add a language, add its `.ftl`
+beside `en.ftl` and its locale to `lib/indicators.ts`.
+
+```bash
+pnpm locales         # writes each _locales/index.ts and .ftl.d.ts, as next dev does
+pnpm locales:check   # fails on a missing message, or one kept too far from where it is used
+```
 
 ## Tenants
 

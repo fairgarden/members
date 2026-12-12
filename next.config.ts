@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next'
 import { withMonolithicPortability } from '@fairgarden/monolith'
 import { withFairGardenIndicators } from '@fairgarden/indicators/withFairGardenIndicators'
+import { withLocalization } from '@fairgarden/localization/next'
 // With the extension: a monolith loads this file with Node itself, which
 // resolves a relative import only when it has one.
 import { indicators } from './lib/indicators.ts'
@@ -41,5 +42,10 @@ const nextConfig: NextConfig = {
 }
 
 // The tenant goes into the path — see lib/indicators.ts — and the portability
-// check reports anything a monolith could not mount.
-export default withMonolithicPortability(withFairGardenIndicators(nextConfig, indicators))
+// check reports anything a monolith could not mount. The `.ftl` files are the
+// app's messages, in each `_locales/` folder. Their plugin goes last: it
+// returns a function of the phase, which the check could not read.
+export default withLocalization(
+  withMonolithicPortability(withFairGardenIndicators(nextConfig, indicators)),
+  { source: 'en' }
+)

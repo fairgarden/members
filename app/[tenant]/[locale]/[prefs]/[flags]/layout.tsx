@@ -4,12 +4,15 @@ import '@fairgarden/design/utils/global.css'
 import '@fairgarden/design/utils/fonts'
 import { indicators } from '@fairgarden/members/lib/indicators'
 
+import { Locale, LocaleProvider } from './_locales'
 import './icons.css'
 import styles from './layout.module.css'
 
-export const metadata: Metadata = {
-  title: 'Members',
-  description: 'Your membership, and what you share with the community.',
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await Locale.Members.text(),
+    description: await Locale.MembersDescription.text(),
+  }
 }
 
 // Every locale, theme and flag combination, for the one tenant a deployment
@@ -23,9 +26,9 @@ export const generateStaticParams = indicators.generateStaticParams
  * mode, and leaving it off follows the OS.
  */
 export default indicators.layout(({ children, locale, prefs }) => (
-  <html lang={locale} data-theme={prefs.theme}>
+  <LocaleProvider.Html locale={locale} data-theme={prefs.theme}>
     <body className={styles.body}>
       <ClientProvider locale={locale}>{children}</ClientProvider>
     </body>
-  </html>
+  </LocaleProvider.Html>
 ))
