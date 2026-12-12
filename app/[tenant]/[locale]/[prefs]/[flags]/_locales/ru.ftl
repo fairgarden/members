@@ -7,6 +7,7 @@ optional = (необязательно)
 status-error = Ошибка
 status-warning = Внимание
 saving = Сохраняем…
+loading = Загрузка…
 sign-out = Выйти
 read-the-policy = Прочитать правила
 

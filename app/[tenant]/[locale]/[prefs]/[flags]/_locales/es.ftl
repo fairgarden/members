@@ -7,6 +7,7 @@ optional = (opcional)
 status-error = Error
 status-warning = Advertencia
 saving = Guardando…
+loading = Cargando…
 sign-out = Cerrar sesión
 read-the-policy = Leer el reglamento
 

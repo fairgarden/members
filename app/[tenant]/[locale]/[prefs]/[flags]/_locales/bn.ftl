@@ -7,6 +7,7 @@ optional = (ঐচ্ছিক)
 status-error = সমস্যা
 status-warning = সতর্কতা
 saving = সেভ হচ্ছে…
+loading = লোড হচ্ছে…
 sign-out = সাইন আউট করুন
 read-the-policy = নীতিমালা পড়ুন
 

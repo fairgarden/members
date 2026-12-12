@@ -42,6 +42,12 @@ export interface Messages {
   Saving: Message<Record<never, never>>
   /**
    * ```ftl
+   * loading = Loading…
+   * ```
+   */
+  Loading: Message<Record<never, never>>
+  /**
+   * ```ftl
    * sign-out = Sign Out
    * ```
    */
