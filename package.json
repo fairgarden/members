@@ -101,7 +101,22 @@
     },
     "idClient": {
       "clientId": "members",
-      "name": "Members",
+      "name": {
+        "en": "Members",
+        "es": "Miembros",
+        "zh-Hans": "会员中心",
+        "zh-Hant": "會員中心",
+        "ru": "Участники",
+        "bn": "সদস্য",
+        "ht": "Manm",
+        "ko": "회원 서비스",
+        "ar": "الأعضاء",
+        "ur": "ممبران",
+        "fr": "Membres",
+        "pl": "Członkowie",
+        "it": "Membri",
+        "de": "Mitglieder"
+      },
       "claims": "membership"
     },
     "env": {
@@ -116,7 +131,7 @@
         "rotate": true
       },
       "FG_MEMBERS_ID_URL": {
-        "description": "The id service's issuer: its FG_ID_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname.",
+        "description": "The id service's issuer: its FG_ID_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname. Read when building too, to pass the logo on from there.",
         "required": "deployed",
         "example": "https://id.example.org",
         "unlessMounted": "@fairgarden/id"
@@ -142,6 +157,13 @@
         "deployment": "@fairgarden/id",
         "required": "deployed",
         "example": "https://members.example.org",
+        "unlessMounted": "@fairgarden/id"
+      },
+      "FG_ID_SERVICE_MEMBERS_NAME": {
+        "description": "What members is called, in each language, where the id service lists it.",
+        "deployment": "@fairgarden/id",
+        "required": "deployed",
+        "value": "{\"en\":\"Members\",\"es\":\"Miembros\",\"zh-Hans\":\"会员中心\",\"zh-Hant\":\"會員中心\",\"ru\":\"Участники\",\"bn\":\"সদস্য\",\"ht\":\"Manm\",\"ko\":\"회원 서비스\",\"ar\":\"الأعضاء\",\"ur\":\"ممبران\",\"fr\":\"Membres\",\"pl\":\"Członkowie\",\"it\":\"Membri\",\"de\":\"Mitglieder\"}",
         "unlessMounted": "@fairgarden/id"
       },
       "FG_ID_SERVICE_MEMBERS_CLAIMS": {

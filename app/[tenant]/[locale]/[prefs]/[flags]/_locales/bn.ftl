@@ -10,6 +10,15 @@ saving = সেভ হচ্ছে…
 sign-out = সাইন আউট করুন
 read-the-policy = নীতিমালা পড়ুন
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = মূল অংশে যান
+menu = মেনু
+close = বন্ধ করুন
+account-menu = অ্যাকাউন্ট
+site-home = { $name } হোম পেজ
+your-services = আপনার সেবাগুলো
+
 ## Signing in
 
 welcome = স্বাগতম

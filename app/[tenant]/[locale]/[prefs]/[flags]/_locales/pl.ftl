@@ -10,6 +10,15 @@ saving = Zapisywanie…
 sign-out = Wyloguj się
 read-the-policy = Przeczytaj zasady
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = Przejdź do głównej treści
+menu = Menu
+close = Zamknij
+account-menu = Konto
+site-home = Strona główna { $name }
+your-services = Twoje usługi
+
 ## Signing in
 
 welcome = Witamy

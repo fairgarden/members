@@ -30,3 +30,7 @@ export const href = (path: string, place: Place): string =>
  */
 export const idHref = (issuer: string, path: string, locale: string | undefined): string =>
   indicators.isLocale(locale) && locale !== indicators.defaultLocale ? `${issuer}/${locale}${path}` : `${issuer}${path}`
+
+/** To a route handler, which is the same for every locale: never `Link`, which would fetch it. */
+export const signInHref = (place: Place, returnTo: string, consent = false): string =>
+  href(`/auth/login?${new URLSearchParams({ returnTo, ...(consent ? { consent: '' } : {}) })}`, place)

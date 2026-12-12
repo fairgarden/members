@@ -24,6 +24,9 @@ const ISSUER = `http://localhost:${PORT}`
 const SERVERS = (process.env.MEMBERS_URLS ?? 'http://localhost:3120').split(',')
 const MEMBERS = SERVERS[0]
 
+/** The logo members is given, named as the id service names one. */
+const LOGO = '0123456789abcdef0123456789abcdef.svg'
+
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
 const jwk = { ...(privateKey.export({ format: 'jwk' }) as JWK), kid: 'mock-id', alg: 'RS256', use: 'sig' }
 
@@ -113,6 +116,17 @@ http
       return
     }
     if (req.url === '/health') return res.end('ok')
+    // What members goes by on this site, as the id service keeps it for every app.
+    if (req.url === '/api/v1alpha1/brands/members') {
+      res.setHeader('content-type', 'application/json')
+      const light = { url: `${ISSUER}/brand/${LOGO}`, width: 40, height: 40 }
+      return res.end(JSON.stringify({ kind: 'Brand', spec: { displayName: 'Test Garden', logo: { light, dark: null } } }))
+    }
+    if (req.url === `/brand/${LOGO}`) {
+      res.setHeader('content-type', 'image/svg+xml')
+      res.setHeader('cache-control', 'public, max-age=31536000, immutable')
+      return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/></svg>')
+    }
     callback(req, res)
   })
   .listen(PORT, () => console.info(`[mock-id] on ${ISSUER}, for ${SERVERS.join(', ')}`))

@@ -1,4 +1,4 @@
-# Everything Members says: its one page, and the forms on it.
+# Everything Members says: its pages, and the forms on them.
 # The reasons someone cannot join are here only for what Members itself asks;
 # an organization's policy gives its own, in its own words.
 #
@@ -17,6 +17,21 @@ saving = Saving…
 sign-out = Sign Out
 # The link after a sentence about what the organization's policy decides.
 read-the-policy = Read the policy
+
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = Skip to main content
+# The button that opens the sidebar on a narrow screen, and the one that closes it.
+menu = Menu
+close = Close
+# The button in the bar that says who is signed in, and signs them out.
+account-menu = Account
+# What the logo links to, for someone who hears the page.
+# Variables:
+#   $name (String) - What the site calls itself, and this service.
+site-home = { $name } home
+# In the account menu: the list of services, which the id service keeps.
+your-services = Your services
 
 ## Signing in
 

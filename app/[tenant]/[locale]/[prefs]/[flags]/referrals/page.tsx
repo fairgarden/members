@@ -1,0 +1,46 @@
+import type { Metadata } from 'next'
+import { Button } from '@fairgarden/design/actions/button'
+import type from '@fairgarden/design/utils/type.module.css'
+import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { refer } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/actions'
+import { memberOf, type PageProps } from '@fairgarden/members/lib/member-page'
+import { referralsOf } from '@fairgarden/members/lib/members'
+import { Page } from '@fairgarden/members/lib/ui/Page'
+import { PolicyNote } from '@fairgarden/members/lib/ui/PolicyNote'
+import styles from '../home.module.css'
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await Locale.ReferSomeone.text() }
+}
+
+/** A member's referral links: each one lets one person join with them as referrer. */
+export default async function ReferralsPage({ params }: PageProps) {
+  const { site, place, member } = await memberOf(params, '/referrals')
+  const links = (await referralsOf(site.tenant, member.sub)).filter(
+    (referral) => !referral.usedBy && referral.expiresAt > new Date()
+  )
+  return (
+    <Page title={<Locale.ReferSomeone />}>
+      <PolicyNote site={site} place={place}>
+        <Locale.ReferNote />
+      </PolicyNote>
+      {links.length > 0 ? (
+        <ul className={styles.list} id="referrals">
+          {links.map((referral) => (
+            <li key={referral.id} className={styles.link}>
+              <span className={`${type.typeData} ${styles.url}`}>{`${site.url}/?referral=${referral.id}`}</span>
+              <span className={styles.muted}>
+                <Locale.ReferralUntil expires={referral.expiresAt} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form action={refer.bind(null, place)}>
+        <Button type="submit">
+          <Locale.CreateReferral />
+        </Button>
+      </form>
+    </Page>
+  )
+}

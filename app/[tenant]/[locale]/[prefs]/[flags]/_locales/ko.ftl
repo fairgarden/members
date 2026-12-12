@@ -10,6 +10,15 @@ saving = 저장 중…
 sign-out = 로그아웃
 read-the-policy = 정책 보기
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = 본문으로 바로가기
+menu = 메뉴
+close = 닫기
+account-menu = 계정
+site-home = { $name } 홈
+your-services = 내 서비스
+
 ## Signing in
 
 welcome = 환영합니다

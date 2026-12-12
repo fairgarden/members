@@ -29,8 +29,15 @@ const join = async (page: Page) => {
   await expect(page.getByRole('heading', { name: 'Membership' })).toBeVisible()
 }
 
-/** A member's newest referral link, made on their home page. */
+/** One of a member's pages, by its name in the sidebar. */
+const open = async (page: Page, name: string) => {
+  await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name }).click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+}
+
+/** A member's newest referral link. */
 const referralLink = async (page: Page) => {
+  await open(page, 'Refer someone')
   await page.getByRole('button', { name: 'Create a Referral Link' }).click()
   const link = page.locator('#referrals li').first().locator('span').first()
   await expect(link).toContainText('?referral=')
@@ -51,24 +58,28 @@ test.describe('the members service', () => {
     // Signing in is not joining.
     await expect(page.getByText('You can join now.')).toBeVisible()
     await join(page)
-    await expect(page.getByRole('heading', { name: `Member ${email.split('@')[0]}` })).toBeVisible()
-    await expect(page.getByText(email).first()).toBeVisible()
+    await expect(page.getByText(`Member ${email.split('@')[0]}`)).toBeVisible()
     await expect(page.getByText('Active')).toBeVisible()
     await expect(page.getByText(/^Member since/)).toBeVisible()
+    await page.getByRole('button', { name: 'Account', exact: true }).click()
+    await expect(page.getByRole('menu').getByText(email)).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Your services' })).toHaveAttribute('href', MOCK_ID)
   })
 
   test('keeps the profile a member fills in, and shares only part of it', async ({ page }) => {
     const email = uniqueEmail('profile')
     await signIn(page, email)
     await join(page)
+    await open(page, 'Your profile')
     await page.getByLabel('Nickname').fill('Sprout')
     await page.getByLabel('About You').fill('Grows tomatoes.')
     await page.getByRole('button', { name: 'Save Profile' }).click()
     await expect(page.getByText('Saved.')).toBeVisible()
 
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Sprout' })).toBeVisible()
     await expect(page.getByLabel('About You')).toHaveValue('Grows tomatoes.')
+    await open(page, 'Membership')
+    await expect(page.getByText('Sprout')).toBeVisible()
 
     // What the id service is told, when the member shares their membership.
     const { status, uid, body } = await review(page, email)
@@ -164,6 +175,79 @@ test.describe('the members service', () => {
     expect(await response.json()).toMatchObject({ kind: 'Status', reason: 'Unauthorized' })
   })
 
+  test('keeps a member’s pages for members, and comes back to the one asked for', async ({ page }) => {
+    const email = uniqueEmail('deep')
+    // Signed out: to sign in, and, not being a member yet, to what joining takes.
+    await page.goto('/referrals')
+    await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
+    await page.getByPlaceholder('Enter any login').fill(email)
+    await page.getByPlaceholder('and password').fill('anything')
+    await page.getByRole('button', { name: 'Sign-in' }).click()
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('navigation', { name: 'Members' })).toHaveCount(0)
+    await join(page)
+
+    await page.goto('/auth/login?returnTo=/referrals')
+    await expect(page).toHaveURL('/referrals')
+    await expect(page.getByRole('heading', { name: 'Refer someone' })).toBeVisible()
+  })
+
+  test('says so when someone cancels on the way to a member’s page, rather than ask again', async ({ page }) => {
+    await page.goto('/referrals')
+    await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
+    await page.getByRole('link', { name: /cancel/i }).click()
+    await expect(page).toHaveURL('/?error=access_denied')
+    await expect(page.getByText('You cancelled signing in.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Sign In' })).toBeVisible()
+  })
+
+  test('lets no other site frame a page', async ({ request }) => {
+    const guarded = { 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' }
+    for (const page of ['/', '/profile', '/referrals', '/appearance', '/not-a-page']) {
+      for (const locale of ['', '/fr']) {
+        const path = `${locale}${page}`.replace(/(.)\/$/, '$1')
+        // Signed out, a member's page is a way to sign in, which is guarded too.
+        expect((await request.get(path, { maxRedirects: 0 })).headers(), path).toMatchObject(guarded)
+      }
+    }
+    expect((await request.get('/api/v1alpha1')).headers()).toMatchObject(guarded)
+  })
+
+  test('closes the menu on a phone as a page is picked from it', async ({ page }) => {
+    await signIn(page, uniqueEmail('phone'))
+    await join(page)
+    await page.setViewportSize({ width: 390, height: 800 })
+    const menu = page.getByRole('dialog', { name: 'Menu' })
+    for (const name of ['Your profile', 'Your profile', 'Membership']) {
+      await page.getByRole('button', { name: 'Menu' }).click()
+      await menu.getByRole('link', { name, exact: true }).click()
+      await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+      await expect(menu).toHaveCount(0)
+    }
+    await expect(page).toHaveTitle('Test Garden Members')
+    await page.goto('/profile')
+    await expect(page).toHaveTitle('Your profile · Test Garden Members')
+  })
+
+  test('goes by the logo and name the id service has for it, at its own address', async ({ page, request }) => {
+    const asked: string[] = []
+    page.on('request', (sent) => asked.push(new URL(sent.url()).origin))
+    await page.goto('/')
+    const logo = page.getByRole('link', { name: 'Test Garden Members home' }).locator('img')
+    await expect(logo).toHaveAttribute('src', /^\/brand\/[0-9a-f]{32}\.svg$/)
+    await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+    // Drawing a page takes no other origin.
+    expect(new Set(asked)).toEqual(new Set([new URL(page.url()).origin]))
+
+    const file = await request.get((await logo.getAttribute('src'))!)
+    expect(file.headers()).toMatchObject({ 'content-type': 'image/svg+xml', 'cache-control': expect.stringContaining('immutable') })
+    // A logo, and nothing else of the id service's.
+    for (const path of ['/brand/.well-known/openid-configuration', '/brand/members.svg', '/brand/../health']) {
+      expect((await request.get(path)).status()).toBe(404)
+    }
+  })
+
   test('says so when someone cancels signing in', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Sign In' }).click()
@@ -173,7 +257,8 @@ test.describe('the members service', () => {
 
   test('signs out here and at the id service', async ({ page }) => {
     await signIn(page, uniqueEmail('leave'))
-    await page.getByRole('button', { name: 'Sign Out' }).click()
+    await page.getByRole('button', { name: 'Account', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Sign Out' }).click()
     await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
     await page.getByRole('button', { name: /sign me out/i }).click()
     await expect(page).toHaveURL('/')
@@ -187,6 +272,7 @@ test.describe('the members service', () => {
   test("lets members refer others, each link once", async ({ page, browser }) => {
     await signIn(page, uniqueEmail('referrer'))
     await join(page)
+    await open(page, 'Your profile')
     await page.getByLabel('Nickname').fill('Bramble')
     await page.getByRole('button', { name: 'Save Profile' }).click()
     await expect(page.getByText('Saved.')).toBeVisible()

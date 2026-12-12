@@ -4,35 +4,27 @@ import { withFairGardenIndicators } from '@fairgarden/indicators/withFairGardenI
 import { withLocalization } from '@fairgarden/localization/next'
 // With the extension: a monolith loads this file with Node itself, which
 // resolves a relative import only when it has one.
+import { brandRewrites } from './lib/brand-proxy.ts'
 import { indicators } from './lib/indicators.ts'
 // import localesPlugin from '@react-aria/optimize-locales-plugin'
 
+/** Files, which have nothing to guard, and a logo a policy of its own. On a preview the tenant comes before them. */
+const UNGUARDED = '(?:[^/]+/)?(?:brand|_next)(?:/|$)'
+
 const nextConfig: NextConfig = {
-  rewrites: async () => {
-    return {
-      // beforeFiles: [
-      //   {
-      //     source: '/:path*',
-      //     has: [{ type: 'query', key: '__nextLocale' }],
-      //     destination: '/:__nextLocale/:path*?__nextLocale=:__nextLocale',
-      //   },
-      // ],
-      // afterFiles: [
-      //   {
-      //     source: '/:path*',
-      //     has: [{ type: 'query', key: '__nextLocale' }],
-      //     destination: '/:__nextLocale/:path*?__nextLocale=:__nextLocale',
-      //   },
-      // ],
-      // fallback: [
-      //   {
-      //     source: '/:path*',
-      //     has: [{ type: 'query', key: '__nextLocale' }],
-      //     destination: '/:__nextLocale/:path*?__nextLocale=:__nextLocale',
-      //   },
-      // ],
-    }
+  headers: async () => {
+    // Nobody joins, leaves or says where they live by a click they were tricked
+    // into: no page is framed. Every page, so that a new one is too, and the API.
+    return ['/', `/:path((?!${UNGUARDED}).*)`].map((source) => ({
+      source,
+      headers: [
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+        { key: 'X-Frame-Options', value: 'DENY' },
+      ],
+    }))
   },
+  // The id service's logos, at this one's own address.
+  rewrites: async () => ({ beforeFiles: [], afterFiles: brandRewrites(), fallback: [] }),
   // webpack(config, { isServer }) {
   //   if (!isServer) {
   //     config.plugins.push(localesPlugin.webpack({ locales: ['en-US'] }))

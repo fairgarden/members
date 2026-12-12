@@ -10,6 +10,15 @@ saving = محفوظ ہو رہا ہے…
 sign-out = سائن آؤٹ کریں
 read-the-policy = پالیسی پڑھیں
 
+## The bar over every page, and the sidebar beside a member's
+
+skip-to-content = مرکزی مواد پر جائیں
+menu = مینو
+close = بند کریں
+account-menu = اکاؤنٹ
+site-home = { $name } کا ہوم پیج
+your-services = آپ کی سروسز
+
 ## Signing in
 
 welcome = خوش آمدید
