@@ -62,13 +62,9 @@ export function Frame({
   const shown = moving ? next : page
   const members = useText(Locale.Members)
   const menu = useText(Locale.Menu)
-  // The frame stays as pages change under it, so the drawer has to be closed
-  // when a link in it is followed: the current page's too, which changes nothing.
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const renderLink = (href: string) => (
     <Link
       href={href}
-      onClick={() => setDrawerOpen(false)}
       onNavigate={(event) => {
         if (!isListed(page) || !isListed(href) || (href === page && !moving)) return
         event.preventDefault()
@@ -96,12 +92,7 @@ export function Frame({
           search={account ? <AccountMenu {...account} /> : undefined}
           drawer={
             listed ? (
-              <DocsLayoutDrawer
-                label={menu}
-                closeLabel={<Locale.Close />}
-                open={drawerOpen}
-                onOpenChange={setDrawerOpen}
-              />
+              <DocsLayoutDrawer label={menu} closeLabel={<Locale.Close />} />
             ) : undefined
           }
         />
