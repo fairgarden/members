@@ -202,8 +202,12 @@ test.describe('the members service', () => {
     await expect(page.getByRole('link', { name: 'Sign In' })).toBeVisible()
   })
 
-  test('lets no other site frame a page', async ({ request }) => {
-    const guarded = { 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY' }
+  test('lets no other site frame a page, and no browser guess what one is', async ({ request }) => {
+    const guarded = {
+      'content-security-policy': "frame-ancestors 'none'",
+      'x-frame-options': 'DENY',
+      'x-content-type-options': 'nosniff',
+    }
     for (const page of ['/', '/profile', '/referrals', '/appearance', '/not-a-page']) {
       for (const locale of ['', '/fr']) {
         const path = `${locale}${page}`.replace(/(.)\/$/, '$1')
