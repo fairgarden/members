@@ -28,3 +28,4 @@
 - `pnpm keys` lists those keys, and replaces them before their time or, with `--retire`, at once, for one tenant or `--all-tenants`, with only the database ([#15](https://github.com/fairgarden/members/pull/15))
 - `POST keyrotations` does the same without the database at hand, for whoever sends the deployment's `FG_OPERATOR_TOKEN`, a secret each value of which works once ([#15](https://github.com/fairgarden/members/pull/15))
 - Every page and API answer has `X-Content-Type-Options: nosniff`, which certifying an app asks for ([#16](https://github.com/fairgarden/members/pull/16))
+- A deployment of one site is built with its name and logos, from the `brand/` it is deployed from, so both are in the first HTML and the id service is not asked. One that serves many sites, or is built with no `brand/`, asks as before. `FG_BRAND_DIR` names another folder, or `none`. Needs `@fairgarden/distribution` 0.1.0-alpha.9 ([#17](https://github.com/fairgarden/members/pull/17))

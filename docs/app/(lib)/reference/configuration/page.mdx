@@ -6,6 +6,7 @@ Every environment variable the members service reads.
 | --- | --- |
 | `FG_MEMBERS_URL` | The public URL. Default: the Vercel deployment's domain, else `http://localhost:3020`. |
 | `FG_MEMBERS_ID_URL` | The id service's issuer. Mounted beside it in a monolith, worked out: this origin at its mount. Otherwise required anywhere but localhost, and when building too, which is when the logo's way there is fixed: set only at run time, the logo does not show. |
+| `FG_BRAND_DIR` | Read when building, with `FG_TENANT`: the folder with the site's name and logos, or `none` to ask the id service for them. Without it, the `brand/` beside this app or in a folder above, as a distribution has. |
 | `FG_MEMBERS_CLIENT_ID` | As enrolled at the id service. Default `members`. |
 | `FG_MEMBERS_SECRET` | Encrypts the session cookie, and the [keys](/overview/signing-in#its-keys) members signs in to the id service with. Required anywhere but localhost. Rotated, it is `FG_MEMBERS_SECRET_A` to `_C`, with `FG_MEMBERS_ROTATION` naming the one that encrypts; all of them decrypt. |
 | `FG_OPERATOR_TOKEN` | Has the service [replace its keys](/overview/signing-in#its-keys), once, for whoever sends it. A secret: `pnpm dist env operator-token` sets one nobody can read back. |

@@ -7,7 +7,8 @@ import { TENANT_MARKERS } from '@fairgarden/indicators'
  * security policy has nothing to make an exception for.
  *
  * Only for an id service somewhere else (`FG_MEMBERS_ID_URL`). Mounted beside
- * it in a monolith, both are at one origin already.
+ * it in a monolith, both are at one origin already. Nor is it for logos this
+ * was built with, which are files in `public/brand/`, and so found first.
  *
  * Imported by `next.config.ts`, so it keeps to syntax Node can strip, and to
  * what is known when building.
