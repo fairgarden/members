@@ -14,12 +14,14 @@ const UNGUARDED = '(?:[^/]+/)?(?:brand|_next)(?:/|$)'
 const nextConfig: NextConfig = {
   headers: async () => {
     // Nobody joins, leaves or says where they live by a click they were tricked
-    // into: no page is framed. Every page, so that a new one is too, and the API.
+    // into: no page is framed. Nor is anything taken for a kind of file it does
+    // not say it is. Every page, so that a new one is too, and the API.
     return ['/', `/:path((?!${UNGUARDED}).*)`].map((source) => ({
       source,
       headers: [
         { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
         { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
       ],
     }))
   },
