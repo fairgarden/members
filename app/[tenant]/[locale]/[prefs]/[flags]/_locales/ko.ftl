@@ -5,6 +5,7 @@ members-description = 내 회원 자격과 커뮤니티에 공유하는 정보�
 
 optional = (선택 사항)
 status-error = 오류
+status-information = 안내
 status-warning = 주의
 saving = 저장 중…
 loading = 불러오는 중…
@@ -18,6 +19,8 @@ menu = 메뉴
 close = 닫기
 account-menu = 계정
 site-home = { $name } 홈
+notifications = 알림
+status-success = 완료
 your-services = 내 서비스
 
 ## Signing in
@@ -63,7 +66,11 @@ member-status-probationary = 수습
 member-status-active = 활동 중
 member-status-lapsed = 만료됨
 member-status-suspended = 정지됨
-member-since = { DATETIME($joined, dateStyle: "long") }에 회원이 되셨습니다. 회원 자격을 공유하시는 서비스에서는 이 정보와 닉네임을 볼 수 있습니다.
+membership-status = 상태
+member-since = 가입일
+member-roles = 역할
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = 회원 자격을 공유하시는 서비스에서는 이 정보와 닉네임을 볼 수 있습니다.
 
 ## Their profile
 
@@ -89,12 +96,11 @@ your-account = 내 계정
 your-account-note = 이메일 주소, 이름, 성별, 언어, 전화번호, 주소는 계정에 보관됩니다. 이 정보를 누가 더 볼 수 있는지도 계정에서 정합니다.
 manage-account = 내 계정 관리
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = 화면 설정
 language = 언어
 language-note = 이 기기에만 적용되므로, 다른 언어를 쓰는 분에게 페이지를 보여 주실 때 편리합니다. 원하시는 언어는 계정에서 설정하실 수 있습니다.
 theme = 테마
-theme-system = 이 기기 설정에 맞춤
+theme-system = 자동
 theme-light = 밝게
 theme-dark = 어둡게

@@ -5,6 +5,7 @@ members-description = 您的會員資格，以及您與社區分享的資料。
 
 optional = （選填）
 status-error = 錯誤
+status-information = 提示
 status-warning = 注意
 saving = 正在儲存……
 loading = 正在載入……
@@ -18,6 +19,8 @@ menu = 選單
 close = 關閉
 account-menu = 帳戶
 site-home = { $name } 首頁
+notifications = 通知
+status-success = 完成
 your-services = 您的服務
 
 ## Signing in
@@ -63,7 +66,11 @@ member-status-probationary = 見習
 member-status-active = 有效
 member-status-lapsed = 已過期
 member-status-suspended = 已暫停
-member-since = 您於{ DATETIME($joined, dateStyle: "long") }成為會員。您選擇分享會員資格的服務，可以看到這項資料和您的暱稱。
+membership-status = 狀態
+member-since = 入會日期
+member-roles = 職務
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = 您選擇分享會員資格的服務，可以看到這項資料和您的暱稱。
 
 ## Their profile
 
@@ -89,12 +96,11 @@ your-account = 您的帳戶
 your-account-note = 您的電子郵件地址、姓名、性別、語言、電話號碼和地址都保存在您的帳戶中。還有誰可以看到，也在帳戶中決定。
 manage-account = 管理您的帳戶
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = 顯示設定
 language = 語言
 language-note = 只在這部裝置上有效，方便您把頁面給使用其他語言的人看。您的慣用語言在帳戶中設定。
 theme = 主題
-theme-system = 與這部裝置相同
+theme-system = 自動
 theme-light = 淺色
 theme-dark = 深色

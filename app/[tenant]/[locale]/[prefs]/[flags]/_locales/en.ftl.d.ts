@@ -30,6 +30,12 @@ export interface Messages {
   StatusError: Message<Record<never, never>>
   /**
    * ```ftl
+   * status-information = Information
+   * ```
+   */
+  StatusInformation: Message<Record<never, never>>
+  /**
+   * ```ftl
    * status-warning = Warning
    * ```
    */
@@ -103,6 +109,20 @@ export interface Messages {
      */
     name: string
   }>
+  /**
+   * The bar at the foot of the window that says something was done, for someone who hears the page.
+   *
+   * ```ftl
+   * notifications = Notifications
+   * ```
+   */
+  Notifications: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * status-success = Done
+   * ```
+   */
+  StatusSuccess: Message<Record<never, never>>
   /**
    * In the account menu: the list of services, which the id service keeps.
    *
@@ -347,19 +367,45 @@ export interface Messages {
     gender: 'female' | 'male' | 'other' | (string & {})
   }>
   /**
+   * What each of these is, beside it in a list: “Member since …… March 4, 2026”.
+   *
+   * ```ftl
+   * membership-status = Status
+   * ```
+   */
+  MembershipStatus: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * member-since = Member since
+   * ```
+   */
+  MemberSince: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * member-roles = Roles
+   * ```
+   */
+  MemberRoles: Message<Record<never, never>>
+  /**
    * Variables:
    *   $joined (Date) - The day they became a member.
    *
    * ```ftl
-   * member-since = Member since { DATETIME($joined, dateStyle: "long") }. Services you share your membership with see this and your nickname.
+   * joined-on = { DATETIME($joined, dateStyle: "long") }
    * ```
    */
-  MemberSince: Message<{
+  JoinedOn: Message<{
     /**
      * The day they became a member.
      */
     joined: Date | DateValue
   }>
+  /**
+   * ```ftl
+   * membership-note = Services you share your membership with see this and your nickname.
+   * ```
+   */
+  MembershipNote: Message<Record<never, never>>
   /**
    * ```ftl
    * your-profile = Your profile
@@ -460,12 +506,6 @@ export interface Messages {
   ManageAccount: Message<Record<never, never>>
   /**
    * ```ftl
-   * appearance = Appearance
-   * ```
-   */
-  Appearance: Message<Record<never, never>>
-  /**
-   * ```ftl
    * language = Language
    * ```
    */
@@ -483,8 +523,10 @@ export interface Messages {
    */
   Theme: Message<Record<never, never>>
   /**
+   * Light or dark, as the device is set. The three are side by side: one short word each.
+   *
    * ```ftl
-   * theme-system = Match This Device
+   * theme-system = Auto
    * ```
    */
   ThemeSystem: Message<Record<never, never>>

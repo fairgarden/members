@@ -31,3 +31,6 @@ export type LanguageTag = Language['locale']
 export const DEFAULT_LANGUAGE = 'en' satisfies LanguageTag
 
 export const LANGUAGE_TAGS = LANGUAGES.map(({ locale }) => locale) as [LanguageTag, ...LanguageTag[]]
+
+/** For a Select: every language by its own name, so whoever needs one can find it. */
+export const LANGUAGE_OPTIONS = LANGUAGES.map(({ locale, name }) => ({ value: locale as LanguageTag, label: name }))

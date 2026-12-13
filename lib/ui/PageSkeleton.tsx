@@ -3,20 +3,15 @@
 import type { ReactNode } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
 import { Skeleton, SkeletonGroup } from '@fairgarden/design/feedback/skeleton'
-import { Tag } from '@fairgarden/design/feedback/tag'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { ProfileForm } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/ProfileForm'
-import ThemeToggle from '@fairgarden/members/lib/theme'
-import { LanguageSwitch } from './LanguageSwitch'
+import type { Member } from '@fairgarden/members/lib/members'
+import { MembershipFacts } from './MembershipFacts'
 import { Note, Page, Section, Stack } from './Page'
 
-/**
- * What the frame knows of a member from the start. It is here for lines that
- * wrap: a long name takes two on a phone, and nobody could guess which.
- */
-export interface KnownMember {
+/** What the frame knows of a member from the start, so a page that says it need not wait to. */
+export interface KnownMember extends Pick<Member, 'status' | 'joinedAt' | 'roles'> {
   name: string | null
-  joinedAt: Date
 }
 
 const Loading = ({ children }: { children: ReactNode }) => (
@@ -36,24 +31,19 @@ const covered = (words: ReactNode) => (
  * changed here too: `e2e/members.spec.ts` measures one against the other.
  */
 const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
-  '/': ({ name, joinedAt }) => (
+  '/': ({ name, ...membership }) => (
     <Page title={<Locale.Membership />} lede={name}>
-      <Loading>
-        <Stack row>
-          <Tag>
-            <Skeleton width="8ch" />
-          </Tag>
-        </Stack>
-      </Loading>
+      <MembershipFacts {...membership} />
       <Note>
-        <Locale.MemberSince joined={joinedAt} />
+        <Locale.MembershipNote />
       </Note>
       <Section title={<Locale.YourAccount />}>
         <Note>
           <Locale.YourAccountNote />
         </Note>
-        {/* Not a group of its own: one says "Loading…" for the page. */}
-        <Stack row>{covered(<Locale.ManageAccount />)}</Stack>
+        <Loading>
+          <Stack row>{covered(<Locale.ManageAccount />)}</Stack>
+        </Loading>
       </Section>
     </Page>
   ),
@@ -71,16 +61,6 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
       </Note>
       <Loading>
         <Stack row>{covered(<Locale.CreateReferral />)}</Stack>
-      </Loading>
-    </Page>
-  ),
-  // Known, all of it, but made of controls that act on the page they are on,
-  // which is still the last one.
-  '/appearance': () => (
-    <Page title={<Locale.Appearance />}>
-      <Loading>
-        <LanguageSwitch signedIn cover />
-        <ThemeToggle cover />
       </Loading>
     </Page>
   ),

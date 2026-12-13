@@ -39,9 +39,17 @@ const open = async (page: Page, name: string) => {
 const referralLink = async (page: Page) => {
   await open(page, 'Refer someone')
   await page.getByRole('button', { name: 'Create a Referral Link' }).click()
-  const link = page.locator('#referrals li').first().locator('span').first()
-  await expect(link).toContainText('?referral=')
+  const link = page.locator('#referrals li').first().getByText('?referral=')
+  await expect(link).toBeVisible()
   return new URL((await link.textContent())!)
+}
+
+/** What opens from the person in the bar. */
+const openAccount = async (page: Page) => {
+  await page.getByRole('button', { name: 'Account', exact: true }).click()
+  const account = page.getByRole('dialog', { name: 'Account' })
+  await expect(account).toBeVisible()
+  return account
 }
 
 const review = async (page: Page, subject: string, client = { id: 'events', name: 'Events' }) =>
@@ -61,9 +69,9 @@ test.describe('the members service', () => {
     await expect(page.getByText(`Member ${email.split('@')[0]}`)).toBeVisible()
     await expect(page.getByText('Active')).toBeVisible()
     await expect(page.getByText(/^Member since/)).toBeVisible()
-    await page.getByRole('button', { name: 'Account', exact: true }).click()
-    await expect(page.getByRole('menu').getByText(email)).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: 'Your services' })).toHaveAttribute('href', MOCK_ID)
+    const account = await openAccount(page)
+    await expect(account.getByText(email)).toBeVisible()
+    await expect(account.getByRole('link', { name: 'Your services' })).toHaveAttribute('href', MOCK_ID)
   })
 
   test('keeps the profile a member fills in, and shares only part of it', async ({ page }) => {
@@ -74,7 +82,7 @@ test.describe('the members service', () => {
     await page.getByLabel('Nickname').fill('Sprout')
     await page.getByLabel('About You').fill('Grows tomatoes.')
     await page.getByRole('button', { name: 'Save Profile' }).click()
-    await expect(page.getByText('Saved.')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Notifications' }).getByText('Saved.')).toBeVisible()
 
     await page.reload()
     await expect(page.getByLabel('About You')).toHaveValue('Grows tomatoes.')
@@ -123,6 +131,52 @@ test.describe('the members service', () => {
     // Signing in again leaves the choice as it is, whatever the account prefers.
     await page.goto('/auth/login')
     await expect(page).toHaveURL('/ar')
+  })
+
+  test('changes how this browser shows the site from the account menu, on every page', async ({ page, context }) => {
+    await signIn(page, uniqueEmail('looks'))
+    await join(page)
+    await open(page, 'Your profile')
+    await page.getByLabel('Nickname').fill('Half typed')
+    const html = page.locator('html')
+    await expect(html).not.toHaveAttribute('data-theme')
+
+    const account = await openAccount(page)
+    await expect(account.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Auto' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    await account.getByRole('button', { name: 'Light' }).click()
+    await expect(html).toHaveAttribute('data-theme', 'light')
+    // Still open, to look and choose again, and nothing on the page is lost.
+    await account.getByRole('button', { name: 'Dark' }).click()
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await expect(account.getByRole('button', { name: 'Dark' })).toBeFocused()
+    await expect(page.getByLabel('Nickname')).toHaveValue('Half typed')
+    expect((await context.cookies()).find(({ name }) => name === 'theme')?.value).toBe('dark')
+
+    // Every page after it, the ones the browser has from before it too.
+    await page.keyboard.press('Escape')
+    await expect(account).toHaveCount(0)
+    await open(page, 'Membership')
+    // Its title is there before it is.
+    await expect(page).toHaveURL('/')
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: 'Your profile', level: 1 })).toBeVisible()
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await page.reload()
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await openAccount(page)
+    await expect(account.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+    // Pressing the one in use leaves it: there is always one.
+    await account.getByRole('button', { name: 'Dark' }).click()
+    await expect(account.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+
+    await account.getByRole('combobox', { name: 'Language' }).click()
+    await page.getByRole('option', { name: 'Français' }).click()
+    await expect(page).toHaveURL('/fr/profile')
+    await expect(html).toHaveAttribute('data-theme', 'dark')
   })
 
   test('records every release decision, for audits', async ({ page }) => {
@@ -208,7 +262,7 @@ test.describe('the members service', () => {
       'x-frame-options': 'DENY',
       'x-content-type-options': 'nosniff',
     }
-    for (const page of ['/', '/profile', '/referrals', '/appearance', '/not-a-page']) {
+    for (const page of ['/', '/profile', '/referrals', '/not-a-page']) {
       for (const locale of ['', '/fr']) {
         const path = `${locale}${page}`.replace(/(.)\/$/, '$1')
         // Signed out, a member's page is a way to sign in, which is guarded too.
@@ -244,10 +298,10 @@ test.describe('the members service', () => {
       const places = () =>
         page
           .getByRole('main')
-          .locator('h1, h1 + p, h2, p, label, legend, button, section a, input:not([aria-hidden=true]), textarea')
+          .locator('h1, h1 + p, h2, p, dt, label, legend, button, section a, input:not([aria-hidden=true]), textarea')
           .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)))
 
-      for (const name of ['Your profile', 'Refer someone', 'Appearance', 'Membership']) {
+      for (const name of ['Your profile', 'Refer someone', 'Membership']) {
         let letGo = () => {}
         const held = new Promise<void>((resolve) => (letGo = resolve))
         await page.route(
@@ -265,7 +319,7 @@ test.describe('the members service', () => {
 
         await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
         await expect(page.getByRole('dialog')).toHaveCount(0)
-        if (name !== 'Appearance') await expect(page.locator('main [aria-busy=true]').first()).toBeAttached()
+        await expect(page.locator('main [aria-busy=true]').first()).toBeAttached()
         const before = await places()
         letGo()
         await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
@@ -313,25 +367,25 @@ test.describe('the members service', () => {
     let letGo = () => {}
     const held = new Promise<void>((resolve) => (letGo = resolve))
     await page.route(
-      (url) => ['/appearance', '/'].includes(url.pathname),
+      (url) => ['/profile', '/'].includes(url.pathname),
       async (route) => {
         const { rsc, 'next-router-prefetch': ahead } = route.request().headers()
         if (rsc && !ahead) await held
         await route.continue()
       }
     )
-    await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Appearance' }).click()
+    await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Your profile' }).click()
     const main = page.getByRole('main')
-    await expect(main.getByText('Language', { exact: true })).toBeVisible()
-    await expect(main.getByRole('combobox')).toHaveCount(0)
-    await expect(main.getByRole('radio')).toHaveCount(0)
+    await expect(main.getByText('Nickname')).toBeVisible()
+    await expect(main.getByRole('textbox')).toHaveCount(0)
+    await expect(main.getByRole('button')).toHaveCount(0)
     letGo()
-    await expect(main.getByRole('combobox')).toBeVisible()
-    await expect(main.getByRole('radio')).toHaveCount(3)
+    await expect(main.getByRole('textbox')).toHaveCount(2)
+    await expect(main.getByRole('button', { name: 'Save Profile' })).toBeVisible()
   })
 
   test('sends someone signed out to sign in before it answers with a page', async ({ request }) => {
-    for (const path of ['/profile', '/referrals', '/appearance']) {
+    for (const path of ['/profile', '/referrals']) {
       const answer = await request.get(path, { maxRedirects: 0 })
       expect(answer.status(), path).toBe(307)
       expect(answer.headers().location, path).toContain('/auth/login')
@@ -379,8 +433,7 @@ test.describe('the members service', () => {
 
   test('signs out here and at the id service', async ({ page }) => {
     await signIn(page, uniqueEmail('leave'))
-    await page.getByRole('button', { name: 'Account', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Sign Out' }).click()
+    await (await openAccount(page)).getByRole('button', { name: 'Sign Out' }).click()
     await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
     await page.getByRole('button', { name: /sign me out/i }).click()
     await expect(page).toHaveURL('/')
@@ -397,7 +450,7 @@ test.describe('the members service', () => {
     await open(page, 'Your profile')
     await page.getByLabel('Nickname').fill('Bramble')
     await page.getByRole('button', { name: 'Save Profile' }).click()
-    await expect(page.getByText('Saved.')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Notifications' }).getByText('Saved.')).toBeVisible()
     const link = await referralLink(page)
 
     const applicant = await (await browser.newContext()).newPage()

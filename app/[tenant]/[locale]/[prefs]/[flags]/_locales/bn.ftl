@@ -5,6 +5,7 @@ members-description = আপনার সদস্যপদ, আর কমিউ
 
 optional = (ঐচ্ছিক)
 status-error = সমস্যা
+status-information = তথ্য
 status-warning = সতর্কতা
 saving = সেভ হচ্ছে…
 loading = লোড হচ্ছে…
@@ -18,6 +19,8 @@ menu = মেনু
 close = বন্ধ করুন
 account-menu = অ্যাকাউন্ট
 site-home = { $name } হোম পেজ
+notifications = বিজ্ঞপ্তি
+status-success = সম্পন্ন
 your-services = আপনার সেবাগুলো
 
 ## Signing in
@@ -63,7 +66,11 @@ member-status-probationary = পরীক্ষামূলক
 member-status-active = সক্রিয়
 member-status-lapsed = মেয়াদ শেষ
 member-status-suspended = স্থগিত
-member-since = আপনি { DATETIME($joined, dateStyle: "long") } থেকে সদস্য। যেসব সেবার সঙ্গে আপনি সদস্যপদের তথ্য শেয়ার করেন, সেগুলো এটি ও আপনার ডাকনাম দেখতে পায়।
+membership-status = অবস্থা
+member-since = সদস্য হওয়ার তারিখ
+member-roles = দায়িত্ব
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = যেসব সেবার সঙ্গে আপনি সদস্যপদের তথ্য শেয়ার করেন, সেগুলো এটি ও আপনার ডাকনাম দেখতে পায়।
 
 ## Their profile
 
@@ -89,12 +96,11 @@ your-account = আপনার অ্যাকাউন্ট
 your-account-note = আপনার ইমেইল, নাম, লিঙ্গ, ভাষা, ফোন নম্বর ও ঠিকানা আপনার অ্যাকাউন্টে রাখা থাকে। আর কে কে এগুলো দেখতে পাবে, তা-ও সেখানে ঠিক হয়।
 manage-account = আপনার অ্যাকাউন্ট পরিচালনা করুন
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = ডিসপ্লে
 language = ভাষা
 language-note = শুধু এই ডিভাইসের জন্য, যাতে অন্য ভাষা পড়েন এমন কাউকে পেজটি দেখাতে পারেন। আপনার পছন্দের ভাষা আপনার অ্যাকাউন্টে রাখা আছে।
 theme = থিম
-theme-system = ডিভাইসের মতো
+theme-system = অটো
 theme-light = হালকা
 theme-dark = গাঢ়

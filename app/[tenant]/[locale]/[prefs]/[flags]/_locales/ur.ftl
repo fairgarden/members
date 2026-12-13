@@ -5,6 +5,7 @@ members-description = آپ کی ممبرشپ، اور جو کچھ آپ نے کم
 
 optional = (اختیاری)
 status-error = خرابی
+status-information = معلومات
 status-warning = انتباہ
 saving = محفوظ ہو رہا ہے…
 loading = لوڈ ہو رہا ہے…
@@ -18,6 +19,8 @@ menu = مینو
 close = بند کریں
 account-menu = اکاؤنٹ
 site-home = { $name } کا ہوم پیج
+notifications = اطلاعات
+status-success = مکمل
 your-services = آپ کی سروسز
 
 ## Signing in
@@ -63,7 +66,11 @@ member-status-probationary = آزمائشی ممبر
 member-status-active = فعال ممبر
 member-status-lapsed = ممبرشپ ختم
 member-status-suspended = ممبرشپ معطل
-member-since = آپ { DATETIME($joined, dateStyle: "long") } سے ممبر ہیں۔ جن سروسز کے ساتھ آپ اپنی ممبرشپ شیئر کریں، وہ یہ اور آپ کا عرفی نام دیکھ سکتی ہیں۔
+membership-status = حیثیت
+member-since = ممبرشپ کی تاریخ
+member-roles = ذمہ داریاں
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = جن سروسز کے ساتھ آپ اپنی ممبرشپ شیئر کریں، وہ یہ اور آپ کا عرفی نام دیکھ سکتی ہیں۔
 
 ## Their profile
 
@@ -89,12 +96,11 @@ your-account = آپ کا اکاؤنٹ
 your-account-note = آپ کا نام، ای میل، جنس، زبان، فون نمبر اور پتے آپ کے اکاؤنٹ میں رہتے ہیں، اور وہیں طے ہوتا ہے کہ انہیں اور کون دیکھ سکتا ہے۔
 manage-account = اپنے اکاؤنٹ کا انتظام کریں
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = ظاہری شکل
 language = زبان
 language-note = صرف اس ڈیوائس کے لیے، تاکہ کوئی صفحہ ایسے شخص کو دکھایا جا سکے جو کوئی اور زبان پڑھتا ہو۔ آپ کی پسند کی زبان آپ کے اکاؤنٹ میں ہے۔
 theme = تھیم
-theme-system = اس ڈیوائس کے مطابق
+theme-system = خودکار
 theme-light = ہلکے رنگ
 theme-dark = گہرے رنگ
