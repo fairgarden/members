@@ -77,9 +77,11 @@ host, with no tenant in any path.
 
 ## Signing in
 
-`/auth/login` sends the browser to the id service (authorization code with
-PKCE), `/auth/callback` starts a session, kept in an encrypted cookie, and
-`/auth/logout` ends it here and at the id service. Every setting is in
+`/auth/login` sends the browser to the id service, to the FAPI 2.0 Security
+Profile, `/auth/callback` starts a session, kept in an encrypted cookie, and
+`/auth/logout` ends it here and at the id service. The two share no secret:
+members has keys of its own for each tenant, encrypted in its database with
+`FG_MEMBERS_SECRET`, and publishes the other half at `/auth/jwks`. Every setting is in
 [.env.example](.env.example).
 
 ## Claims for other services

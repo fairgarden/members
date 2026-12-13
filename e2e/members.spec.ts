@@ -409,7 +409,7 @@ test.describe('the members service', () => {
   test('publishes its API, Kubernetes style', async ({ request }) => {
     expect(await (await request.get('/api')).json()).toMatchObject({ kind: 'APIVersions', versions: ['v1alpha1'] })
     const resources = await (await request.get('/api/v1alpha1')).json()
-    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews'])
+    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews', 'keyrotations'])
     expect(await (await request.get('/api/openapi/v3')).json()).toMatchObject({ openapi: '3.1.0' })
   })
 })
@@ -426,12 +426,14 @@ test.describe("an organization's rules for joining", () => {
       stdio: 'ignore',
     })
 
-  test('asks where someone lives, because they depend on it', async ({ page }) => {
+  test('asks where someone lives, because they depend on it', async ({ page, request }) => {
     await page.goto('/')
-    const asked = page.waitForRequest((request) => request.url().startsWith(MOCK_ID) && request.url().includes('scope='))
+    const left = page.waitForRequest((sent) => sent.url().startsWith(`${MOCK_ID}/auth`))
     await page.getByRole('link', { name: 'Sign In' }).click()
-    const scope = new URL((await asked).url()).searchParams.get('scope')
-    expect(scope?.split(' ')).toEqual(['openid', 'email', 'profile', 'residential_address'])
+    // Asked of the id service by members itself: the browser carries only a reference to it.
+    expect([...new URL((await left).url()).searchParams.keys()].sort()).toEqual(['client_id', 'request_uri'])
+    const scope = await (await request.get(`${MOCK_ID}/test/asked/club`)).text()
+    expect(scope.split(' ')).toEqual(['openid', 'email', 'profile', 'residential_address'])
   })
 
   test('tell an applicant everything they need to do first', async ({ page }) => {

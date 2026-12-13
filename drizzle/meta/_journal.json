@@ -43,6 +43,13 @@
       "when": 1797050987429,
       "tag": "0005_unverified_email",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797187435927,
+      "tag": "0006_client_keys",
+      "breakpoints": true
     }
   ]
 }

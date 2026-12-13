@@ -32,15 +32,14 @@ describe('getConfig', () => {
     process.env.FG_MEMBERS_URL = 'https://example.com'
     process.env.FG_MEMBERS_SECRET = 'session'
     Object.assign(process.env, MONOLITH)
-    // the one variable both apps read, newest first
-    process.env.FG_ID_SERVICE_MEMBERS_SECRET = 'newest older'
     expect(await site('host~example.com', { host: 'example.com' })).toMatchObject({
       single: true,
       url: 'https://example.com/members',
       basePath: '/members',
       issuer: 'https://example.com/id',
     })
-    expect((await load()).clientSecret).toBe('newest')
+    // Nothing the two apps have to agree on but who members is.
+    expect((await load()).clientId).toBe('members')
   })
 
   it("signs in on each tenant's own domain with id there, and on a preview with id under the tenant", async () => {
@@ -97,18 +96,16 @@ describe('getConfig', () => {
     expect(await site('host~acme.org', { host: 'acme.org' })).toBeUndefined()
   })
 
-  it('reads its secrets from their slots once rotated, the shared one included', async () => {
+  it('reads its secret from its slots once rotated', async () => {
     process.env.FG_MEMBERS_URL = 'https://example.com'
     Object.assign(process.env, MONOLITH)
     process.env.FG_MEMBERS_SECRET_A = 'session-before'
     process.env.FG_MEMBERS_SECRET_B = 'session-now'
     process.env.FG_MEMBERS_ROTATION = 'B'
-    process.env.FG_ID_SERVICE_MEMBERS_SECRET_A = 'client-now'
-    process.env.FG_ID_SERVICE_MEMBERS_ROTATION = 'A'
     const config = await load()
     expect(config.sessionKeys).toHaveLength(2)
     expect(Buffer.from(config.sessionKeys[0])).toEqual(createHash('sha256').update('session-now').digest())
-    expect(config.clientSecret).toBe('client-now')
+    expect(config.secrets).toEqual({ current: 'session-now', retired: ['session-before'], upcoming: [] })
   })
 
   it('seals sessions with the newest secret, and opens what an older one sealed', async () => {

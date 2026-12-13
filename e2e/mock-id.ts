@@ -8,7 +8,8 @@ import Provider from 'oidc-provider'
  * nothing but itself: an OpenID Provider (oidc-provider's own development
  * screens: any login, any password) that knows the members client, and
  * `POST /test/claimsreviews`, which signs a ClaimsReview the way the id
- * service does and sends it to members, returning what members answered.
+ * service does and sends it to members, returning what members answered; and
+ * `GET /test/asked/<client ID>`, the scopes it last asked for.
  *
  * Whatever login is typed is the account and its email address, and it says
  * what the id service would vouch for: living in Minneapolis, unless it has
@@ -20,25 +21,35 @@ import Provider from 'oidc-provider'
 
 const PORT = Number(process.env.MOCK_ID_PORT ?? 3121)
 const ISSUER = `http://localhost:${PORT}`
-// Every members server the tests run; the first is sent claims reviews.
-const SERVERS = (process.env.MEMBERS_URLS ?? 'http://localhost:3120').split(',')
-const MEMBERS = SERVERS[0]
+const MEMBERS = process.env.MEMBERS_URL ?? 'http://localhost:3120'
+// Every members server the tests run, by its client ID; the first is sent claims reviews.
+const SERVERS = { members: MEMBERS, club: process.env.CLUB_URL ?? 'http://localhost:3122' }
 
 /** The logo members is given, named as the id service names one. */
 const LOGO = '0123456789abcdef0123456789abcdef.svg'
 
-const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-const jwk = { ...(privateKey.export({ format: 'jwk' }) as JWK), kid: 'mock-id', alg: 'RS256', use: 'sig' }
+const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+const jwk = { ...(privateKey.export({ format: 'jwk' }) as JWK), kid: 'mock-id', alg: 'ES256', use: 'sig' }
 
 const provider = new Provider(ISSUER, {
-  clients: [
-    {
-      client_id: 'members',
-      client_secret: 'members-secret',
-      redirect_uris: SERVERS.map((server) => `${server}/auth/callback`),
-      post_logout_redirect_uris: SERVERS,
-    },
-  ],
+  // As strict as the id service is: FAPI 2.0, for every client.
+  clients: Object.entries(SERVERS).map(([id, url]) => ({
+    client_id: id,
+    token_endpoint_auth_method: 'private_key_jwt',
+    jwks_uri: `${url}/auth/jwks`,
+    redirect_uris: [`${url}/auth/callback`],
+    post_logout_redirect_uris: [url],
+    require_pushed_authorization_requests: true,
+    dpop_bound_access_tokens: true,
+    id_token_signed_response_alg: 'ES256',
+  })),
+  clientAuthMethods: ['private_key_jwt'],
+  features: {
+    fapi: { enabled: true, profile: '2.0' },
+    pushedAuthorizationRequests: { enabled: true, requirePushedAuthorizationRequests: true },
+  },
+  // Members is on this machine, which oidc-provider would not ask.
+  fetch: (url, options) => fetch(url, { headers: options?.headers, signal: options?.signal }),
   jwks: { keys: [jwk] } as never,
   cookies: { keys: ['mock-id'] },
   claims: {
@@ -72,9 +83,15 @@ const provider = new Provider(ISSUER, {
     }
   },
 })
+
+/** The scopes each client last asked for, which no browser carries to be read from. */
+const asked = new Map<string, string>()
+provider.on('pushed_authorization_request.success', (ctx, client) =>
+  asked.set(client.clientId, String(ctx.oidc.params?.scope))
+)
 provider.on('server_error', (_ctx, error) => console.error('[mock-id]', error))
 
-const signingKey = importJWK(jwk, 'RS256')
+const signingKey = importJWK(jwk, 'ES256')
 
 /** Sign and send a ClaimsReview to members, as the id service would. */
 const sendReview = async (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -83,7 +100,7 @@ const sendReview = async (req: http.IncomingMessage, res: http.ServerResponse) =
   const { subject, client = { id: 'events', name: 'Events' }, purpose = 'Release' } = JSON.parse(body)
   const uid = randomUUID()
   const token = await new SignJWT({ scope: 'membership' })
-    .setProtectedHeader({ alg: 'RS256', kid: jwk.kid, typ: 'fg-claims-review+jwt' })
+    .setProtectedHeader({ alg: 'ES256', kid: jwk.kid, typ: 'fg-claims-review+jwt' })
     .setIssuer(ISSUER)
     .setAudience('members')
     .setSubject(subject)
@@ -116,8 +133,9 @@ http
       return
     }
     if (req.url === '/health') return res.end('ok')
+    if (req.url?.startsWith('/test/asked/')) return res.end(asked.get(req.url.slice('/test/asked/'.length)))
     // What members goes by on this site, as the id service keeps it for every app.
-    if (req.url === '/api/v1alpha1/brands/members') {
+    if (Object.keys(SERVERS).some((id) => req.url === `/api/v1alpha1/brands/${id}`)) {
       res.setHeader('content-type', 'application/json')
       const light = { url: `${ISSUER}/brand/${LOGO}`, width: 40, height: 40 }
       return res.end(JSON.stringify({ kind: 'Brand', spec: { displayName: 'Test Garden', logo: { light, dark: null } } }))
@@ -129,4 +147,4 @@ http
     }
     callback(req, res)
   })
-  .listen(PORT, () => console.info(`[mock-id] on ${ISSUER}, for ${SERVERS.join(', ')}`))
+  .listen(PORT, () => console.info(`[mock-id] on ${ISSUER}, for ${Object.values(SERVERS).join(', ')}`))
