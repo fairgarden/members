@@ -125,6 +125,10 @@
         "description": "Serve this one tenant, by its hostname, on every host, with no tenant in any path; read when building. Leave it out to serve many.",
         "example": "example.org"
       },
+      "FG_ID_NAME": {
+        "description": "What the site is called, in place of the name in brand/brand.json; read when building. Deployed apart from the id service, set the same for both, or each shows its own.",
+        "example": "Example"
+      },
       "FG_MEMBERS_SECRET": {
         "description": "Encrypts the session cookie, and the keys in the database that members signs in to the id service with.",
         "required": "deployed",
