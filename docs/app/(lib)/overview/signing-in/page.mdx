@@ -1,10 +1,13 @@
 # Signing in
 
-Members is a confidential OpenID Connect client of the id service, through
-[openid-client](https://github.com/panva/openid-client).
+Members is an OpenID Connect client of the id service, to the
+[FAPI 2.0 Security Profile](https://openid.net/specs/fapi-security-profile-2_0-final.html),
+through [openid-client](https://github.com/panva/openid-client).
 
-- `/auth/login` sends the browser to the id service with a PKCE challenge,
-  a state and a nonce, remembered for ten minutes in an encrypted cookie.
+- `/auth/login` tells the id service what it asks for, with a PKCE challenge, a
+  state and a nonce, and sends the browser after it with a reference to that
+  and nothing else. The flow is remembered for ten minutes in an encrypted
+  cookie.
   `?returnTo=` is where to come back to — a referral link, say — and
   `?consent` asks the person again what to share.
 - `/auth/callback` checks what came back, fetches nothing it was not given,
@@ -21,6 +24,44 @@ What it asks for is the [policy's `scopes` decision](/overview/policy#scopes):
 `openid email profile`, enough to know who someone is and what to call them,
 and whatever the organization's rules for joining read — where they live,
 say. The id service asks the person before it shares any of it.
+
+## Its keys
+
+Members shares no secret with the id service. It signs what it sends with a key
+only it has, and `/auth/jwks` publishes the other half for id to check it by.
+
+Each site has its own: serving many tenants, members is somebody else on every
+one, with a key set at each site's `/auth/jwks`. They are made the first time
+someone signs in there, replaced every thirty days, published a day before they
+are used, and kept in the database encrypted with a key made from
+`FG_MEMBERS_SECRET`. Once that is rotated they are encrypted again with the one
+now in use, every site's, as people sign in to any of them. None changes, so the
+id service need not be told. The secret before and the one to come only decrypt.
+`lib/client-keys.ts` does this.
+
+To replace them before their time, ask the running service, with a token that
+works once:
+
+```bash
+pnpm dist env operator-token         # sets one, redeploys, and shows it
+read -rs TOKEN                       # paste it here
+curl -X POST https://example.org/members/api/v1alpha1/keyrotations \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{ "spec": { "retire": true, "allTenants": true } }'
+```
+
+With `retire`, for keys that may have leaked, they are gone at once, and signing
+in can fail for up to a minute, until the id service has the new one; nobody is
+signed out. Without it nobody notices. Without `allTenants`, it is for the site
+it is sent to. The id service takes the same token
+[for its own](https://github.com/fairgarden/id/blob/main/docs/app/%28lib%29/overview/keys/page.mdx),
+which also says what else to do after a leak: `FG_MEMBERS_SECRET` seals the
+session cookies too, so it is to be replaced first, by rotating it
+[three times](https://github.com/fairgarden/distribution/blob/main/docs/app/%28lib%29/commands/env/page.mdx#after-a-leak).
+With the database at hand, `pnpm keys` does the same without a token.
+
+The tokens that come back are tied to a key made for that sign-in and forgotten
+with it: members only wants to know who it is, which the ID token says.
 
 ## Language and gender
 

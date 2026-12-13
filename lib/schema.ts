@@ -1,4 +1,4 @@
-import { bigint, foreignKey, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { bigint, boolean, foreignKey, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
 import { revisionTable } from '@fairgarden/policy/drizzle'
 
 /**
@@ -82,6 +82,44 @@ export const referrals = pgTable(
     index('members_referrals_referrer').on(table.tenant, table.referrer, table.createdAt.desc()),
   ]
 )
+
+/**
+ * The keys members signs in to a site's id service with: one set for each
+ * site, so it is somebody else on every one. Each is encrypted with a key made
+ * from `FG_MEMBERS_SECRET`; the half of it anyone may have is published at
+ * /auth/jwks. See `client-keys.ts`.
+ */
+export const clientKeys = pgTable(
+  'members_client_keys',
+  {
+    tenant: tenant(),
+    kid: text('kid').notNull(),
+    /** A compact JWE: the private JWK. */
+    sealed: text('sealed').notNull(),
+    /** Which `FG_MEMBERS_SECRET` it is sealed with, as `secretId` names them. */
+    sealedWith: text('sealed_with').notNull(),
+    /** Asked to be replaced before its time: `pnpm keys rotate`. The next one is made when it is next looked at. */
+    due: boolean('due').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.kid] }),
+    // For sealing again what a secret on its way out sealed, whichever tenant it belongs to.
+    index('members_client_keys_sealed_with').on(table.sealedWith),
+  ]
+)
+
+/**
+ * What whoever runs this deployment had it do, each with an
+ * `FG_OPERATOR_TOKEN` that works once. Of the deployment rather than a tenant.
+ */
+export const operations = pgTable('members_operations', {
+  /** SHA-256 of the token, which is how it is known to be used up. */
+  token: text('token').primaryKey(),
+  /** What was done, in words. */
+  operation: text('operation').notNull(),
+  performedAt: timestamp('performed_at', { withTimezone: true }).notNull().defaultNow(),
+})
 
 /**
  * Every decision about what leaves this service, as Open Policy Agent logs

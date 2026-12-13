@@ -43,6 +43,7 @@
     "policy:test": "fg-policy test",
     "policy:log": "node lib/cli.ts policy log",
     "members": "node lib/cli.ts members",
+    "keys": "node lib/cli.ts keys",
     "changelog": "fg-dist changelog",
     "dist": "fg-dist",
     "next-version": "fg-dist next-version",
@@ -125,32 +126,20 @@
         "example": "example.org"
       },
       "FG_MEMBERS_SECRET": {
-        "description": "Encrypts the session cookie.",
+        "description": "Encrypts the session cookie, and the keys in the database that members signs in to the id service with.",
         "required": "deployed",
         "generate": "secret",
         "rotate": true
+      },
+      "FG_OPERATOR_TOKEN": {
+        "description": "A random value that has the running service do one thing, once, for whoever set it: replace its keys after a leak, say. Set a new one each time.",
+        "sensitive": true
       },
       "FG_MEMBERS_ID_URL": {
         "description": "The id service's issuer: its FG_ID_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname. Read when building too, to pass the logo on from there.",
         "required": "deployed",
         "example": "https://id.example.org",
         "unlessMounted": "@fairgarden/id"
-      },
-      "FG_MEMBERS_CLIENT_SECRET": {
-        "description": "The secret members signs in to the id service with.",
-        "required": "deployed",
-        "generate": "secret",
-        "rotate": true,
-        "sameAs": "FG_ID_SERVICE_MEMBERS_SECRET",
-        "unlessMounted": "@fairgarden/id"
-      },
-      "FG_ID_SERVICE_MEMBERS_SECRET": {
-        "description": "The secret the id service knows members by. Beside it in a monolith, both read this one.",
-        "deployment": "@fairgarden/id",
-        "required": "deployed",
-        "generate": "secret",
-        "rotate": true,
-        "verifies": true
       },
       "FG_ID_SERVICE_MEMBERS_URL": {
         "description": "Where members is, for the id service to send people back to.",

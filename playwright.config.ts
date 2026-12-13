@@ -18,8 +18,6 @@ const members = {
   // One tenant, so nothing has a tenant in its path.
   FG_TENANT: 'localhost',
   FG_MEMBERS_ID_URL: MOCK_ID,
-  FG_MEMBERS_CLIENT_ID: 'members',
-  FG_MEMBERS_CLIENT_SECRET: 'members-secret',
   FG_MEMBERS_SECRET: 'e2e-session-secret',
 }
 
@@ -38,7 +36,7 @@ export default defineConfig({
     {
       command: 'node e2e/mock-id.ts',
       url: `${MOCK_ID}/health`,
-      env: { MOCK_ID_PORT: '3121', MEMBERS_URLS: `${MEMBERS},${CLUB}` },
+      env: { MOCK_ID_PORT: '3121', MEMBERS_URL: MEMBERS, CLUB_URL: CLUB },
       reuseExistingServer: !process.env.CI,
     },
     {
@@ -62,6 +60,8 @@ export default defineConfig({
       env: {
         ...members,
         MEMBERS_PORT: '3122',
+        // A service of its own to the mock id service, as its keys are.
+        FG_MEMBERS_CLIENT_ID: 'club',
         FG_MEMBERS_URL: CLUB,
         FG_MEMBERS_DATA_DIR: 'e2e/.club',
         FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54422',

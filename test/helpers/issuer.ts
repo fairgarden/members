@@ -15,8 +15,8 @@ import { afterAll, beforeAll } from 'vitest'
 export const TENANT = 'members.test'
 
 export const useIssuer = () => {
-  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  const publicJwk = { ...(publicKey.export({ format: 'jwk' }) as JWK), kid: 'test', alg: 'RS256', use: 'sig' }
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+  const publicJwk = { ...(publicKey.export({ format: 'jwk' }) as JWK), kid: 'test', alg: 'ES256', use: 'sig' }
   const issuer = { url: '', server: undefined as unknown as http.Server }
 
   beforeAll(async () => {
@@ -33,7 +33,7 @@ export const useIssuer = () => {
             token_endpoint: `${at}/token`,
             response_types_supported: ['code'],
             subject_types_supported: ['public'],
-            id_token_signing_alg_values_supported: ['RS256'],
+            id_token_signing_alg_values_supported: ['ES256'],
           })
         )
       }
@@ -62,7 +62,7 @@ export const useIssuer = () => {
     }: { typ?: string; audience?: string; key?: KeyObject; tenant?: string } = {}
   ) =>
     new SignJWT({})
-      .setProtectedHeader({ alg: 'RS256', kid: 'test', typ })
+      .setProtectedHeader({ alg: 'ES256', kid: 'test', typ })
       .setIssuer(`${issuer.url}/${tenant}`)
       .setAudience(audience)
       .setSubject(sub)
@@ -110,5 +110,5 @@ export const useIssuer = () => {
     })
   }
 
-  return { issuer, token, review, strangerKey: () => generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey }
+  return { issuer, token, review, strangerKey: () => generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey }
 }

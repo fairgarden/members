@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import { secretValues } from '@fairgarden/distribution/secrets'
+import { secretsOf } from '@fairgarden/distribution/secrets'
 import { policySourceFromEnv, type PolicySource } from '@fairgarden/policy'
+import type { SealingSecrets } from './sealing.ts'
 
 /**
  * What the members service is told by its environment. Read on first use, so
@@ -14,11 +15,19 @@ const PACKAGE_NAME = '@fairgarden/members'
 export interface Config {
   /** The monolith mount point, or `''` when running on its own. */
   mount: string
+  /** Who it is to the id service, which it proves with a key of its own: see `client-keys.ts`. */
   clientId: string
-  clientSecret: string | undefined
   /**
-   * Encrypt the session cookie: the first seals, and every one opens, so a
-   * secret rotated in (`FG_MEMBERS_SECRET="new old"`) signs nobody out.
+   * `FG_MEMBERS_SECRET`, the one in use and the ones either side of it: what
+   * the keys in the database are encrypted with, see `sealing.ts`, and the
+   * session cookie's keys are made from.
+   */
+  secrets: SealingSecrets
+  /** `FG_OPERATOR_TOKEN`: what whoever runs the deployment has it do something with, once. See `operator.ts`. */
+  operatorToken: string | undefined
+  /**
+   * Encrypt the session cookie: the first seals, and every one opens, so
+   * rotating the secret signs nobody out.
    */
   sessionKeys: Uint8Array[]
   databaseUrl: string | undefined
@@ -97,26 +106,17 @@ export const getConfig = (): Config => {
   const mounted = mountedApps()
   const mount = mounted[PACKAGE_NAME]?.mount ?? ''
 
-  // Newest first, from its slots once rotated, or as set by hand.
-  const secrets = secretValues('FG_MEMBERS_SECRET')
-  if (secrets.length === 0 && !isLocal(publicUrl())) throw new Error('Set FG_MEMBERS_SECRET to a long random value.')
-
-  // Beside the id service in a monolith, the client secret is the one
-  // variable both apps read — the one id knows this service by. On its own,
-  // it has to be said.
-  const clientId = env('FG_MEMBERS_CLIENT_ID') ?? 'members'
-  const own = secretValues('FG_MEMBERS_CLIENT_SECRET')
-  const clientSecrets =
-    own.length > 0 || mounted[ID_PACKAGE] === undefined
-      ? own
-      : secretValues(`FG_ID_SERVICE_${clientId.toUpperCase().replace(/-/g, '_')}_SECRET`)
+  // From its slots once rotated, or as set by hand.
+  const { current, ...others } = secretsOf('FG_MEMBERS_SECRET')
+  if (current === undefined && !isLocal(publicUrl())) throw new Error('Set FG_MEMBERS_SECRET to a long random value.')
+  const secrets = { current: current ?? 'local development only', ...others }
 
   cached = {
     mount,
-    clientId,
-    // The newest: id accepts the ones before it until the next rotation.
-    clientSecret: clientSecrets[0],
-    sessionKeys: (secrets.length > 0 ? secrets : ['local development only']).map((secret) =>
+    clientId: env('FG_MEMBERS_CLIENT_ID') ?? 'members',
+    secrets,
+    operatorToken: env('FG_OPERATOR_TOKEN'),
+    sessionKeys: [secrets.current, ...secrets.retired, ...secrets.upcoming].map((secret) =>
       createHash('sha256').update(secret).digest()
     ),
     databaseUrl: env('FG_MEMBERS_DATABASE_URL') ?? env('DATABASE_URL') ?? env('POSTGRES_URL'),

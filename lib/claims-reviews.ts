@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { getConfig } from './config.ts'
 import { findMember, membershipClaim } from './members.ts'
-import { oidcConfiguration } from './auth.ts'
+import { serverMetadata } from './auth.ts'
 import { decideRelease } from './policy.ts'
 import { resolveSite, type Site } from './site.ts'
 
@@ -39,7 +39,7 @@ const jwks = new Map<string, ReturnType<typeof createRemoteJWKSet>>()
 const keys = async (site: Site) => {
   let found = jwks.get(site.issuer)
   if (!found) {
-    const { jwks_uri: uri } = (await oidcConfiguration(site)).serverMetadata()
+    const { jwks_uri: uri } = await serverMetadata(site)
     found = createRemoteJWKSet(new URL(uri!))
     if (jwks.size > 200) jwks.clear()
     jwks.set(site.issuer, found)

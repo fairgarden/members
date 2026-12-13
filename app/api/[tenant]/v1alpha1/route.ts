@@ -14,5 +14,14 @@ export const GET = () =>
         kind: 'ClaimsReview',
         verbs: ['create'],
       },
+      {
+        name: 'keyrotations',
+        singularName: 'keyrotation',
+        namespaced: false,
+        group: 'members.fairgarden.org',
+        version: 'v1alpha1',
+        kind: 'KeyRotation',
+        verbs: ['create'],
+      },
     ],
   })

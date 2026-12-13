@@ -4,6 +4,7 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { and, desc, eq, gte, like } from 'drizzle-orm'
 import { toEntry } from '@fairgarden/policy/drizzle'
+import { describeKeys, replaceKeys, resealKeys } from './client-keys.ts'
 import { openConnection, type Connection } from './db.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { members, policyDecisions } from './schema.ts'
@@ -45,6 +46,16 @@ const USAGE = `Usage:
   pnpm db:rollback [--steps N]       roll back the latest N migrations (default 1)
   pnpm db:rollback --to TAG          roll back everything after TAG (0 for all)
   pnpm db:generate --name NAME       write the next migration from lib/schema.ts
+
+  pnpm keys list [--tenant HOST]     the keys members signs in to a site's id service with
+  pnpm keys rotate [--tenant HOST | --all-tenants]
+                                     replace them before their time: the next one is published for a
+                                     day, then used
+  pnpm keys rotate --retire          after a leak: do away with them now. Either needs only the
+                                     database: the running service makes the new ones
+  pnpm keys reseal                   encrypt again, with the FG_MEMBERS_SECRET in use, every tenant's
+                                     keys that the one before it encrypted, so that one can be let go.
+                                     Happens by itself as people sign in; needs both secrets
 
   pnpm policy:log [--subject SUB] [--decision NAME] [--since 24h] [--limit N] [--tenant HOST]
                                      decisions, as OPA decision log JSON lines
@@ -146,6 +157,53 @@ Object.assign(commands, {
         .limit(Number(values.limit))
       // OPA's own decision log format, one per line, oldest first.
       for (const row of rows.reverse()) console.log(JSON.stringify(toEntry(row)))
+    })
+  },
+})
+
+Object.assign(commands, {
+  async 'keys list'(args: string[]) {
+    const { values } = parseArgs({ args, options: { tenant: { type: 'string' } } })
+    const tenant = tenantOf(values.tenant)
+    await withConnection(async ({ database }) => {
+      for (const { kid, createdAt, signing, due } of await describeKeys(database, tenant)) {
+        console.log(`${(signing ? 'signing' : 'verify').padEnd(7)} ${kid} ${createdAt.toISOString()}${due ? '  to be replaced' : ''}`)
+      }
+    })
+  },
+
+  async 'keys rotate'(args: string[]) {
+    const { values } = parseArgs({
+      args,
+      options: { retire: { type: 'boolean' }, 'all-tenants': { type: 'boolean' }, tenant: { type: 'string' } },
+    })
+    const all = values['all-tenants'] === true
+    if (all && values.tenant) throw new Error('Pass --tenant HOST or --all-tenants, not both.')
+    const tenant = all ? undefined : tenantOf(values.tenant)
+    const retire = values.retire === true
+    await withConnection(async ({ database }) => {
+      const replaced = await replaceKeys(database, { tenant, retire })
+      if (replaced.length === 0) {
+        // Said as a failure: after a leak, a hostname mistyped must not pass for done.
+        throw new Error(`${tenant ? `${tenant} has no` : 'No tenant has any'} keys in this database. Nothing was changed.`)
+      }
+      for (const site of [...new Set(replaced.map((key) => key.tenant))].sort()) {
+        const kids = replaced.filter((key) => key.tenant === site).map((key) => key.kid)
+        console.log(retire ? `${site}  gone: ${kids.join(', ')}` : site)
+      }
+      console.log(
+        retire
+          ? 'The running service makes a new one, and uses it, when somebody next signs in to each site. Signing in can fail for up to a minute, until the id service has it. Nobody is signed out.'
+          : 'The running service makes the next one when somebody next signs in to each site, and uses it from a day later.'
+      )
+    })
+  },
+
+  async 'keys reseal'() {
+    await withConnection(async ({ database }) => {
+      let done = 0
+      for (let batch = await resealKeys(database); batch > 0; batch = await resealKeys(database)) done += batch
+      console.log(done ? `Sealed ${done} again.` : 'Nothing is sealed with the secret before.')
     })
   },
 })

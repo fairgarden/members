@@ -13,6 +13,10 @@ pnpm db:rollback [--steps N | --to TAG]
 pnpm db:generate --name NAME
 pnpm db:studio
 
+pnpm keys list [--tenant HOST]
+pnpm keys rotate [--retire] [--tenant HOST | --all-tenants]
+pnpm keys reseal                   # encrypt again what the FG_MEMBERS_SECRET before this one did
+
 pnpm policy:test                   # policies/*_test.rego
 pnpm policy:build                  # members' rules alone, to policies.tar.gz, for trying locally
 pnpm policy:log [--subject SUB] [--decision NAME] [--since 24h] [--limit N]
