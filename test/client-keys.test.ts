@@ -113,6 +113,19 @@ describe('the keys members signs in with', () => {
     expect(kids(await publishedKeys('two.test'))).toEqual([other.kid])
   })
 
+  it('never lose the one in use, however often they are asked to be replaced within the day', async () => {
+    const { publishedKeys, replaceKeys, signingKey } = await deployed('B', { A: 'three', B: 'four', C: 'five' })
+    await database.pool.query('delete from members_client_keys')
+    const { kid } = await signingKey('one.test')
+    for (let times = 0; times < 5; times += 1) {
+      await replaceKeys(await db(), { tenant: 'one.test' })
+      expect((await signingKey('one.test')).kid, `asked ${times + 1} times`).toBe(kid)
+      const published = kids(await publishedKeys('one.test'))
+      expect(published).toContain(kid)
+      expect(published.length).toBeLessThanOrEqual(3)
+    }
+  })
+
   it('are gone at once when they may have leaked, by whoever has the database and no secret', async () => {
     const service = await deployed('B', { A: 'three', B: 'four', C: 'five' })
     const leaked = await service.signingKey('one.test')

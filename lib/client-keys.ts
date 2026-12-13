@@ -117,9 +117,14 @@ export const signingKey = async (tenant: string): Promise<ClientKey> => {
       if (!due(current)) return current
       const key = generateKey()
       await tx.insert(clientKeys).values({ tenant, kid: key.kid, ...(await sealedKey(tenant, JSON.stringify(key))) })
-      const staying = [key.kid, ...current.slice(0, KEEP - 1).map((one) => one.key.kid)]
-      const past = current.slice(KEEP - 1).map((one) => one.key.kid)
-      // One this deployment cannot read may be another's, so goes only once it is too old for that.
+      // The new key, the one in use, and the newest of the others: asked for
+      // several within the day each is published for, the one in use would
+      // otherwise be pushed out by those that have yet to be. One this
+      // deployment cannot read may be another's, so goes only once it is too
+      // old for that.
+      const known = current.map((one) => one.key.kid)
+      const staying = [...new Set([key.kid, ...(current.length ? [inUse(current).key.kid] : []), ...known])].slice(0, KEEP)
+      const past = known.filter((kid) => !staying.includes(kid))
       const tooOld = lt(clientKeys.createdAt, new Date(Date.now() - (KEEP + 1) * ROTATION))
       await tx
         .delete(clientKeys)
