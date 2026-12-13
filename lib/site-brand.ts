@@ -1,3 +1,4 @@
+import { builtBrand } from '@fairgarden/distribution/brand'
 import type { Brand, LogoImage } from './brand.ts'
 import { brandFile } from './brand-proxy.ts'
 import { env, getConfig } from './config.ts'
@@ -5,9 +6,13 @@ import { href, type Place } from './href.ts'
 import type { Site } from './site.ts'
 
 /**
- * The site's name, and the logo this service shows there, which the id
- * service keeps for every app on the site: its own for Members if it was
- * given one, or else the site's.
+ * The site's name, and the logo this service shows there: its own for Members
+ * if it was given one, or else the site's.
+ *
+ * A deployment of one site is built with both, from the `brand/` of the
+ * repository that deploys it (`withBrand` in `next.config.ts`), so they are in
+ * the first HTML and nobody is asked. Serving many, or built with none, it asks
+ * the id service, which keeps them for every app on a site.
  */
 
 /** Asked again once it is this old, or sooner when there was no answer. */
@@ -73,6 +78,8 @@ const sameOrigin = (image: LogoImage, site: Site, place: Place): LogoImage => {
 
 /** What to show on a page, or undefined where the id service has never said: it then goes by this service's own name. */
 export const brandOf = async (site: Site, place: Place): Promise<Brand | undefined> => {
+  const built = site.single ? builtBrand(getConfig().clientId, place.locale) : undefined
+  if (built) return built
   const brand = await askedBrand(site, place.locale)
   if (!brand?.logo) return brand
   const { light, dark } = brand.logo

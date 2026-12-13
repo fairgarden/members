@@ -54,6 +54,9 @@ CLAUDE.md
 # fg-dist policy use: the distribution's policy, for this build to run
 /.policy
 
+# withBrand: the logos this was built with
+/public/brand
+
 # fg-policy build: these rules alone, for trying locally
 /policies.tar.gz
 

@@ -27,6 +27,36 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('what members goes by on the one site it was built for', () => {
+  const FG_BRAND = JSON.stringify({
+    name: 'One',
+    names: { fr: 'Un' },
+    site: logoAt('/brand/site.svg'),
+    services: { members: logoAt('/brand/members.svg') },
+  })
+
+  it('is what the build was given, in the page’s language, and the id service is not asked', async () => {
+    vi.stubEnv('FG_BRAND', FG_BRAND)
+    const fetching = vi.fn()
+    vi.stubGlobal('fetch', fetching)
+    const brandOf = await freshBrandOf()
+    expect(await brandOf({ ...site, single: true }, place)).toEqual({ name: 'Un', logo: logoAt('/brand/members.svg') })
+    expect((await brandOf({ ...site, single: true }, { ...place, locale: 'en' }))?.name).toBe('One')
+    expect(fetching).not.toHaveBeenCalled()
+  })
+
+  it('is asked of the id service when the build was given none, or the site is one of many', async () => {
+    const fetching = vi.fn(async () => answer('Asked'))
+    vi.stubGlobal('fetch', fetching)
+    vi.stubEnv('FG_BRAND', '')
+    const brandOf = await freshBrandOf()
+    expect((await brandOf({ ...site, single: true }, place))?.name).toBe('Asked')
+    vi.stubEnv('FG_BRAND', FG_BRAND)
+    expect((await brandOf({ ...site, issuer: 'https://two.test/id' }, place))?.name).toBe('Asked')
+    expect(fetching).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('what members goes by on a site', () => {
   it('is what the id service says, asked by its client ID, and once however many pages want it', async () => {
     const fetching = vi.fn(async () => answer('One'))

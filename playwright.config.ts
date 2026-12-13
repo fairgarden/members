@@ -17,6 +17,8 @@ const CLUB = 'http://localhost:3122'
 const members = {
   // One tenant, so nothing has a tenant in its path.
   FG_TENANT: 'localhost',
+  // What it goes by, built in: the id service here would say something else.
+  FG_BRAND_DIR: 'e2e/brand',
   FG_MEMBERS_ID_URL: MOCK_ID,
   FG_MEMBERS_SECRET: 'e2e-session-secret',
 }

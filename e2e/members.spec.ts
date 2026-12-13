@@ -338,18 +338,32 @@ test.describe('the members service', () => {
     }
   })
 
-  test('goes by the logo and name the id service has for it, at its own address', async ({ page, request }) => {
+  test('goes by the name and logo it was built with, from the first HTML, and from its own address', async ({ page, request }) => {
+    // Before any script has run, and without the id service, which has another name for it.
+    const html = await (await request.get('/')).text()
+    expect(html).toContain('<title>Test Garden Members</title>')
+    expect(await (await request.get('/es')).text()).toContain('<title>Jardín de prueba Miembros</title>')
+    const [, first] = /<img[^>]* src="(\/brand\/[0-9a-f]{32}\.svg)"/.exec(html) ?? []
+    expect(first).toBeTruthy()
+
     const asked: string[] = []
     page.on('request', (sent) => asked.push(new URL(sent.url()).origin))
     await page.goto('/')
     const logo = page.getByRole('link', { name: 'Test Garden Members home' }).locator('img')
-    await expect(logo).toHaveAttribute('src', /^\/brand\/[0-9a-f]{32}\.svg$/)
+    await expect(logo).toHaveAttribute('src', first)
+    // Its own, rather than the site's, at the size it is.
+    await expect(logo).toHaveAttribute('width', '30')
     await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
     // Drawing a page takes no other origin.
     expect(new Set(asked)).toEqual(new Set([new URL(page.url()).origin]))
 
-    const file = await request.get((await logo.getAttribute('src'))!)
-    expect(file.headers()).toMatchObject({ 'content-type': 'image/svg+xml', 'cache-control': expect.stringContaining('immutable') })
+    const file = await request.get(first)
+    expect(await file.text()).toContain('#805ad5')
+    expect(file.headers()).toMatchObject({
+      'content-type': 'image/svg+xml',
+      'cache-control': 'public, max-age=31536000, immutable',
+      'x-content-type-options': 'nosniff',
+    })
     // A logo, and nothing else of the id service's.
     for (const path of ['/brand/.well-known/openid-configuration', '/brand/members.svg', '/brand/../health']) {
       expect((await request.get(path)).status()).toBe(404)

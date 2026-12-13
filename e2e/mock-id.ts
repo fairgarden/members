@@ -138,7 +138,7 @@ http
     if (Object.keys(SERVERS).some((id) => req.url === `/api/v1alpha1/brands/${id}`)) {
       res.setHeader('content-type', 'application/json')
       const light = { url: `${ISSUER}/brand/${LOGO}`, width: 40, height: 40 }
-      return res.end(JSON.stringify({ kind: 'Brand', spec: { displayName: 'Test Garden', logo: { light, dark: null } } }))
+      return res.end(JSON.stringify({ kind: 'Brand', spec: { displayName: 'Nobody Asked', logo: { light, dark: null } } }))
     }
     if (req.url === `/brand/${LOGO}`) {
       res.setHeader('content-type', 'image/svg+xml')
