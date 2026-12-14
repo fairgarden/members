@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Button } from '@fairgarden/design/actions/button'
+import { IndexRow, IndexRowMeta, IndexRows, IndexRowsList } from '@fairgarden/design/content/index-rows'
 import type from '@fairgarden/design/utils/type.module.css'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { refer } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/actions'
@@ -7,7 +8,7 @@ import { memberOf, type PageProps } from '@fairgarden/members/lib/member-page'
 import { referralsOf } from '@fairgarden/members/lib/members'
 import { Page } from '@fairgarden/members/lib/ui/Page'
 import { PolicyNote } from '@fairgarden/members/lib/ui/PolicyNote'
-import styles from '../home.module.css'
+import styles from './referrals.module.css'
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: await Locale.ReferSomeone.text() }
@@ -31,16 +32,18 @@ export default async function ReferralsPage({ params }: PageProps) {
       </form>
       {/* After the button, so it stays where it is however many there are. The newest is right under it. */}
       {links.length > 0 ? (
-        <ul className={styles.list} id="referrals">
-          {links.map((referral) => (
-            <li key={referral.id} className={styles.link}>
-              <span className={`${type.typeData} ${styles.url}`}>{`${site.url}/?referral=${referral.id}`}</span>
-              <span className={styles.muted}>
-                <Locale.ReferralUntil expires={referral.expiresAt} />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <IndexRows kind="article" render={<div />}>
+          <IndexRowsList id="referrals">
+            {links.map((referral) => (
+              <IndexRow key={referral.id}>
+                <span dir="ltr" className={`${type.typeData} ${styles.url}`}>{`${site.url}/?referral=${referral.id}`}</span>
+                <IndexRowMeta>
+                  <Locale.ReferralUntil expires={referral.expiresAt} />
+                </IndexRowMeta>
+              </IndexRow>
+            ))}
+          </IndexRowsList>
+        </IndexRows>
       ) : null}
     </Page>
   )

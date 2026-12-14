@@ -5,6 +5,7 @@ members-description = Votre adhésion, et ce que vous partagez avec la communaut
 
 optional = (facultatif)
 status-error = Erreur
+status-information = Information
 status-warning = Attention
 saving = Enregistrement…
 loading = Chargement…
@@ -18,6 +19,8 @@ menu = Menu
 close = Fermer
 account-menu = Compte
 site-home = Accueil de { $name }
+notifications = Notifications
+status-success = Terminé
 your-services = Vos services
 
 ## Signing in
@@ -75,7 +78,11 @@ member-status-suspended = { $gender ->
     [male] Suspendu
    *[other] Adhésion suspendue
 }
-member-since = Membre depuis le { DATETIME($joined, dateStyle: "long") }. Les services avec lesquels vous partagez votre adhésion voient cette information et votre surnom.
+membership-status = Statut
+member-since = Membre depuis
+member-roles = Rôles
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = Les services avec lesquels vous partagez votre adhésion voient cette information et votre surnom.
 
 ## Their profile
 
@@ -101,12 +108,11 @@ your-account = Votre compte
 your-account-note = Votre adresse e-mail, votre nom, votre genre, votre langue, votre numéro de téléphone et vos adresses sont conservés dans votre compte. C’est là que se décide qui d’autre peut les voir.
 manage-account = Gérer votre compte
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = Apparence
 language = Langue
 language-note = Pour cet appareil seulement, par exemple pour montrer une page à quelqu’un qui lit une autre langue. La langue que vous préférez est dans votre compte.
 theme = Thème
-theme-system = Comme cet appareil
+theme-system = Auto
 theme-light = Clair
 theme-dark = Sombre

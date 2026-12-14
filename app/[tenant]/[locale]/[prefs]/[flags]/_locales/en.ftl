@@ -12,6 +12,7 @@ members-description = Your membership, and what you share with the community.
 
 optional = (optional)
 status-error = Error
+status-information = Information
 status-warning = Warning
 saving = Saving…
 loading = Loading…
@@ -31,6 +32,9 @@ account-menu = Account
 # Variables:
 #   $name (String) - What the site calls itself, and this service.
 site-home = { $name } home
+# The bar at the foot of the window that says something was done, for someone who hears the page.
+notifications = Notifications
+status-success = Done
 # In the account menu: the list of services, which the id service keeps.
 your-services = Your services
 
@@ -93,9 +97,14 @@ member-status-lapsed = Lapsed
 # Variables:
 #   $gender (String) - Whose membership it is.
 member-status-suspended = Suspended
+# What each of these is, beside it in a list: “Member since …… March 4, 2026”.
+membership-status = Status
+member-since = Member since
+member-roles = Roles
 # Variables:
 #   $joined (Date) - The day they became a member.
-member-since = Member since { DATETIME($joined, dateStyle: "long") }. Services you share your membership with see this and your nickname.
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = Services you share your membership with see this and your nickname.
 
 ## Their profile
 
@@ -123,12 +132,12 @@ your-account = Your account
 your-account-note = Your email, name, gender, language, phone number and addresses are kept by your account, which decides who else sees them.
 manage-account = Manage Your Account
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = Appearance
 language = Language
 language-note = For this device only, so you can show a page to someone who reads another. The language you prefer is in your account.
 theme = Theme
-theme-system = Match This Device
+# Light or dark, as the device is set. The three are side by side: one short word each.
+theme-system = Auto
 theme-light = Light
 theme-dark = Dark

@@ -5,6 +5,7 @@ members-description = 您的会员资格，以及您与社区分享的信息。
 
 optional = （选填）
 status-error = 错误
+status-information = 提示
 status-warning = 注意
 saving = 正在保存……
 loading = 正在加载……
@@ -18,6 +19,8 @@ menu = 菜单
 close = 关闭
 account-menu = 账户
 site-home = { $name } 首页
+notifications = 通知
+status-success = 完成
 your-services = 您的服务
 
 ## Signing in
@@ -63,7 +66,11 @@ member-status-probationary = 见习
 member-status-active = 有效
 member-status-lapsed = 已过期
 member-status-suspended = 已暂停
-member-since = 您于{ DATETIME($joined, dateStyle: "long") }成为会员。您选择分享会员资格的服务，可以看到此信息和您的昵称。
+membership-status = 状态
+member-since = 入会日期
+member-roles = 职务
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = 您选择分享会员资格的服务，可以看到此信息和您的昵称。
 
 ## Their profile
 
@@ -89,12 +96,11 @@ your-account = 您的账户
 your-account-note = 您的电子邮箱地址、姓名、性别、语言、电话号码和地址都保存在您的账户中。还有谁可以看到，也在账户中决定。
 manage-account = 管理您的账户
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = 显示设置
 language = 语言
 language-note = 只在此设备上有效，方便您把页面给使用其他语言的人看。您的首选语言在账户中设置。
 theme = 主题
-theme-system = 与此设备一致
+theme-system = 自动
 theme-light = 浅色
 theme-dark = 深色

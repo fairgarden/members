@@ -1,0 +1,4 @@
+/* Shown whole, as it is passed on, and broken where the column ends: an address has no words to break between. */
+.url {
+  overflow-wrap: anywhere;
+}

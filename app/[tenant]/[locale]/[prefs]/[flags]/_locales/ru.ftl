@@ -5,6 +5,7 @@ members-description = Ваше членство и то, чем вы делит�
 
 optional = (необязательно)
 status-error = Ошибка
+status-information = Информация
 status-warning = Внимание
 saving = Сохраняем…
 loading = Загрузка…
@@ -18,6 +19,8 @@ menu = Меню
 close = Закрыть
 account-menu = Аккаунт
 site-home = Главная страница { $name }
+notifications = Уведомления
+status-success = Готово
 your-services = Ваши сервисы
 
 ## Signing in
@@ -63,7 +66,11 @@ member-status-probationary = Испытательный срок
 member-status-active = Активно
 member-status-lapsed = Истекло
 member-status-suspended = Приостановлено
-member-since = Вы в сообществе с { DATETIME($joined, dateStyle: "long") } Сервисы, с которыми вы делитесь сведениями о членстве, видят это и ваш псевдоним.
+membership-status = Статус
+member-since = В сообществе с
+member-roles = Роли
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = Сервисы, с которыми вы делитесь сведениями о членстве, видят это и ваш псевдоним.
 
 ## Their profile
 
@@ -89,12 +96,11 @@ your-account = Ваш аккаунт
 your-account-note = Ваш адрес электронной почты, имя, пол, язык, номер телефона и адреса хранятся в вашем аккаунте. Там же определяется, кто ещё их видит.
 manage-account = Управлять аккаунтом
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = Внешний вид
 language = Язык
 language-note = Только для этого устройства: так можно показать страницу тому, кто читает на другом языке. Язык, который вам удобнее, указан в вашем аккаунте.
 theme = Тема
-theme-system = Как на устройстве
+theme-system = Авто
 theme-light = Светлая
 theme-dark = Тёмная

@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
-import { Tag } from '@fairgarden/design/feedback/tag'
 import { apply } from '@fairgarden/members/lib/admission'
 import type { Gender } from '@fairgarden/members/lib/gender'
 import { idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
-import { nameOf, type Member } from '@fairgarden/members/lib/members'
+import { nameOf } from '@fairgarden/members/lib/members'
 import { EMAIL_REASONS, requestedScopes } from '@fairgarden/members/lib/policy'
 import type { Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
 import { LanguageSwitch } from '@fairgarden/members/lib/ui/LanguageSwitch'
+import { MembershipFacts } from '@fairgarden/members/lib/ui/MembershipFacts'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { PolicyNote } from '@fairgarden/members/lib/ui/PolicyNote'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
@@ -25,13 +25,6 @@ const ERRORS: Record<string, ReactNode> = {
   expired: <Locale.ErrorExpired />,
   sign_in_failed: <Locale.ErrorSignInFailed />,
   referral_unavailable: <Locale.ErrorReferralUnavailable />,
-}
-
-const STATUSES: Record<Member['status'], (gender: Gender) => ReactNode> = {
-  probationary: () => <Locale.MemberStatusProbationary />,
-  active: (gender) => <Locale.MemberStatusActive gender={gender} />,
-  lapsed: () => <Locale.MemberStatusLapsed />,
-  suspended: (gender) => <Locale.MemberStatusSuspended gender={gender} />,
 }
 
 /** What members itself asks before someone joins, in the page's language; the organization's own reasons are in its words. */
@@ -99,13 +92,7 @@ async function JoinPage({
   return (
     <Page
       title={<Locale.BecomeAMember />}
-      lede={
-        admission.allowed ? (
-          <Locale.JoinLede status={admission.status} />
-        ) : (
-          <Locale.JoinBlockedLede />
-        )
-      }
+      lede={admission.allowed ? <Locale.JoinLede status={admission.status} /> : undefined}
     >
       <ErrorAlert error={search.error} />
       {referralUnavailable && !search.error ? <ErrorAlert error="referral_unavailable" /> : null}
@@ -119,15 +106,6 @@ async function JoinPage({
           )}
         </Note>
       ) : null}
-      {reasons.length > 0 ? (
-        <ul className={styles.list}>
-          {reasons.map(([requirement, reason]) => (
-            <li key={requirement} className={styles.reason}>
-              {OWN_REASONS[reason] ?? reason}
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {admission.allowed ? (
         <form action={join.bind(null, place)}>
           {referrer ? <input type="hidden" name="referral" value={search.referral} /> : null}
@@ -136,7 +114,16 @@ async function JoinPage({
           </Button>
         </form>
       ) : (
-        <>
+        <Stack tight>
+          <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.JoinBlockedLede />}>
+            {reasons.length > 0 ? (
+              <ul className={styles.reasons}>
+                {reasons.map(([requirement, reason]) => (
+                  <li key={requirement}>{OWN_REASONS[reason] ?? reason}</li>
+                ))}
+              </ul>
+            ) : null}
+          </Alert>
           <Stack row>
             {missing.length > 0 ? (
               // Asks again what to share with Members, on the id service's own page.
@@ -154,7 +141,7 @@ async function JoinPage({
           <Note>
             <Locale.CheckAgainNote />
           </Note>
-        </>
+        </Stack>
       )}
       <PolicyNote site={site} place={place}>
         <Locale.WhoMayJoin />
@@ -213,14 +200,9 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   return (
     <Page title={<Locale.Membership />} lede={nameOf(member)}>
       <ErrorAlert error={search.error} />
-      <Stack row>
-        <Tag>{STATUSES[member.status](gender)}</Tag>
-        {member.roles.map((role) => (
-          <Tag key={role}>{role}</Tag>
-        ))}
-      </Stack>
+      <MembershipFacts status={member.status} joinedAt={member.joinedAt} roles={member.roles} />
       <Note>
-        <Locale.MemberSince joined={member.joinedAt} />
+        <Locale.MembershipNote />
       </Note>
       <Section title={<Locale.YourAccount />}>
         <Note>

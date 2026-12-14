@@ -12,7 +12,6 @@ import { nameOf } from '@fairgarden/members/lib/members'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 
 import { Locale, LocaleProvider } from './_locales'
-import './icons.css'
 
 export async function generateMetadata({
   params,
@@ -60,7 +59,11 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
         <ClientProvider locale={locale}>
           <Frame
             brand={await brandOf(site, place)}
-            member={member ? { name: nameOf(member), joinedAt: member.joinedAt } : null}
+            member={
+              member
+                ? { name: nameOf(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles }
+                : null
+            }
             account={
               session
                 ? {

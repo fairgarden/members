@@ -5,6 +5,7 @@ members-description = Ihre Mitgliedschaft und was Sie mit der Gemeinschaft teile
 
 optional = (freiwillig)
 status-error = Fehler
+status-information = Hinweis
 status-warning = Achtung
 saving = Wird gespeichert …
 loading = Wird geladen …
@@ -18,6 +19,8 @@ menu = Menü
 close = Schließen
 account-menu = Konto
 site-home = Startseite von { $name }
+notifications = Benachrichtigungen
+status-success = Erledigt
 your-services = Ihre Dienste
 
 ## Signing in
@@ -63,7 +66,11 @@ member-status-probationary = Auf Probe
 member-status-active = Aktiv
 member-status-lapsed = Abgelaufen
 member-status-suspended = Gesperrt
-member-since = Mitglied seit dem { DATETIME($joined, dateStyle: "long") }. Dienste, mit denen Sie Ihre Mitgliedschaft teilen, sehen das und Ihren Spitznamen.
+membership-status = Status
+member-since = Mitglied seit
+member-roles = Rollen
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = Dienste, mit denen Sie Ihre Mitgliedschaft teilen, sehen das und Ihren Spitznamen.
 
 ## Their profile
 
@@ -89,12 +96,11 @@ your-account = Ihr Konto
 your-account-note = Ihre E-Mail-Adresse, Ihr Name, Ihr Geschlecht, Ihre Sprache, Ihre Telefonnummer und Ihre Anschriften sind in Ihrem Konto gespeichert. Dort wird auch festgelegt, wer sie sonst noch sehen darf.
 manage-account = Konto verwalten
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = Darstellung
 language = Sprache
 language-note = Gilt nur für dieses Gerät. So können Sie eine Seite einer Person zeigen, die eine andere Sprache liest. Ihre bevorzugte Sprache steht in Ihrem Konto.
 theme = Design
-theme-system = Wie auf diesem Gerät
+theme-system = Auto
 theme-light = Hell
 theme-dark = Dunkel

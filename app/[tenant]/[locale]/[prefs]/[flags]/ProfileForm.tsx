@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
+import { useToastManager } from '@fairgarden/design/feedback/toast'
 import { Field, FieldDescription, FieldLabel } from '@fairgarden/design/forms/field'
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
@@ -27,7 +28,8 @@ export function ProfileForm(
       }
 ) {
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<{ error?: 'session-ended'; saved?: boolean }>({})
+  const [error, setError] = useState<'session-ended'>()
+  const toasts = useToastManager()
 
   const answer = (control: ReactNode, shape?: 'round') =>
     props.waiting ? <Skeleton shape={shape}>{control}</Skeleton> : control
@@ -36,21 +38,16 @@ export function ProfileForm(
     if (props.waiting) return
     setBusy(true)
     const { error } = await saveProfile(props.place, values)
-    setResult(error ? { error } : { saved: true })
+    setError(error)
+    if (!error) toasts.add({ id: 'saved', status: 'success', title: <Locale.Saved /> })
     setBusy(false)
   }
 
   return (
     <Form onFormSubmit={submit} busy={busy}>
-      {result.error ? (
+      {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.SaveFailed />}>
           <Locale.SessionEnded />
-        </Alert>
-      ) : null}
-      {result.saved ? (
-        // The word beside the glyph says it.
-        <Alert status="success" statusLabel={null}>
-          <Locale.Saved />
         </Alert>
       ) : null}
       <Field name="nickname">

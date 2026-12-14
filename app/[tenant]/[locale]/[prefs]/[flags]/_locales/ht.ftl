@@ -5,6 +5,7 @@ members-description = Estati manm ou, ak sa w pataje ak kominote a.
 
 optional = (si w vle)
 status-error = Erè
+status-information = Enfòmasyon
 status-warning = Atansyon
 saving = N ap anrejistre…
 loading = Ap chaje…
@@ -18,6 +19,8 @@ menu = Meni
 close = Fèmen
 account-menu = Kont
 site-home = Paj akèy { $name }
+notifications = Notifikasyon
+status-success = Fini
 your-services = Sèvis ou yo
 
 ## Signing in
@@ -63,7 +66,11 @@ member-status-probationary = Nan peryòd esè
 member-status-active = Aktif
 member-status-lapsed = Ekspire
 member-status-suspended = Sispandi
-member-since = Manm depi { DATETIME($joined, dateStyle: "long") }. Sèvis ou pataje estati manm ou avèk yo ap wè sa, ansanm ak ti non w.
+membership-status = Estati
+member-since = Manm depi
+member-roles = Wòl
+joined-on = { DATETIME($joined, dateStyle: "long") }
+membership-note = Sèvis ou pataje estati manm ou avèk yo ap wè sa, ansanm ak ti non w.
 
 ## Their profile
 
@@ -89,12 +96,11 @@ your-account = Kont ou
 your-account-note = Se nan kont ou nou konsève imèl ou, non w, sèks ou, lang ou, nimewo telefòn ou ak adrès ou yo. Se la tou yo deside ki lòt moun ki ka wè yo.
 manage-account = Jere kont ou
 
-## Appearance
+## How this browser shows the site, at the foot of the account menu
 
-appearance = Aparans
 language = Lang
 language-note = Pou aparèy sa a sèlman, pou w ka montre yon paj bay yon moun ki li yon lòt lang. Lang ou pito a nan kont ou.
 theme = Tèm
-theme-system = Menm jan ak aparèy sa a
+theme-system = Oto
 theme-light = Klè
 theme-dark = Fonse
