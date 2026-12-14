@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.1
+
 ## 0.1.0-alpha.0
 
 - **Breaking:** Rotated secrets are pointed at by `FG_MEMBERS_ROTATION` and its like, not `*_SECRET_CURRENT`, which Vercel flagged as a readable secret; needs `@fairgarden/distribution` 0.1.0-alpha.8 ([#8](https://github.com/fairgarden/members/pull/8))
