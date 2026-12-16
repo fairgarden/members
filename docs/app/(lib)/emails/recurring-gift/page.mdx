@@ -1,0 +1,56 @@
+# Recurring Gift
+
+The confirmation that a recurring gift is set up: the amount, how often, the next gift and where to manage it.
+
+```tsx
+import { RecurringGift } from '@fairgarden/members/emails/recurring-gift'
+import { render } from 'react-email'
+
+const html = await render(
+  <RecurringGift
+    organization={organization}
+    donor={{ name: donor.name, greetingName: donor.firstName }}
+    amount={plan.amount}
+    frequency="monthly"
+    nextDate={plan.nextChargeOn}
+    paymentMethod={plan.paymentMethod}
+    manageUrl={`https://example.org/account/giving/${plan.id}`}
+  />
+)
+```
+
+## When to send it
+
+Once, when a donor sets up a weekly, monthly, quarterly or yearly gift. Each charge then sends its own [Donation Receipt](/emails/donation-receipt) (with `frequency` set), and a charge that fails sends [Payment Failed](/emails/payment-failed). When the first gift is charged at sign-up, send its receipt as well: this email confirms the plan, not the payment.
+
+## What it shows
+
+The masthead and "Thank you for giving every month, Maya" (`heading`), a lead with the amount and the next gift date, a message on why recurring gifts matter (`message`), an optional `impact` line set large ("Your $25 a month plants 300 native seedlings…"), and the sign-off. On a white band, the gift's details in a leader list (amount and frequency, first gift, next gift, designation, payment method, reference), a note that each gift gets a receipt and can be changed, paused or stopped, and "Manage Your Gift" (`manageUrl`, required: a recurring donor must always be able to change or stop their gift).
+
+## Legal content
+
+A confirmation is transactional email: the footer shows the postal address and the manage-preferences link, not unsubscribe. It is not a tax receipt, so it carries no tax statement; the receipts do.
+
+## Preview
+
+[Open the preview](/preview/emails/recurring-gift): a $25 monthly gift set up today, with its impact line.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| donor\* | `Person` | The donor, greeted by `greetingName`. |
+| amount\* | `number` | Each gift's amount, in `currency`. |
+| frequency | `Frequency` | How often it repeats. Default `monthly`. |
+| startDate | `string \| Date` | The day of the first gift, when it has been made: `2026-12-01` or a Date. |
+| nextDate\* | `string \| Date` | The day of the next gift. |
+| paymentMethod | `string` | How it is paid: "Visa ending in 4242". |
+| designation | `string` | The fund it is designated to: "Where needed most". Keep it short: it sits on one line. |
+| reference | `string` | The gift's reference, for questions: "RLT-R-20418". |
+| manageUrl\* | `string` | Where the donor changes the amount or card, pauses or stops the gift: the "Manage Your Gift" button. |
+| impact | `React.ReactNode` | One line on what the gift does, as a highlight: "$25 a month plants 300 native seedlings a year." |
+| heading | `string` | The heading, the email's one h1. Default "Thank you for giving every month, *greeting name*". |
+| message | `React.ReactNode` | The message under the lead, as a string, strings (a paragraph each) or `Text` elements. Default: a sentence on why recurring gifts matter. |
+| signature | `Signature \| null` | The sign-off. Default "With gratitude," from "Everyone at *organization*"; `null` for none. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl`.

@@ -1,0 +1,80 @@
+# Event Registration
+
+The confirmation of an event registration: the confirmation number, when and where, the tickets and their total, and what to bring.
+
+```tsx
+import { EventRegistration } from '@fairgarden/members/emails/event-registration'
+import { render } from 'react-email'
+
+const html = await render(
+  <EventRegistration
+    organization={organization}
+    registrant={{ name: order.name, greetingName: order.firstName }}
+    title={event.title}
+    time={{ start: event.startsAt, end: event.endsAt, timeZone: 'America/Los_Angeles' }}
+    place={{ name: event.venue, address: event.addressLines, mapUrl: event.mapUrl }}
+    confirmationNumber={order.number}
+    tickets={order.lines.map((line) => ({ type: line.name, quantity: line.quantity, price: line.unitPrice, fairMarketValue: line.fairMarketValue }))}
+    paymentMethod={order.paymentMethod}
+    manageUrl={order.manageUrl}
+  />
+)
+```
+
+## When to send it
+
+Right after someone registers or buys tickets, free or paid. Send [Volunteer Shift](/emails/volunteer-shift) for volunteer sign-ups instead.
+
+## What it shows
+
+The masthead and "You're registered, Maya" (`heading`), a thank-you naming the event, an optional `message`, and the confirmation number large, in mono, for check-in. Then when and where, two labelled cells side by side (stacked on phones), and "Add to Calendar". On a white band, the tickets: a table of each type's price, quantity and amount with the total ("Free" for a free ticket), the payment method, and the tax statement when a ticket is partly a contribution. Below, what to bring as a bulleted list (`bring`), the cancellation policy with "Manage Your Registration" (`cancellationPolicy`, `manageUrl`), and the sign-off.
+
+## Tax and legal content
+
+A benefit ticket is partly a purchase and partly a gift. Give such a ticket its `fairMarketValue` (what the dinner is worth): the tax statement then says what the registrant received, its fair-market value and the deductible amount, as the IRS asks for any payment over $75 made partly as a contribution. A ticket without `fairMarketValue` has no deductible portion and no statement. A registration is transactional email: the footer shows the postal address and manage preferences, not unsubscribe.
+
+## Preview
+
+[Open the preview](/preview/emails/event-registration): two $75 supper tickets, each $40 of dinner and $35 of gift.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| registrant\* | `Person` | Who registered: greeted by `greetingName`. |
+| title\* | `string` | The event's name. |
+| time\* | `EventTime` | When it happens, in its own time zone. |
+| timeNote | `React.ReactNode` | A line under the hours: "Doors open at 5:30 PM". |
+| place | `Place` | Where it happens: the venue, its address and a map link. |
+| confirmationNumber\* | `string` | The registration's confirmation number, shown large for check-in. |
+| tickets\* | `readonly Ticket[]` | The order, one line per ticket type: a table with the total. |
+| paymentMethod | `string` | How it was paid: "Visa ending in 4242". |
+| bring | `readonly React.ReactNode[]` | What to bring, a short phrase each: a bulleted list. |
+| calendarUrl | `string` | An iCalendar (`.ics`) file for the event: the "Add to Calendar" link. |
+| manageUrl | `string` | Where the registrant changes or cancels: the "Manage Your Registration" button. |
+| cancellationPolicy | `React.ReactNode` | The cancellation and refund policy, a sentence or two, above that button. |
+| heading | `string` | The heading, the email's one h1. Default "You're registered, *greeting name*". |
+| message | `React.ReactNode` | The message under the heading, as a string, strings (a paragraph each) or `Text` elements. Default: a thank-you for registering for the event. |
+| signature | `Signature \| null` | The sign-off. Default "See you soon," from "Everyone at *organization*"; `null` for none. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl`.
+
+### Ticket
+
+```ts
+/** One line of an order: a ticket type, how many and the price. */
+interface Ticket {
+  /** The ticket type: "General admission". */
+  type: string
+  /** How many of it. */
+  quantity: number
+  /** The price of one, in `currency`; `0` for a free ticket. */
+  price: number
+  /**
+   * The fair-market value of what one ticket buys (the dinner): the rest of
+   * the price is a tax-deductible contribution, which the tax statement
+   * discloses. Omitted, the ticket has no deductible portion.
+   */
+  fairMarketValue?: number
+}
+```
