@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 // Before any component: it says which of their cascade layers comes first.
 import '@fairgarden/design/utils/global.css'
 import '@fairgarden/design/utils/fonts'
@@ -30,6 +30,12 @@ export async function generateMetadata({
   }
 }
 
+/**
+ * As wide as the device. Next's default `initial-scale=1` is left out, as MDN
+ * advises: it matters only to a page wider than the screen, which none is.
+ */
+export const viewport: Viewport = { width: 'device-width', initialScale: undefined }
+
 // Every locale, theme and flag combination, for the one tenant a deployment
 // serves when it serves one. The pages read the session cookie, so each
 // renders on request all the same; this names the variants there are.
@@ -55,6 +61,15 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
     // The ground is on <html> too, for what is outside the body: the gutter
     // the scrollbar has to itself, and past the end of the page.
     <LocaleProvider.Html locale={locale} data-theme={prefs.theme} data-ground={GROUND} data-scroll-behavior="smooth">
+      <head>
+        {/*
+         * Text is as large as the OS or browser is set to make it: the design
+         * system sizes it in rem, off a root left at the browser's size. Here
+         * rather than in the metadata, which can stream into <body> after the
+         * page is first laid out.
+         */}
+        <meta name="text-scale" content="scale" />
+      </head>
       <Ground preset={GROUND} render={<body />}>
         <ClientProvider locale={locale}>
           <Frame
