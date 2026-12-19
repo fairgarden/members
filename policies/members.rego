@@ -44,14 +44,13 @@ import rego.v1
 #   Services you share your membership with see all of it, except what is
 #   withheld from them here, with the reason.
 # entrypoint: true
-release := {"claims": json.remove(input.claims, [replace(claim, ".", "/") | some claim, _ in withheld]), "reasons": withheld}
+release := {
+	"claims": json.remove(input.claims, [replace(claim, ".", "/") | some claim, _ in withheld]),
+	"reasons": withheld,
+}
 
 # Nothing, until an organization adds to it.
-withheld[claim] := reason if {
-	false
-	claim := ""
-	reason := ""
-}
+withheld[claim] := reason if some claim, reason in {}
 
 # `admit` is asked when someone signs in who is not a member yet: whether they
 # may join, and if not, what they need to do first. It is asked again when
@@ -79,14 +78,14 @@ withheld[claim] := reason if {
 admit := {"allow": count(left_to_do) == 0, "status": status, "reasons": left_to_do}
 
 # An organization may say the same thing its own way: its words are shown.
-left_to_do := object.union(members_asks, unmet)
+left_to_do := object.union(asks, unmet)
 
 # A member is someone the organization can write to. This keeps nobody out of
 # Members, only from joining: the page says what is left to do. lib/policy.ts
 # has the same words, to show them in other languages.
-members_asks["email"] := "Share your email address with Members, so we can write to you." if not shared_email
+asks["email"] := "Share your email address with Members, so we can write to you." if not shared_email
 
-members_asks["email"] := "Verify your email address: open the link we sent you. Your account can send another." if {
+asks["email"] := "Verify your email address: open the link we sent you. Your account can send another." if {
 	shared_email
 	not input.applicant.email_verified
 }
@@ -96,11 +95,7 @@ shared_email if "email" in object.keys(input.applicant)
 default status := "active"
 
 # Nothing, until an organization adds to it.
-unmet[requirement] := reason if {
-	false
-	requirement := ""
-	reason := ""
-}
+unmet[requirement] := reason if some requirement, reason in {}
 
 # `scopes` is asked when someone signs in: what members asks the id service
 # to share. You still choose, on the id service's own page.
@@ -114,7 +109,4 @@ unmet[requirement] := reason if {
 scopes := {"scopes": array.concat(["openid", "email", "profile"], sort(extra_scopes))}
 
 # Nothing, until an organization adds to it.
-extra_scopes contains scope if {
-	false
-	scope := ""
-}
+extra_scopes contains scope if some scope in set()

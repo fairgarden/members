@@ -1,16 +1,22 @@
-package fairgarden.members.admission_test
+package fairgarden.members_admission_test
 
 import data.fairgarden.members
 import rego.v1
 
-applicant := {"email": "new@example.com", "email_verified": true, "name": "New", "residential_address": {"country": "US", "postal_code": "55401"}}
+applicant := {
+	"email": "new@example.com",
+	"email_verified": true,
+	"name": "New",
+	"residential_address": {"country": "US", "postal_code": "55401"},
+}
 
 referral := {"by": {"name": "old", "status": "active", "roles": [], "since": "2025-01-01T00:00:00Z"}}
 
 joining(who, extra) := object.union({"user": {"name": "new"}, "purpose": "Join", "applicant": who}, extra)
 
 test_a_referred_neighbour_joins_on_probation if {
-	members.admit == {"allow": true, "status": "probationary", "reasons": {}} with input as joining(applicant, {"referral": referral})
+	decision := members.admit with input as joining(applicant, {"referral": referral})
+	decision == {"allow": true, "status": "probationary", "reasons": {}}
 }
 
 test_every_requirement_is_listed_at_once if {
@@ -36,13 +42,18 @@ test_only_neighbours_join if {
 }
 
 test_a_postal_code_is_needed_to_tell if {
-	vague := object.union(object.remove(applicant, ["residential_address"]), {"residential_address": {"locality": "Minneapolis"}})
+	vague := object.union(
+		object.remove(applicant, ["residential_address"]),
+		{"residential_address": {"locality": "Minneapolis"}},
+	)
 	decision := members.admit with input as joining(vague, {"referral": referral})
-	decision.reasons == {"area": "Add a postal code to where you live, in your account, so we can check it is in Minneapolis."}
+	decision.reasons == {
+		"area": "Add a postal code to where you live, in your account, so we can check it is in Minneapolis.",
+	}
 }
 
 test_without_its_settings_nobody_is_in_the_area if {
-	decision := members.admit with input as joining(applicant, {"referral": referral}) with data.fairgarden.members.settings as {}
+	decision := members.admit with input as joining(applicant, {"referral": referral}) with members.settings as {}
 	decision.reasons == {"area": "Membership is open to people who live in the club's area."}
 }
 
