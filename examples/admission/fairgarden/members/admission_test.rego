@@ -1,4 +1,4 @@
-package fairgarden.members_admission_test
+package fairgarden["members-admission_test"]
 
 import data.fairgarden.members
 import rego.v1
