@@ -2,7 +2,7 @@
 
 ## 0.1.0-alpha.3
 
-- The policies pass Regal: extension points loop over an empty collection instead of a body of `false`, `members_asks` is `asks`, and long lines are wrapped ([#24](https://github.com/fairgarden/members/pull/24))
+- The policies pass Regal: extension points keep their body of `false`, with Regal told the constant condition is meant, `members_asks` is `asks`, and long lines are wrapped ([#24](https://github.com/fairgarden/members/pull/24))
 
 ## 0.1.0-alpha.2
 

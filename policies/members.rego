@@ -50,7 +50,11 @@ release := {
 }
 
 # Nothing, until an organization adds to it.
-withheld[claim] := reason if some claim, reason in {}
+withheld[claim] := reason if {
+	false # regal ignore:constant-condition
+	claim := ""
+	reason := ""
+}
 
 # `admit` is asked when someone signs in who is not a member yet: whether they
 # may join, and if not, what they need to do first. It is asked again when
@@ -95,7 +99,11 @@ shared_email if "email" in object.keys(input.applicant)
 default status := "active"
 
 # Nothing, until an organization adds to it.
-unmet[requirement] := reason if some requirement, reason in {}
+unmet[requirement] := reason if {
+	false # regal ignore:constant-condition
+	requirement := ""
+	reason := ""
+}
 
 # `scopes` is asked when someone signs in: what members asks the id service
 # to share. You still choose, on the id service's own page.
@@ -109,4 +117,7 @@ unmet[requirement] := reason if some requirement, reason in {}
 scopes := {"scopes": array.concat(["openid", "email", "profile"], sort(extra_scopes))}
 
 # Nothing, until an organization adds to it.
-extra_scopes contains scope if some scope in set()
+extra_scopes contains scope if {
+	false # regal ignore:constant-condition
+	scope := ""
+}
