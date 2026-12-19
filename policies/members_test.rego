@@ -5,7 +5,12 @@ import rego.v1
 
 membership := {"membership": {"status": "active", "since": "2026-01-01T00:00:00Z", "roles": ["steward"]}}
 
-asked_by(client) := {"user": {"name": "a"}, "client": {"id": client, "name": client}, "purpose": "Release", "claims": membership}
+asked_by(client) := {
+	"user": {"name": "a"},
+	"client": {"id": client, "name": client},
+	"purpose": "Release",
+	"claims": membership,
+}
 
 applying := {
 	"user": {"name": "new"},

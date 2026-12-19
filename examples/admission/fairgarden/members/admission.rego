@@ -24,7 +24,10 @@ unmet["area"] := sprintf("Share where you live with Members, so we can check it 
 	not input.applicant.residential_address
 }
 
-unmet["area"] := sprintf("Add a postal code to where you live, in your account, so we can check it is in %s.", [club_area.name]) if {
+unmet["area"] := sprintf(
+	"Add a postal code to where you live, in your account, so we can check it is in %s.",
+	[club_area.name],
+) if {
 	input.applicant.residential_address
 	not input.applicant.residential_address.postal_code
 }
@@ -35,11 +38,11 @@ unmet["area"] := sprintf("Membership is open to people who live in %s.", [club_a
 }
 
 # Helpers in members' package are named for the club, so none collides with
-# a rule members adds later.
-club_area := data.fairgarden.members.settings.area
-
-# Without the settings, nowhere is in the area: better nobody joins than anybody.
+# a rule members adds later. Without the settings, nowhere is in the area:
+# better nobody joins than anybody.
 default club_area := {"name": "the club's area", "postal_codes": []}
+
+club_area := data.fairgarden.members.settings.area
 
 # Where they live is as they gave it: the id service does not verify it.
 in_club_area if {
