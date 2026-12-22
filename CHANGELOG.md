@@ -4,7 +4,8 @@
 
 - The policy that decides is the minified one, which is smaller to load, with the whole one kept beside it; needs `@fairgarden/policy` 0.1.0-alpha.5 and `@fairgarden/distribution` 0.1.0-alpha.13 ([#26](https://github.com/fairgarden/members/pull/26))
 - What procedure adopts reaches the service without a deployment: it is told, fetches its own part of the policy and keeps it in its database. Nothing decides by it yet. Deployed apart from procedure, `FG_MEMBERS_PROCEDURE_URL` says where that is ([#27](https://github.com/fairgarden/members/pull/27))
-- Members shows the rules it goes by on a page of its own, `/policy`, to read and to download, where the join page used to link to the id service's. What is in a private repository, or was adopted on a dashboard, is left out, and the page says so ([#27](https://github.com/fairgarden/members/pull/27))
+- Members has the terms of membership on a page of its own, `/policy`, for anyone to read: the organization's policies on joining and being a member, as its documents have them, with the Rego folded away, and then the rules Members goes by, to download. The join page links to it, where it used to link to the id service's, and a member has it in the sidebar. What is in none of those and nobody outside can read is left out ([#27](https://github.com/fairgarden/members/pull/27))
+- Where one deployment serves many sites, a site’s own address is `https` on the usual port, or the scheme and port of `FG_MEMBERS_URL`, and no longer whatever a request says it is ([#27](https://github.com/fairgarden/members/pull/27))
 
 ## 0.1.0-alpha.3
 

@@ -64,6 +64,19 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
       </Loading>
     </Page>
   ),
+  // Each organization's are its own, and as long as they are.
+  '/policy': () => (
+    <Page title={<Locale.Policy />} lede={<Locale.TermsLede />}>
+      <Loading>
+        {['22ch', '28ch', '18ch'].map((title) => (
+          <Section key={title} title={<Skeleton width={title} />}>
+            <Skeleton />
+            <Skeleton width="72%" />
+          </Section>
+        ))}
+      </Loading>
+    </Page>
+  ),
 }
 
 /** The page at one of the sidebar's addresses, on its way. */

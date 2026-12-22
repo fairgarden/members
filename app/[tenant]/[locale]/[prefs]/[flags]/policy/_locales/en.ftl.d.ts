@@ -5,16 +5,16 @@ import type { LocaleMessages, Message } from '@fairgarden/localization'
 /** The messages of en.ftl as components, each taking its variables as props. */
 export interface Messages {
   /**
-   * The page's title, and the label of the file to download.
+   * Over a list of the organization's policies, each a link to where it is on the page.
    *
    * ```ftl
-   * policy = Policy
+   * contents = Contents
    * ```
    */
-  Policy: Message<Record<never, never>>
+  Contents: Message<Record<never, never>>
   /**
    * ```ftl
-   * policy-builtin-note = No organization has set a policy here, so the service’s own rules decide.
+   * policy-builtin-note = No organization has set terms of its own here. Anyone with a verified email address can join, and a service you share your membership with sees all of it.
    * ```
    */
   PolicyBuiltinNote: Message<Record<never, never>>
@@ -59,6 +59,18 @@ export interface Messages {
    */
   DownloadPolicy: Message<Record<never, never>>
   /**
+   * ```ftl
+   * rules = The rules behind this
+   * ```
+   */
+  Rules: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * rules-note = The rules as they run here: who may join, and what other services learn about a membership.
+   * ```
+   */
+  RulesNote: Message<Record<never, never>>
+  /**
    * Variables:
    *   $path (String) - The file's path.
    *
@@ -86,6 +98,20 @@ export interface Messages {
      */
     path: string
   }>
+  /**
+   * The rules a policy is, in Rego, the language a program reads them in: under the policy’s own words.
+   *
+   * ```ftl
+   * read-rego = Read the Rego
+   * ```
+   */
+  ReadRego: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * hide-rego = Hide the Rego
+   * ```
+   */
+  HideRego: Message<Record<never, never>>
   /**
    * A label on a file the organization wrote.
    *

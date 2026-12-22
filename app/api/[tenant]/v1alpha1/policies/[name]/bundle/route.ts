@@ -8,10 +8,11 @@ const failure = (code: number, reason: string, message: string) =>
 // their own: `current`, or the revision in force.
 export const GET = async (request: Request, { params }: { params: Promise<{ tenant: string; name: string }> }) => {
   const { tenant, name } = await params
-  if (!resolveSite(tenant, request.headers)) return failure(404, 'NotFound', 'There is no such site.')
+  const site = resolveSite(tenant, request.headers)
+  if (!site) return failure(404, 'NotFound', 'There is no such site.')
   let found
   try {
-    found = await bundleShared()
+    found = await bundleShared(site)
   } catch (error) {
     console.error('[members] the policy could not be read', error)
     return failure(503, 'ServiceUnavailable', 'The policy could not be read. Nothing it decides can be done until it can.')

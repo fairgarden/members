@@ -59,13 +59,27 @@ export interface Messages {
    */
   SignOut: Message<Record<never, never>>
   /**
-   * The link after a sentence about what the organization's policy decides.
+   * The link after a sentence about what the organization decides.
    *
    * ```ftl
-   * read-the-policy = Read the policy
+   * read-the-policy = Read the terms of membership
    * ```
    */
   ReadThePolicy: Message<Record<never, never>>
+  /**
+   * The page with the terms of membership: its title, in the sidebar too, and the line under that.
+   *
+   * ```ftl
+   * policy = Terms of membership
+   * ```
+   */
+  Policy: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * terms-lede = Who may join, and what being a member means here.
+   * ```
+   */
+  TermsLede: Message<Record<never, never>>
   /**
    * ```ftl
    * skip-to-content = Skip to main content
@@ -295,7 +309,7 @@ export interface Messages {
   CheckAgainNote: Message<Record<never, never>>
   /**
    * ```ftl
-   * who-may-join = Who may join is set by the organization’s policy.
+   * who-may-join = The organization decides who may join.
    * ```
    */
   WhoMayJoin: Message<Record<never, never>>
@@ -462,7 +476,7 @@ export interface Messages {
   ReferSomeone: Message<Record<never, never>>
   /**
    * ```ftl
-   * refer-note = Give someone you vouch for a link; it works once, for 30 days. Whether a referral counts is up to the organization’s policy.
+   * refer-note = Give someone you vouch for a link; it works once, for 30 days. Whether a referral counts is up to the organization.
    * ```
    */
   ReferNote: Message<Record<never, never>>

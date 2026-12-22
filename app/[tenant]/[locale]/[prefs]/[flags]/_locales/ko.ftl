@@ -10,7 +10,9 @@ status-warning = 주의
 saving = 저장 중…
 loading = 불러오는 중…
 sign-out = 로그아웃
-read-the-policy = 정책 보기
+read-the-policy = 회원 약관 보기
+policy = 회원 약관
+terms-lede = 누가 가입할 수 있는지, 이곳의 회원이 된다는 것이 무엇을 뜻하는지 알려 드립니다.
 
 ## The bar over every page, and the sidebar beside a member's
 
@@ -56,7 +58,7 @@ share-more = 회원 서비스에 정보 더 공유하기
 go-to-account = 내 계정으로 이동
 check-again = 다시 확인
 check-again-note = 계정에서 바꾸신 내용이 있나요? 다시 확인을 누르시면 회원 서비스에 반영됩니다.
-who-may-join = 가입할 수 있는 사람은 단체의 정책에 따라 정해집니다.
+who-may-join = 가입할 수 있는 사람은 단체에서 정합니다.
 signed-in-as = 로그인한 계정: { $who }
 
 ## Membership
@@ -86,7 +88,7 @@ session-ended = 로그인이 만료되었습니다. 다시 로그인해 주세�
 ## Referring someone
 
 refer-someone = 다른 사람 추천하기
-refer-note = 잘 알고 믿을 수 있는 분에게 링크를 보내 주세요. 링크는 30일 동안 한 번만 사용할 수 있습니다. 추천이 인정되는지는 단체의 정책에 따라 정해집니다.
+refer-note = 잘 알고 믿을 수 있는 분에게 링크를 보내 주세요. 링크는 30일 동안 한 번만 사용할 수 있습니다. 추천이 인정되는지는 단체에서 정합니다.
 referral-until = { DATETIME($expires, dateStyle: "medium") }까지
 create-referral = 추천 링크 만들기
 

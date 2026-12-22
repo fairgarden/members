@@ -1,10 +1,11 @@
-# The page that shows what the organization's policy says on who may join, and
-# what of a membership other services learn. The rules' own titles and
-# descriptions are the organization's, in its own words, and are not here.
+# The page with the terms of membership: what the organization has decided on
+# who may join and what a member may expect, and the rules this service goes
+# by. The titles and the words of those are the organization's own, and are not
+# here.
 
-# The page's title, and the label of the file to download.
-policy = Policy
-policy-builtin-note = No organization has set a policy here, so the service’s own rules decide.
+# Over a list of the organization's policies, each a link to where it is on the page.
+contents = Contents
+policy-builtin-note = No organization has set terms of its own here. Anyone with a verified email address can join, and a service you share your membership with sees all of it.
 
 ## When the rules cannot be shown
 
@@ -19,12 +20,17 @@ download-policy = Download for Open Policy Agent
 
 ## The rules themselves
 
+rules = The rules behind this
+rules-note = The rules as they run here: who may join, and what other services learn about a membership.
 # Variables:
 #   $path (String) - The file's path.
 read-source = Read { $path }
 # Variables:
 #   $path (String) - The file's path.
 hide-source = Hide { $path }
+# The rules a policy is, in Rego, the language a program reads them in: under the policy’s own words.
+read-rego = Read the Rego
+hide-rego = Hide the Rego
 # A label on a file the organization wrote.
 layer-organization = The organization’s
 # Variables:

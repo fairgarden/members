@@ -24,6 +24,7 @@ const useNavigation = (): SidebarNavItem[] => [
       { title: useText(Locale.Membership), href: '/' },
       { title: useText(Locale.YourProfile), href: '/profile' },
       { title: useText(Locale.ReferSomeone), href: '/referrals' },
+      { title: useText(Locale.Policy), href: '/policy' },
     ],
   },
 ]

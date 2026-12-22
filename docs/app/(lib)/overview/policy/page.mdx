@@ -104,17 +104,39 @@ pnpm policy:test                                           # members' rules and 
 fg-policy test --base policies --dir examples/admission    # with an organization's on top
 ```
 
-## Anyone may read it
+## The terms of membership, for anyone to read
 
-`/policy` shows the rules members goes by to anyone, signed in or not, as somebody is
-before they join: what each decision is for, in the organization's words, and
-every rule. The join page links to it. They can be downloaded there too, from
-`/api/v1alpha1/policies/current/bundle`, for an `opa` of their own.
+People know `/policy` as the terms of membership, and that is its title. Anyone may
+read it, signed in or not, as somebody does before they join. The join page links to it,
+and a member has it in the sidebar.
 
-It is members' part of the organization's policy, and of that, what anybody can read
-where it is kept. What is in a private repository, or was adopted since on a
-dashboard, is left out, and the page says so. An applicant is still told each
-reason they cannot join yet.
+First come the organization's own policies on joining and on being a member: each
+that answers a [standard](https://github.com/fairgarden/policy) under
+`membership.fairgarden.org/policies/`, or that says so of itself, with
+`custom.shown_by: fairgarden.members` in its METADATA. They are read as they are in
+procedure, in the order the documents have them: the words that were adopted, from the
+`page.md` beside the policy, with the Rego a program reads them as folded away under
+them. Those words are what is binding. `examples/admission/bylaws` has two. Where a policy
+has no page, what its METADATA says of the decision is there instead.
+
+What was [adopted since](#what-is-adopted-since) members was deployed is shown as
+it is now. Members decides nothing by these: it decides by its own rules, and what the
+organization adds to them.
+
+Those come after, with what each decision is for, and can be downloaded from
+the page, or from `/api/v1alpha1/policies/current/bundle`, for an `opa` of their own.
+
+### What it does not show
+
+Both are shown wherever they are kept, in a private repository too: whoever joins is owed
+them. These are left out, and the page says that something is:
+
+- what they go by besides, unless anybody can read it already, in a public repository;
+- a policy that says it is only for the organization, with `custom.withheld: true`;
+- a page that has the words of one of those on it as well: the policy's own METADATA
+  says it instead.
+
+An applicant is still told each reason they cannot join yet.
 
 ## What is adopted since
 
