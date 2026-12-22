@@ -1,6 +1,7 @@
 import { createSitemap } from '@fairgarden/docs/createSitemap'
 import Overview from '../(lib)/overview/page.mdx'
+import Emails from '../(lib)/emails/page.mdx'
 import Reference from '../(lib)/reference/page.mdx'
 
 // Sections in navigation order, each a section index the docs engine keeps.
-export const sitemap = createSitemap(import.meta.url, { Overview, Reference })
+export const sitemap = createSitemap(import.meta.url, { Overview, Emails, Reference })

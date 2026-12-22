@@ -1,0 +1,67 @@
+# Membership Renewal
+
+A reminder to renew a membership: where it stands, the member's card with the price and "Renew Membership", and the benefits.
+
+```tsx
+import { MembershipRenewal } from '@fairgarden/members/emails/membership-renewal'
+import { render } from 'react-email'
+
+const html = await render(
+  <MembershipRenewal
+    organization={organization}
+    member={{ name: member.name, greetingName: member.firstName }}
+    unsubscribeUrl={member.unsubscribeUrl}
+    level={member.level}
+    expiresOn={member.expiresOn}
+    memberSince={member.joinedYear}
+    price={level.renewalPrice}
+    renewUrl={`https://example.org/membership/renew?member=${member.id}`}
+    benefits={level.benefits}
+  />
+)
+```
+
+## When to send it
+
+A series around the expiry date: about 60 days before, 30 days before, on the day and a few weeks after. The heading, an Alert and the card's Badge follow where the membership stands: `active` ("It's time to renew"), `expiring` within `soonDays` (30) of `expiresOn` ("Your membership ends soon", a warning) or `expired` after it ("Your membership has expired", danger). The status is worked out from `asOf`, the day you send (default: now), or set by `status`.
+
+## What it shows
+
+The masthead, the heading and a lead thanking the member for their years, the Alert when the membership is ending or has ended, then the member's card on the forest field: the status Badge, their name, a grid of level, member since, expiry and member number (two across, stacked on phones), the renewal price ("Renewing is $60 for one year at the Steward level", `price` and `term`) and the solid "Renew Membership". Then the member benefits as a bulleted list (`benefits`) and the sign-off.
+
+## Legal content
+
+A renewal reminder is a marketing message, so it is sent as bulk email: the footer carries the postal address, manage preferences and unsubscribe. Pass each member's own `unsubscribeUrl`; the template throws without one.
+
+## Preview
+
+[Open the preview](/preview/emails/membership-renewal): a Steward membership ending on December 31, sent on December 9.
+
+## Props
+
+| Prop | Type | Description |
+| :--- | :--- | :--- |
+| member\* | `Person` | The member: greeted by `greetingName`, named on the card by `name`. |
+| level\* | `string` | The membership level, in title case: "Steward". |
+| expiresOn\* | `string \| Date` | The day the membership ends: `2026-12-31` or a Date. |
+| memberSince | `string \| Date \| number` | The day (or the year) they first joined. |
+| memberId | `string` | Their member number. |
+| price\* | `number` | What renewing costs, in `currency`. |
+| term | `string` | How long a renewal lasts, after "for": "one year" (default), "two years". |
+| renewUrl\* | `string` | The renewal page: the solid "Renew Membership" button. |
+| benefits | `readonly React.ReactNode[]` | What membership brings, a short phrase each: a bulleted list. |
+| status | `MembershipStatus` | Where the membership stands. Default: from `expiresOn` and `asOf`, `expired` after it, `expiring` within `soonDays` of it, else `active`. |
+| asOf | `string \| Date` | The day the email is sent, for the status. Default: now. |
+| soonDays | `number` | How many days before `expiresOn` a membership counts as expiring. Default `30`. |
+| heading | `string` | The heading, the email's one h1. Default: by status, "Your membership ends soon", "Your membership has expired" or "It's time to renew, *greeting name*". |
+| message | `React.ReactNode` | The message under the lead, as a string, strings (a paragraph each) or `Text` elements. |
+| signature | `Signature \| null` | The sign-off. Default "With gratitude," from "Everyone at *organization*"; `null` for none. |
+
+Required props are marked \*. It takes the [common props](/emails/organization#common-props) too: `organization`, `preview`, `lang`, `locale`, `currency`, `ground`, `fontOrigin`, `print`, `reason`, `preferencesUrl` and `unsubscribeUrl`.
+
+### MembershipStatus
+
+```ts
+/** Where a membership stands on the day the email is sent. */
+type MembershipStatus = 'active' | 'expiring' | 'expired'
+```
