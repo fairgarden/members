@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.5
+
 ## 0.1.0-alpha.4
 
 - The policy that decides is the minified one, which is smaller to load, with the whole one kept beside it; needs `@fairgarden/policy` 0.1.0-alpha.5 and `@fairgarden/distribution` 0.1.0-alpha.13 ([#26](https://github.com/fairgarden/members/pull/26))
