@@ -27,15 +27,16 @@ const run = (command: string, args: string[]) => {
 
 const env: Record<string, string> = { FG_POLICY_BUNDLE: 'none' }
 if (process.env.E2E_POLICY) {
-  const bundle = path.join(DATA, 'policies.tar.gz')
+  const [whole, minified] = ['policies.tar.gz', 'policies.min.tar.br'].map((name) => path.join(DATA, name))
   run(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), [
     'build',
     '--base', 'policies',
     '--dir', process.env.E2E_POLICY,
-    '--out', bundle,
+    '--out', whole,
+    '--minify',
   ])
-  // Built here from the repository, as a deployment's is, so unsigned.
-  Object.assign(env, { FG_POLICY_BUNDLE: bundle, FG_POLICY_ALLOW_UNSIGNED: 'true' })
+  // The two a deployment has: one to decide, and the whole one to keep. Built here from the repository, so unsigned.
+  Object.assign(env, { FG_POLICY_BUNDLE: minified, FG_POLICY_WHOLE_BUNDLE: whole, FG_POLICY_ALLOW_UNSIGNED: 'true' })
 }
 
 const next = path.join(ROOT, 'node_modules', '.bin', 'next')

@@ -173,10 +173,15 @@ describe("the members service's own policy", () => {
       writeFileSync(path.join(root, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }))
       execFileSync(
         path.join(ROOT, 'node_modules', '.bin', 'fg-policy'),
-        ['build', '--base', 'apps/*/policies', '--signing-key', 'key.pem'],
+        ['build', '--base', 'apps/*/policies', '--signing-key', 'key.pem', '--minify'],
         { cwd: root, env: { ...process.env, OPA: opa }, stdio: 'ignore' }
       )
-      return { FG_POLICY_BUNDLE: path.join(root, 'policies.tar.gz'), FG_POLICY_PUBLIC_KEY: organizationKey }
+      // The two a deployment has: one to decide, and the whole one to keep.
+      return {
+        FG_POLICY_BUNDLE: path.join(root, 'policies.min.tar.br'),
+        FG_POLICY_WHOLE_BUNDLE: path.join(root, 'policies.tar.gz'),
+        FG_POLICY_PUBLIC_KEY: organizationKey,
+      }
     }
 
     it('releases everything and lets anyone join, as members ships it', async () => {
