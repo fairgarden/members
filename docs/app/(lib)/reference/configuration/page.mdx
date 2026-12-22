@@ -17,6 +17,7 @@ Every environment variable the members service reads.
 | `FG_MEMBERS_DATABASE_POOL_SIZE` | Connections to a real Postgres. Default 5. |
 | `FG_MEMBERS_MIGRATIONS_DIR` | Where the migrations are, when not beside the module — in a monolith, say. |
 | `FG_POLICY_BUNDLE` | A policy from elsewhere than this deployment's build: a path or https URL, which must be signed. `none` for the built-in rules. Without it, the policy the deployment was built with. |
+| `FG_POLICY_WHOLE_BUNDLE` | Where the whole policy is, when `FG_POLICY_BUNDLE` is minified (`fg-policy build --minify`): a path or https URL, read to keep what each revision said. Without it, only its decisions are kept. |
 | `FG_POLICY_PUBLIC_KEY` | The organization's key, which that policy must be signed with. |
 | `FG_POLICY_ALLOW_UNSIGNED` | `true` to run an unsigned `FG_POLICY_BUNDLE`, for trying policy locally. |
 | `FG_POLICY_OPA_URL` | An OPA server to ask instead. |

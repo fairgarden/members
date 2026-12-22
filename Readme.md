@@ -108,7 +108,7 @@ The built-in rules let anyone with a verified email address join, and release
 everything.
 [policies/members.rego](policies/members.rego) asks the same way, with places
 for an organization's rules, which a distribution builds on top and members'
-build copies in (`fg-dist policy use`). [examples/admission](examples/admission)
+build copies in (`fg-dist policy use --minify`). [examples/admission](examples/admission)
 is an organization's rules for joining — probation, a
 referral from an active member, living in the area — to start from. Every
 decision is recorded in `members_policy_decisions`, with the revision of the
