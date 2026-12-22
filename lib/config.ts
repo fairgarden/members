@@ -71,6 +71,7 @@ export const mountedApps = (): Record<string, MountedApp> => {
 }
 
 export const ID_PACKAGE = '@fairgarden/id'
+export const PROCEDURE_PACKAGE = '@fairgarden/procedure'
 
 /**
  * The public URL before any mount, for a deployment serving one tenant:
@@ -88,6 +89,25 @@ export const publicUrl = (): string => {
 }
 
 export const isLocal = (url: string): boolean => /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(url)
+
+export const isLocalHost = (hostname: string): boolean =>
+  hostname === 'localhost' ||
+  hostname.endsWith('.localhost') ||
+  hostname === '127.0.0.1' ||
+  hostname === '[::1]'
+
+/**
+ * Scheme, host and port of the site a request came to. Which port, and whether
+ * it was https, is only what whoever sent it says, and what a site is called is
+ * signed and kept: so anywhere but on a computer it is being worked on, that is
+ * https on the usual port, unless `FG_MEMBERS_URL` is somewhere else.
+ */
+export const originAt = (host: string, scheme: string): string => {
+  const { hostname } = new URL(`http://${host}`)
+  if (isLocalHost(hostname) || process.env.NODE_ENV === 'development') return `${scheme}://${host}`
+  const known = new URL(publicUrl())
+  return isLocalHost(known.hostname) ? `https://${hostname}` : `${known.protocol}//${hostname}${known.port ? `:${known.port}` : ''}`
+}
 
 const policySettings = (): Config['policy'] => ({
   source: policySourceFromEnv(),

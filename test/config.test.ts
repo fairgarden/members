@@ -42,6 +42,16 @@ describe('getConfig', () => {
     expect((await load()).clientId).toBe('members')
   })
 
+  it('is at its own domain, whatever port or scheme a request says it came to', async () => {
+    process.env.FG_MEMBERS_SECRET = 'session'
+    Object.assign(process.env, MONOLITH)
+    // The same for whoever asks, as what is signed says it: nobody else's word for it.
+    expect(await site('host~acme.org', { host: 'acme.org:1234', 'x-forwarded-proto': 'http' })).toMatchObject({ base: 'https://acme.org' })
+    process.env.FG_MEMBERS_URL = 'http://garden.lan:8080'
+    expect(await site('host~acme.org', { host: 'acme.org:1234', 'x-forwarded-proto': 'https' })).toMatchObject({ base: 'http://acme.org:8080' })
+    expect(await site('host~acme.localhost', { host: 'acme.localhost:3000', 'x-forwarded-proto': 'http' })).toMatchObject({ base: 'http://acme.localhost:3000' })
+  })
+
   it("signs in on each tenant's own domain with id there, and on a preview with id under the tenant", async () => {
     process.env.FG_MEMBERS_SECRET = 'session'
     Object.assign(process.env, MONOLITH)

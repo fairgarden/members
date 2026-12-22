@@ -10,7 +10,9 @@ status-warning = 注意
 saving = 正在儲存……
 loading = 正在載入……
 sign-out = 登出
-read-the-policy = 查看政策
+read-the-policy = 查看會員條款
+policy = 會員條款
+terms-lede = 哪些人可以加入，以及成為會員代表什麼。
 
 ## The bar over every page, and the sidebar beside a member's
 
@@ -56,7 +58,7 @@ share-more = 與會員中心分享更多資料
 go-to-account = 前往您的帳戶
 check-again = 重新檢查
 check-again-note = 在帳戶中做了變更嗎？請重新檢查，會員中心就會看到更新。
-who-may-join = 哪些人可以加入，由本機構的政策決定。
+who-may-join = 哪些人可以加入，由本機構決定。
 signed-in-as = 目前登入的帳戶：{ $who }
 
 ## Membership
@@ -86,7 +88,7 @@ session-ended = 您的登入已失效。請重新登入。
 ## Referring someone
 
 refer-someone = 推薦他人加入
-refer-note = 請把連結傳給您了解並信任的人。連結只能使用一次，30 天內有效。推薦是否算數，由本機構的政策決定。
+refer-note = 請把連結傳給您了解並信任的人。連結只能使用一次，30 天內有效。推薦是否算數，由本機構決定。
 referral-until = 有效期限至{ DATETIME($expires, dateStyle: "medium") }
 create-referral = 建立推薦連結
 

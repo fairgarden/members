@@ -31,7 +31,7 @@ const join = async (page: Page) => {
 
 /** One of a member's pages, by its name in the sidebar. */
 const open = async (page: Page, name: string) => {
-  await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name }).click()
+  await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name, exact: true }).click()
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
 }
 
@@ -350,9 +350,9 @@ test.describe('the members service', () => {
     // One group says what is loading, however many parts of the page there are.
     await expect(page.locator('main [role=status]')).toHaveCount(1)
 
-    await list.getByRole('link', { name: 'Membership' }).click()
+    await list.getByRole('link', { name: 'Membership', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Membership', level: 1 })).toBeVisible()
-    await expect(list.getByRole('link', { name: 'Membership' })).toHaveAttribute('aria-current', 'page')
+    await expect(list.getByRole('link', { name: 'Membership', exact: true })).toHaveAttribute('aria-current', 'page')
     await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
     letGo()
     await page.waitForTimeout(500)
@@ -480,7 +480,7 @@ test.describe('the members service', () => {
   test('publishes its API, Kubernetes style', async ({ request }) => {
     expect(await (await request.get('/api')).json()).toMatchObject({ kind: 'APIVersions', versions: ['v1alpha1'] })
     const resources = await (await request.get('/api/v1alpha1')).json()
-    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews', 'keyrotations'])
+    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews', 'policies/bundle', 'policydeliveries', 'keyrotations'])
     expect(await (await request.get('/api/openapi/v3')).json()).toMatchObject({ openapi: '3.1.0' })
   })
 })
@@ -518,7 +518,28 @@ test.describe("an organization's rules for joining", () => {
     await expect(page.getByRole('link', { name: 'Go to Your Account' })).toHaveAttribute('href', `${MOCK_ID}/account`)
     await expect(page.getByRole('link', { name: 'Check Again' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Join' })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'policy' })).toHaveAttribute('href', `${MOCK_ID}/policy`)
+    await expect(page.getByRole('link', { name: 'Read the terms of membership' })).toHaveAttribute('href', '/policy')
+  })
+
+  test('are shown to anyone, with what members ships, and to download', async ({ page, request }) => {
+    await page.goto('/policy')
+    await expect(page.getByRole('heading', { name: 'Terms of membership', level: 1 })).toBeVisible()
+    // The organization's own words, as its bylaws have them, with the rules they are read as folded away.
+    await expect(page.getByRole('heading', { name: 'Section 2.1: Who may join' })).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: /^\(b\)\s*they live in Minneapolis\.$/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Section 2.2: Members’ rights' })).toBeVisible()
+    await expect(page.getByText('package handbook.club.policies.joining', { exact: false })).toBeHidden()
+    await page.getByRole('button', { name: 'Read the Rego' }).first().click()
+    await expect(page.getByText('package handbook.club.policies.joining', { exact: false })).toBeVisible()
+    await page.getByRole('button', { name: 'Hide the Rego' }).click()
+
+    await expect(page.getByText('Who may join', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /^Read examples\/admission\// }).first().click()
+    await expect(page.getByText('The organization’s', { exact: true }).filter({ visible: true })).toHaveCount(1)
+    await expect(page.getByText('A member needs to refer you.', { exact: false })).toBeVisible()
+    const file = await request.get('/api/v1alpha1/policies/current/bundle')
+    expect(file.headers()['content-disposition']).toMatch(/^attachment; filename="policy-.+\.tar\.gz"$/)
+    expect((await request.get('/api/v1alpha1/policies/never/bundle')).status()).toBe(404)
   })
 
   test('admit a neighbour an active member referred, on probation', async ({ page, browser }) => {

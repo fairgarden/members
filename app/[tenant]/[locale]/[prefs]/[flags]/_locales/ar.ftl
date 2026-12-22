@@ -10,7 +10,9 @@ status-warning = تنبيه
 saving = جارٍ الحفظ…
 loading = جارٍ التحميل…
 sign-out = تسجيل الخروج
-read-the-policy = قراءة القواعد
+read-the-policy = قراءة شروط العضوية
+policy = شروط العضوية
+terms-lede = من يمكنه الانضمام، وما الذي تعنيه العضوية هنا.
 
 ## The bar over every page, and the sidebar beside a member's
 
@@ -56,7 +58,7 @@ share-more = مشاركة المزيد مع خدمة «الأعضاء»
 go-to-account = الانتقال إلى حسابك
 check-again = إعادة التحقق
 check-again-note = هل غيّرت شيئًا في حسابك؟ بعد الضغط على «إعادة التحقق» سيظهر التغيير هنا.
-who-may-join = قواعد المنظمة هي التي تحدد من يمكنه الانضمام.
+who-may-join = المنظمة هي التي تحدد من يمكنه الانضمام.
 signed-in-as = تم تسجيل الدخول باسم { $who }.
 
 ## Membership
@@ -86,7 +88,7 @@ session-ended = انتهت جلستك. يرجى تسجيل الدخول مرة �
 ## Referring someone
 
 refer-someone = دعوة شخص للانضمام
-refer-note = يمكنك إعطاء رابط لشخص محل ثقتك. يمكن استخدام الرابط مرة واحدة فقط، خلال 30 يومًا. وقواعد المنظمة هي التي تحدد إن كانت الدعوة تُحتسب.
+refer-note = يمكنك إعطاء رابط لشخص محل ثقتك. يمكن استخدام الرابط مرة واحدة فقط، خلال 30 يومًا. والمنظمة هي التي تحدد إن كانت الدعوة تُحتسب.
 referral-until = حتى { DATETIME($expires, dateStyle: "medium") }
 create-referral = إنشاء رابط دعوة
 

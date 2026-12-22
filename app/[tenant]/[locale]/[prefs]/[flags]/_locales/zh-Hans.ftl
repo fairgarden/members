@@ -10,7 +10,9 @@ status-warning = 注意
 saving = 正在保存……
 loading = 正在加载……
 sign-out = 退出登录
-read-the-policy = 查看政策
+read-the-policy = 查看会员条款
+policy = 会员条款
+terms-lede = 哪些人可以加入，以及成为会员意味着什么。
 
 ## The bar over every page, and the sidebar beside a member's
 
@@ -56,7 +58,7 @@ share-more = 与会员中心分享更多信息
 go-to-account = 前往您的账户
 check-again = 重新检查
 check-again-note = 在账户中做了更改？请重新检查，会员中心就会看到更新。
-who-may-join = 哪些人可以加入，由本机构的政策决定。
+who-may-join = 哪些人可以加入，由本机构决定。
 signed-in-as = 当前登录的账户：{ $who }
 
 ## Membership
@@ -86,7 +88,7 @@ session-ended = 您的登录已失效。请重新登录。
 ## Referring someone
 
 refer-someone = 推荐他人加入
-refer-note = 请把链接发给您了解并信任的人。链接只能使用一次，30 天内有效。推荐是否算数，由本机构的政策决定。
+refer-note = 请把链接发给您了解并信任的人。链接只能使用一次，30 天内有效。推荐是否算数，由本机构决定。
 referral-until = 有效期至{ DATETIME($expires, dateStyle: "medium") }
 create-referral = 创建推荐链接
 

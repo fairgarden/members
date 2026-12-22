@@ -1,5 +1,5 @@
 import { bigint, boolean, foreignKey, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
-import { revisionTable } from '@fairgarden/policy/drizzle'
+import { deliveredPolicyTable, revisionTable } from '@fairgarden/policy/drizzle'
 
 /**
  * The members database. `pnpm db:generate` writes the next migration into
@@ -153,3 +153,6 @@ export const policyDecisions = pgTable(
 
 /** Every revision of the organization's policy this service has run, so each decision can be read beside its rules. */
 export const policyRevisions = revisionTable('members_policy_revisions')
+
+/** The policy as the organization's documents have it now, which procedure delivers: see `policy-deliveries.ts`. */
+export const deliveredPolicies = deliveredPolicyTable('members_delivered_policies')

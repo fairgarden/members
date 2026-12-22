@@ -10,7 +10,9 @@ status-warning = Atansyon
 saving = N ap anrejistre…
 loading = Ap chaje…
 sign-out = Dekonekte
-read-the-policy = Li règleman an
+read-the-policy = Li kondisyon pou manm yo
+policy = Kondisyon pou manm
+terms-lede = Ki moun ki ka vin manm, ak sa sa vle di pou w manm isit la.
 
 ## The bar over every page, and the sidebar beside a member's
 
@@ -56,7 +58,7 @@ share-more = Pataje plis enfòmasyon ak sèvis Manm nan
 go-to-account = Ale sou kont ou
 check-again = Tcheke ankò
 check-again-note = Ou chanje yon bagay nan kont ou? Tcheke ankò pou sèvis Manm nan ka wè chanjman an.
-who-may-join = Se règleman òganizasyon an ki di ki moun ki ka vin manm.
+who-may-join = Se òganizasyon an ki deside ki moun ki ka vin manm.
 signed-in-as = Ou konekte kòm { $who }.
 
 ## Membership
@@ -86,7 +88,7 @@ session-ended = Sesyon w fini. Konekte ankò.
 ## Referring someone
 
 refer-someone = Rekòmande yon moun
-refer-note = Bay yon moun ou fè konfyans yon lyen. L ap mache yon sèl fwa, pandan 30 jou. Se règleman òganizasyon an ki deside si rekòmandasyon an konte.
+refer-note = Bay yon moun ou fè konfyans yon lyen. L ap mache yon sèl fwa, pandan 30 jou. Se òganizasyon an ki deside si rekòmandasyon an konte.
 referral-until = Jiska { DATETIME($expires, dateStyle: "medium") }
 create-referral = Kreye yon lyen rekòmandasyon
 

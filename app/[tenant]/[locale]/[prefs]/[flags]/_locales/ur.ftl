@@ -10,7 +10,9 @@ status-warning = انتباہ
 saving = محفوظ ہو رہا ہے…
 loading = لوڈ ہو رہا ہے…
 sign-out = سائن آؤٹ کریں
-read-the-policy = پالیسی پڑھیں
+read-the-policy = ممبرشپ کی شرائط پڑھیں
+policy = ممبرشپ کی شرائط
+terms-lede = کون شامل ہو سکتا ہے، اور یہاں ممبر ہونے کا کیا مطلب ہے۔
 
 ## The bar over every page, and the sidebar beside a member's
 
@@ -56,7 +58,7 @@ share-more = “ممبران” سروس کے ساتھ مزید شیئر کری�
 go-to-account = اپنے اکاؤنٹ پر جائیں
 check-again = دوبارہ چیک کریں
 check-again-note = اپنے اکاؤنٹ میں کچھ بدلا ہے؟ “دوبارہ چیک کریں” دبائیں، تبدیلی یہاں نظر آ جائے گی۔
-who-may-join = کون شامل ہو سکتا ہے، یہ تنظیم کی پالیسی سے طے ہوتا ہے۔
+who-may-join = کون شامل ہو سکتا ہے، یہ تنظیم طے کرتی ہے۔
 signed-in-as = آپ بطور { $who } سائن ان ہیں۔
 
 ## Membership
@@ -86,7 +88,7 @@ session-ended = آپ کا سیشن ختم ہو گیا ہے۔ دوبارہ سائ
 ## Referring someone
 
 refer-someone = کسی کو شامل ہونے کی دعوت دیں
-refer-note = ایسے شخص کو لنک دیں جس پر آپ کو بھروسہ ہو۔ یہ لنک صرف ایک بار، 30 دن کے اندر کام کرے گا۔ دعوت مانی جائے گی یا نہیں، یہ تنظیم کی پالیسی سے طے ہوتا ہے۔
+refer-note = ایسے شخص کو لنک دیں جس پر آپ کو بھروسہ ہو۔ یہ لنک صرف ایک بار، 30 دن کے اندر کام کرے گا۔ دعوت مانی جائے گی یا نہیں، یہ تنظیم طے کرتی ہے۔
 referral-until = { DATETIME($expires, dateStyle: "medium") } تک
 create-referral = دعوت کا لنک بنائیں
 

@@ -1,0 +1,16 @@
+contents = 目錄
+policy-builtin-note = 還沒有機構在這裡訂立自己的條款。任何驗證過電子郵件地址的人都可以加入；您與哪項服務分享會員資格，該服務就能看到其全部內容。
+undisclosed = 規則保存在其他地方。
+undisclosed-detail = 這些決定由一部政策伺服器作出，它不會說明具體規則。
+unavailable = 無法讀取政策。
+unavailable-detail = 在能夠讀取之前，凡是需要作出決定的操作都無法進行。請稍後再試。
+withheld = 本機構有一部分政策不對外公開，例如與其他機構的協議。這部分未在此處顯示。
+download-policy = 下載（供 Open Policy Agent 使用）
+rules = 背後的規則
+rules-note = 這裡實際執行的規則：哪些人可以加入，以及其他服務會得知會員資格的哪些資料。
+read-source = 查看 { $path }
+hide-source = 隱藏 { $path }
+read-rego = 查看 Rego
+hide-rego = 隱藏 Rego
+layer-organization = 機構訂立
+layer-from = 來自 { $name }

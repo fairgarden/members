@@ -1,15 +1,29 @@
 import { lt, sql } from 'drizzle-orm'
 import {
+  bundleForAnyone,
   createPolicy,
+  forAnyone,
   jsonLinesLogger,
+  pagesIn,
   PolicyUnavailableError,
   type DecisionLogger,
+  type Disclosure,
+  type DocumentPage,
+  type EngineName,
   type Policy,
+  type PolicyOptions,
+  type PolicySource,
+  withLatest,
 } from '@fairgarden/policy'
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
+import { policies, receivingAt } from './policy-deliveries.ts'
 import { policyDecisions, policyRevisions } from './schema.ts'
+import type { Site } from './site.ts'
+
+/** What the policy page is made of, for a page that a monolith mounts, which has no `@fairgarden/policy` of its own. */
+export type { DisclosedPackage, DocumentPage, Layer } from '@fairgarden/policy'
 
 /**
  * This service's decisions, the same way the id service makes its own,
@@ -138,6 +152,20 @@ const decisionLog: DecisionLogger = async (entry) => {
   await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
 
+/**
+ * Built in: everything asked for, for everyone; anyone with a verified email
+ * address may join, straight away; and only what membership needs is asked of
+ * id.
+ */
+const builtIn: PolicyOptions<MembersDecisions>['builtIn'] = {
+  release: ({ claims }) => ({ claims, reasons: {} }),
+  admit: (input) => {
+    const reasons = emailReason(input)
+    return { allow: Object.keys(reasons).length === 0, status: 'active', reasons }
+  },
+  scopes: () => ({ scopes: BASIC_SCOPES }),
+}
+
 let policy: Policy<MembersDecisions> | undefined
 
 const current = (): Policy<MembersDecisions> => {
@@ -146,17 +174,7 @@ const current = (): Policy<MembersDecisions> => {
   policy = createPolicy<MembersDecisions>({
     package: settings.package,
     source: settings.source,
-    // Built in: everything asked for, for everyone; anyone with a verified
-    // email address may join, straight away; and only what membership needs is
-    // asked of id.
-    builtIn: {
-      release: ({ claims }) => ({ claims, reasons: {} }),
-      admit: (input) => {
-        const reasons = emailReason(input)
-        return { allow: Object.keys(reasons).length === 0, status: 'active', reasons }
-      },
-      scopes: () => ({ scopes: BASIC_SCOPES }),
-    },
+    builtIn,
     loggers: [
       decisionLog,
       sweeping,
@@ -178,6 +196,82 @@ const current = (): Policy<MembersDecisions> => {
     },
   })
   return policy
+}
+
+/** What this service decides. */
+const ours = () => [getConfig().policy.package.replaceAll('.', '/')]
+
+/**
+ * What the organization's own policies say of joining and of being a member:
+ * its page has them with what the service decides, and is the terms of
+ * membership to whoever reads it, whatever it is called here. The rest of the
+ * organization's policy is for whoever keeps that to show, and to whom.
+ */
+const ABOUT = ['membership.fairgarden.org/policies/'] as const
+
+const whomAt = ({ tenant }: Pick<Site, 'tenant'>) => ({ standards: ABOUT, tenant })
+
+const opened = new WeakMap<PolicySource, Promise<Disclosure | undefined>>()
+
+/**
+ * The organization's policy as its documents have it now, where procedure has
+ * delivered it since this service was deployed: to say, and not to decide by.
+ * Nobody goes without the page for it.
+ */
+const latestPolicy = async (site: Site): Promise<Disclosure | undefined> => {
+  try {
+    const source = await policies.sourceFor(receivingAt(site))
+    if (!source) return undefined
+    const reading = opened.get(source) ?? createPolicy<MembersDecisions>({ package: getConfig().policy.package, source, builtIn }).disclose()
+    opened.set(source, reading)
+    return await reading
+  } catch (error) {
+    console.error('[members] the policy that was delivered could not be read', error)
+    return undefined
+  }
+}
+
+export interface ShownPolicy {
+  engine: EngineName
+  /** The rules members goes by, and the organization's policies on membership, marked `about`. Absent for the built-in rules, and where an OPA server has them. */
+  disclosure?: Disclosure
+  /** Those of the organization, as its documents have them, in their order. */
+  pages: DocumentPage[]
+  /** It could not be read, or is not signed by the organization. What went wrong is logged here, and not told to whoever asks. */
+  unavailable?: true
+}
+
+/** The policy in force on a site, for whoever comes by. Reading it asks nothing of it. */
+export const policyForAnyone = async (site: Site): Promise<ShownPolicy> => {
+  const running = current()
+  try {
+    const [whole, latest] = await Promise.all([running.disclose(), latestPolicy(site)])
+    if (!whole) return { engine: running.engine, pages: [] }
+    const disclosure = latest ? withLatest(whole, latest, ours(), whomAt(site)) : forAnyone(whole, ours(), whomAt(site))
+    return { engine: running.engine, disclosure, pages: pagesIn(disclosure) }
+  } catch (error) {
+    console.error('[members] the policy could not be read', error)
+    return { engine: running.engine, pages: [], unavailable: true }
+  }
+}
+
+/** The last bundle that was asked for on each site, as anyone may have it: it is taken apart for that once, and not each time. */
+const shared = new Map<string, { of: string; revision: string; file: Uint8Array }>()
+const MOST_SHARED = 20
+
+/** The same rules as a bundle any opa reads, with its revision. Undefined where no bundle decides; throws where it cannot be read. */
+export const bundleShared = async (site: Site): Promise<{ revision: string; file: Uint8Array } | undefined> => {
+  const running = current()
+  const [whole, bundle, latest] = [await running.disclose(), await running.bundle(), await latestPolicy(site)]
+  if (!whole || !bundle) return undefined
+  // Who may read what in it is as it is now.
+  const of = `${whole.revision} ${latest?.revision ?? ''}`
+  const kept = shared.get(site.tenant)
+  if (kept?.of === of) return kept
+  const copy = { of, revision: whole.revision, file: bundleForAnyone(bundle, ours(), { ...whomAt(site), latest }) }
+  if (shared.size >= MOST_SHARED) shared.clear()
+  shared.set(site.tenant, copy)
+  return copy
 }
 
 /** If the policy cannot be evaluated: nothing. */

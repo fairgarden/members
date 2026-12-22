@@ -143,7 +143,7 @@ async function JoinPage({
           </Note>
         </Stack>
       )}
-      <PolicyNote site={site} place={place}>
+      <PolicyNote>
         <Locale.WhoMayJoin />
       </PolicyNote>
       {who ? (

@@ -17,8 +17,11 @@ status-warning = Warning
 saving = Saving…
 loading = Loading…
 sign-out = Sign Out
-# The link after a sentence about what the organization's policy decides.
-read-the-policy = Read the policy
+# The link after a sentence about what the organization decides.
+read-the-policy = Read the terms of membership
+# The page with the terms of membership: its title, in the sidebar too, and the line under that.
+policy = Terms of membership
+terms-lede = Who may join, and what being a member means here.
 
 ## The bar over every page, and the sidebar beside a member's
 
@@ -79,7 +82,7 @@ share-more = Share More With Members
 go-to-account = Go to Your Account
 check-again = Check Again
 check-again-note = Changed something in your account? Check again, and Members sees it.
-who-may-join = Who may join is set by the organization’s policy.
+who-may-join = The organization decides who may join.
 # Variables:
 #   $who (String) - The address of the account they signed in with, or their name.
 #   $gender (String) - Who signed in.
@@ -120,7 +123,7 @@ session-ended = Your session ended. Sign in again.
 ## Referring someone
 
 refer-someone = Refer someone
-refer-note = Give someone you vouch for a link; it works once, for 30 days. Whether a referral counts is up to the organization’s policy.
+refer-note = Give someone you vouch for a link; it works once, for 30 days. Whether a referral counts is up to the organization.
 # Variables:
 #   $expires (Date) - The last day the link works.
 referral-until = Until { DATETIME($expires, dateStyle: "medium") }

@@ -10,7 +10,9 @@ status-warning = Achtung
 saving = Wird gespeichert …
 loading = Wird geladen …
 sign-out = Abmelden
-read-the-policy = Regeln lesen
+read-the-policy = Bedingungen der Mitgliedschaft lesen
+policy = Bedingungen der Mitgliedschaft
+terms-lede = Wer beitreten darf und was eine Mitgliedschaft hier bedeutet.
 
 ## The bar over every page, and the sidebar beside a member's
 
@@ -56,7 +58,7 @@ share-more = Mehr Daten teilen
 go-to-account = Zum Konto
 check-again = Erneut prüfen
 check-again-note = Haben Sie in Ihrem Konto etwas geändert? Wählen Sie „Erneut prüfen“, damit der Dienst „Mitglieder“ die Änderung sieht.
-who-may-join = Wer beitreten darf, legen die Regeln der Organisation fest.
+who-may-join = Wer beitreten darf, legt die Organisation fest.
 signed-in-as = Angemeldet als { $who }.
 
 ## Membership
@@ -86,7 +88,7 @@ session-ended = Ihre Sitzung ist beendet. Melden Sie sich wieder an.
 ## Referring someone
 
 refer-someone = Jemanden empfehlen
-refer-note = Geben Sie einer Person, der Sie vertrauen, einen Link. Er funktioniert nur einmal und ist 30 Tage gültig. Ob eine Empfehlung zählt, legen die Regeln der Organisation fest.
+refer-note = Geben Sie einer Person, der Sie vertrauen, einen Link. Er funktioniert nur einmal und ist 30 Tage gültig. Ob eine Empfehlung zählt, legt die Organisation fest.
 referral-until = Bis { DATETIME($expires, dateStyle: "medium") }
 create-referral = Empfehlungslink erstellen
 

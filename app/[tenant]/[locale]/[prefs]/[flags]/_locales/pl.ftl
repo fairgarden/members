@@ -10,7 +10,9 @@ status-warning = Uwaga
 saving = Zapisywanie…
 loading = Ładowanie…
 sign-out = Wyloguj się
-read-the-policy = Przeczytaj zasady
+read-the-policy = Przeczytaj warunki członkostwa
+policy = Warunki członkostwa
+terms-lede = Kto może dołączyć i co oznacza tu członkostwo.
 
 ## The bar over every page, and the sidebar beside a member's
 
@@ -56,7 +58,7 @@ share-more = Udostępnij tej usłudze więcej danych
 go-to-account = Przejdź do swojego konta
 check-again = Sprawdź ponownie
 check-again-note = Coś się zmieniło na Twoim koncie? Wybierz „Sprawdź ponownie”, a ta usługa to zobaczy.
-who-may-join = To, kto może dołączyć, określają zasady organizacji.
+who-may-join = O tym, kto może dołączyć, decyduje organizacja.
 signed-in-as = Zalogowano jako { $who }.
 
 ## Membership
@@ -86,7 +88,7 @@ session-ended = Twoja sesja się skończyła. Zaloguj się ponownie.
 ## Referring someone
 
 refer-someone = Zaproś kogoś
-refer-note = Daj link osobie, za którą ręczysz. Zadziała jeden raz, w ciągu 30 dni. To, czy zaproszenie się liczy, zależy od zasad organizacji.
+refer-note = Daj link osobie, za którą ręczysz. Zadziała jeden raz, w ciągu 30 dni. O tym, czy zaproszenie się liczy, decyduje organizacja.
 referral-until = Do { DATETIME($expires, dateStyle: "medium") }
 create-referral = Utwórz link z zaproszeniem
 

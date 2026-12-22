@@ -1,0 +1,16 @@
+contents = Contenido
+policy-builtin-note = Ninguna organización ha establecido condiciones propias aquí. Cualquier persona con un correo electrónico confirmado puede unirse, y un servicio con el que comparta su membresía la ve completa.
+undisclosed = Las reglas están guardadas en otro lugar.
+undisclosed-detail = Otro servidor toma estas decisiones y no dice cuáles son sus reglas.
+unavailable = No se pudo leer el reglamento.
+unavailable-detail = Mientras tanto, no se podrá hacer nada que necesite una decisión. Inténtelo de nuevo en unos minutos.
+withheld = La organización se reserva una parte de sus reglas, como sus acuerdos con otras organizaciones. Esa parte no se muestra aquí.
+download-policy = Descargar para Open Policy Agent
+rules = Las reglas que lo respaldan
+rules-note = Las reglas tal como se aplican aquí: quién puede unirse y qué llegan a saber otros servicios de una membresía.
+read-source = Leer { $path }
+hide-source = Ocultar { $path }
+read-rego = Leer el Rego
+hide-rego = Ocultar el Rego
+layer-organization = De la organización
+layer-from = De { $name }

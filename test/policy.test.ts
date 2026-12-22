@@ -5,6 +5,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toEntry } from '@fairgarden/policy/drizzle'
@@ -12,6 +13,12 @@ import { ROOT, useDatabase } from './helpers/database'
 
 const membership = { membership: { status: 'active', since: '2026-01-01T00:00:00.000Z', roles: ['steward'] } }
 const TENANT = 'one.test'
+/** The site of whoever comes by, as the modules `load` left have it. */
+const siteOf = async () => {
+  const { resolveSite } = await import('@fairgarden/members/lib/site')
+  process.env.FG_MEMBERS_ID_URL ??= 'https://{tenant}/id'
+  return resolveSite(`host~${TENANT}`, new Headers({ host: TENANT }))!
+}
 const input = (subject: string, client = 'events') => ({
   tenant: TENANT,
   user: { name: subject },
@@ -162,7 +169,7 @@ describe("the members service's own policy", () => {
     const organizationKey = publicKey.export({ type: 'spki', format: 'pem' }).toString()
 
     /** members' rules, with an organization's on top: examples/admission, or just a .manifest. */
-    const build = ({ bylaws = false } = {}) => {
+    const build = ({ bylaws = false, change }: { bylaws?: boolean; change?: (root: string) => void } = {}) => {
       const root = mkdtempSync(path.join(tmpdir(), 'policy-'))
       cpSync(path.join(ROOT, 'policies'), path.join(root, 'apps/members/policies'), { recursive: true })
       if (bylaws) cpSync(path.join(ROOT, 'examples/admission'), path.join(root, 'policies'), { recursive: true })
@@ -170,6 +177,7 @@ describe("the members service's own policy", () => {
         mkdirSync(path.join(root, 'policies'))
         writeFileSync(path.join(root, 'policies/.manifest'), '{"metadata":{"organization":"Test Club"}}')
       }
+      change?.(root)
       writeFileSync(path.join(root, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }))
       execFileSync(
         path.join(ROOT, 'node_modules', '.bin', 'fg-policy'),
@@ -208,6 +216,79 @@ describe("the members service's own policy", () => {
       expect(nobody.allowed).toBe(false)
       expect(Object.keys(nobody.reasons).sort()).toEqual(['area', 'email', 'referral'])
       expect(nobody.reasons.area).toBe('Share where you live with Members, so we can check it is in Minneapolis.')
+    })
+
+    it('shows them to anyone, and gives them to whoever has an opa of their own', async () => {
+      const policy = await load(build({ bylaws: true }))
+      const { engine, disclosure, pages } = await policy.policyForAnyone(await siteOf())
+      expect(engine).toBe('bundle')
+      expect(disclosure!.withheld).toBeUndefined()
+      expect(disclosure!.packages.map(({ name, about }) => [name, about])).toEqual([
+        ['fairgarden.members', undefined],
+        ['handbook.club.policies.joining', true],
+        ['handbook.club.policies.members-rights', true],
+      ])
+      expect(disclosure!.packages[0]).toMatchObject({ title: 'Your membership' })
+      // What the organization says of membership, as its documents do, and in their order.
+      expect(pages).toEqual([
+        { title: 'Section 2.1: Who may join', words: expect.stringMatching(/^Somebody may become a member only if [\s\S]*\*\*probation\*\*\.$/), packages: ['handbook.club.policies.joining'] },
+        { title: 'Section 2.2: Members’ rights', words: expect.stringContaining('- be heard before'), packages: ['handbook.club.policies.members-rights'] },
+      ])
+      expect(disclosure!.layers.map(({ role }) => role)).toEqual(['base', 'organization'])
+      const { revision, file } = (await policy.bundleShared(await siteOf()))!
+      expect(revision).toBe(disclosure!.revision)
+      expect(gunzipSync(file).toString('latin1')).toContain('A member needs to refer you.')
+    })
+
+    it('says of membership what was adopted since it was deployed, and decides by what it was deployed with', async () => {
+      const policy = await load(build({ bylaws: true }))
+      const since = build({
+        bylaws: true,
+        change: (root) => {
+          const page = path.join(root, 'policies/bylaws/membership/who-may-join/page.md')
+          writeFileSync(page, readFileSync(page, 'utf8').replace('Minneapolis', 'Minneapolis, or work there'))
+          const rules = path.join(root, 'policies/fairgarden/members/admission.rego')
+          writeFileSync(rules, readFileSync(rules, 'utf8').replace('Ask one for a referral link.', 'Any of them.'))
+        },
+      })
+      const { policies } = await import('@fairgarden/members/lib/policy-deliveries')
+      vi.spyOn(policies, 'sourceFor').mockResolvedValue({ engine: 'bundle', source: readFileSync(since.FG_POLICY_BUNDLE), whole: () => readFileSync(since.FG_POLICY_WHOLE_BUNDLE), publicKey: since.FG_POLICY_PUBLIC_KEY })
+      const { pages, disclosure } = await policy.policyForAnyone(await siteOf())
+      expect(pages[0].words).toContain('they live in Minneapolis, or work there')
+      expect(JSON.stringify(disclosure!.packages[0])).toContain('Ask one for a referral link.')
+      // Nobody goes without the page where that cannot be read.
+      vi.spyOn(policies, 'sourceFor').mockRejectedValue(new Error('no database'))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      expect((await policy.policyForAnyone(await siteOf())).pages[0].words).toContain('they live in Minneapolis.')
+    })
+
+    it('gives nobody what was closed to them since it was deployed, on its page or in its file', async () => {
+      const policy = await load(build({ bylaws: true }))
+      const [before, site] = [(await policy.bundleShared(await siteOf()))!, await siteOf()]
+      expect(gunzipSync(before.file).toString('latin1')).toContain('come to every meeting')
+      const since = build({
+        bylaws: true,
+        change: (root) => {
+          const rules = path.join(root, 'policies/bylaws/membership/members-rights/members-rights.rego')
+          writeFileSync(rules, readFileSync(rules, 'utf8').replace('package handbook', '# custom:\n#   withheld: true\npackage handbook'))
+        },
+      })
+      const { policies } = await import('@fairgarden/members/lib/policy-deliveries')
+      vi.spyOn(policies, 'sourceFor').mockResolvedValue({ engine: 'bundle', source: readFileSync(since.FG_POLICY_BUNDLE), whole: () => readFileSync(since.FG_POLICY_WHOLE_BUNDLE), publicKey: since.FG_POLICY_PUBLIC_KEY })
+      expect((await policy.policyForAnyone(site)).pages.map(({ title }) => title)).toEqual(['Section 2.1: Who may join'])
+      const { revision, file } = (await policy.bundleShared(site))!
+      expect(revision).toBe(before.revision)
+      expect(gunzipSync(file).toString('latin1')).toContain('A member needs to refer you.')
+      expect(gunzipSync(file).toString('latin1')).not.toContain('come to every meeting')
+    })
+
+    it('has nothing to give where its built-in rules decide, and says no more than that where it cannot be read', async () => {
+      const builtIn = await load()
+      expect(await builtIn.policyForAnyone(await siteOf())).toEqual({ engine: 'builtin', pages: [] })
+      expect(await builtIn.bundleShared(await siteOf())).toBeUndefined()
+      const refused = await load({ ...build(), FG_POLICY_PUBLIC_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ type: 'spki', format: 'pem' }).toString() })
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      expect(await refused.policyForAnyone(await siteOf())).toEqual({ engine: 'bundle', pages: [], unavailable: true })
     })
   })
 })
