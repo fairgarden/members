@@ -2,8 +2,10 @@ import { resolveSite } from '@fairgarden/members/lib/site'
 
 // The OpenAPI 3.1 document for this service's API on a site: the claims
 // reviews the site's id service sends, whose schema is the id service's own,
-// referenced rather than copied so the two cannot drift; and replacing the keys
-// members signs in to it with.
+// referenced rather than copied so the two cannot drift; the organization's
+// policy, which procedure delivers, and which anyone can have as far as it is
+// members' own; and replacing the keys members signs in
+// with.
 export const GET = async (request: Request, { params }: { params: Promise<{ tenant: string }> }) => {
   const site = resolveSite((await params).tenant, request.headers)
   if (!site) return Response.json({ kind: 'Status', code: 404, reason: 'NotFound' }, { status: 404 })
@@ -33,6 +35,30 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
       },
     },
   }
+  const delivery = {
+    type: 'object',
+    properties: {
+      apiVersion: { const: 'policy.fairgarden.org/v1alpha1' },
+      kind: { const: 'PolicyDelivery' },
+      request: {
+        type: 'object',
+        required: ['uid', 'version', 'adoptedAt'],
+        properties: { uid: { type: 'string' }, version: { type: 'integer' }, adoptedAt: { type: 'string', format: 'date-time' } },
+      },
+      response: {
+        type: 'object',
+        readOnly: true,
+        properties: {
+          uid: { type: 'string' },
+          accepted: { type: 'boolean', description: 'Whether members has that version now, or a later one.' },
+          reason: { type: 'string' },
+          version: { type: 'integer' },
+          revision: { type: 'string' },
+          deployed: { type: 'string', description: 'The revision it was deployed with.' },
+        },
+      },
+    },
+  }
   return Response.json({
     openapi: '3.1.0',
     info: {
@@ -58,6 +84,38 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
           'x-kubernetes-group-version-kind': { group: 'id.fairgarden.org', version: 'v1alpha1', kind: 'ClaimsReview' },
         },
       },
+      '/api/v1alpha1/policies/{name}/bundle': {
+        get: {
+          operationId: 'readPolicyBundle',
+          summary: 'Download the policy members goes by',
+          description:
+            'The rules members decides by, and whatever those go by, as an Open Policy Agent bundle: any `opa` reads it, so anyone can check a decision for themselves. What is kept in a private repository, or was adopted since on a dashboard, is left out. `current`, or the revision in force.',
+          security: [],
+          parameters: [{ name: 'name', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            200: { description: 'The bundle', content: { 'application/gzip': {} } },
+            default: { description: 'An error', content: { 'application/json': { schema: statusSchema } } },
+          },
+          'x-kubernetes-action': 'get',
+          'x-kubernetes-group-version-kind': { group: 'policy.fairgarden.org', version: 'v1alpha1', kind: 'PolicyBundle' },
+        },
+      },
+      '/api/v1alpha1/policydeliveries': {
+        post: {
+          operationId: 'createPolicyDelivery',
+          summary: 'Say which version of the organization’s policy is in force',
+          description:
+            'Called by procedure when something is adopted. Members fetches the policy from there, with the same token, and answers once it has kept it.',
+          security: [{ procedure: [] }],
+          requestBody: { required: true, content: { 'application/json': { schema: delivery } } },
+          responses: {
+            200: { description: 'What members has now, in `response`', content: { 'application/json': { schema: delivery } } },
+            default: { description: 'An error', content: { 'application/json': { schema: statusSchema } } },
+          },
+          'x-kubernetes-action': 'create',
+          'x-kubernetes-group-version-kind': { group: 'policy.fairgarden.org', version: 'v1alpha1', kind: 'PolicyDelivery' },
+        },
+      },
       '/api/v1alpha1/keyrotations': {
         post: {
           operationId: 'createKeyRotation',
@@ -81,6 +139,12 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
           type: 'http',
           scheme: 'bearer',
           description: 'The deployment’s `FG_OPERATOR_TOKEN`: a random value set by whoever runs it, which works once.',
+        },
+        procedure: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Signed by procedure, for this site’s members URL; typ fg-policy-delivery+jwt.',
         },
         idService: {
           type: 'http',

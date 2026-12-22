@@ -22,7 +22,7 @@ export default async function ReferralsPage({ params }: PageProps) {
   )
   return (
     <Page title={<Locale.ReferSomeone />}>
-      <PolicyNote site={site} place={place}>
+      <PolicyNote>
         <Locale.ReferNote />
       </PolicyNote>
       <form action={refer.bind(null, place)}>

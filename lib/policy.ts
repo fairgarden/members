@@ -1,15 +1,22 @@
 import { lt, sql } from 'drizzle-orm'
 import {
+  bundleForAnyone,
   createPolicy,
+  forAnyone,
   jsonLinesLogger,
   PolicyUnavailableError,
   type DecisionLogger,
+  type Disclosure,
+  type EngineName,
   type Policy,
 } from '@fairgarden/policy'
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { policyDecisions, policyRevisions } from './schema.ts'
+
+/** What the policy page is made of, for a page that a monolith mounts, which has no `@fairgarden/policy` of its own. */
+export type { DisclosedPackage, Layer } from '@fairgarden/policy'
 
 /**
  * This service's decisions, the same way the id service makes its own,
@@ -178,6 +185,41 @@ const current = (): Policy<MembersDecisions> => {
     },
   })
   return policy
+}
+
+/** What this service decides, which is what it shows: the rest of the organization's policy is for whoever keeps that to show, and to whom. */
+const ours = () => [getConfig().policy.package]
+
+export interface ShownPolicy {
+  engine: EngineName
+  /** The rules members goes by, as far as anybody can read them where they are kept. Absent for the built-in rules, and where an OPA server has them. */
+  disclosure?: Disclosure
+  /** It could not be read, or is not signed by the organization. What went wrong is logged here, and not told to whoever asks. */
+  unavailable?: true
+}
+
+/** The policy in force, for whoever comes by. Reading it asks nothing of it. */
+export const policyForAnyone = async (): Promise<ShownPolicy> => {
+  const running = current()
+  try {
+    const whole = await running.disclose()
+    return { engine: running.engine, ...(whole ? { disclosure: forAnyone(whole, ours()) } : {}) }
+  } catch (error) {
+    console.error('[members] the policy could not be read', error)
+    return { engine: running.engine, unavailable: true }
+  }
+}
+
+/** The last bundle that was asked for, as anyone may have it: it is taken apart for that once, and not each time. */
+let shared: { revision: string; file: Uint8Array } | undefined
+
+/** The same rules as a bundle any opa reads, with its revision. Undefined where no bundle decides; throws where it cannot be read. */
+export const bundleShared = async (): Promise<{ revision: string; file: Uint8Array } | undefined> => {
+  const running = current()
+  const [whole, bundle] = [await running.disclose(), await running.bundle()]
+  if (!whole || !bundle) return undefined
+  if (shared?.revision !== whole.revision) shared = { revision: whole.revision, file: bundleForAnyone(bundle, ours()) }
+  return shared
 }
 
 /** If the policy cannot be evaluated: nothing. */

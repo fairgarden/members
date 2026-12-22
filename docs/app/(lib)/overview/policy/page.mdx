@@ -104,8 +104,34 @@ pnpm policy:test                                           # members' rules and 
 fg-policy test --base policies --dir examples/admission    # with an organization's on top
 ```
 
-The whole policy, in the organization's words, is on the id service's
-`/policy` page, which the join page links to.
+## Anyone may read it
+
+`/policy` shows the rules members goes by to anyone, signed in or not, as somebody is
+before they join: what each decision is for, in the organization's words, and
+every rule. The join page links to it. They can be downloaded there too, from
+`/api/v1alpha1/policies/current/bundle`, for an `opa` of their own.
+
+It is members' part of the organization's policy, and of that, what anybody can read
+where it is kept. What is in a private repository, or was adopted since on a
+dashboard, is left out, and the page says so. An applicant is still told each
+reason they cannot join yet.
+
+## What is adopted since
+
+An organization's rules change between deployments, on the dashboard of
+procedure, where its documents are kept. Procedure tells members when something
+is adopted, at `/api/v1alpha1/policydeliveries`, and members fetches its part of
+the policy, compiled with its own rules, and keeps it in
+`members_delivered_policies`. So whatever procedure says, it says once, and
+members can decide by it with procedure down.
+
+Mounted beside procedure in a monolith, it works out where that is. Elsewhere,
+`FG_MEMBERS_PROCEDURE_URL` says, and it takes a delivery from nobody else: each
+is signed with a key procedure publishes at its `/auth/jwks`. How it works is
+in the docs of [@fairgarden/policy](https://github.com/fairgarden/policy),
+under *Deploying*.
+
+Nothing is decided by it yet: members still runs what it was deployed with.
 
 ## Every decision is recorded
 

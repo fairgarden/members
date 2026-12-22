@@ -480,7 +480,7 @@ test.describe('the members service', () => {
   test('publishes its API, Kubernetes style', async ({ request }) => {
     expect(await (await request.get('/api')).json()).toMatchObject({ kind: 'APIVersions', versions: ['v1alpha1'] })
     const resources = await (await request.get('/api/v1alpha1')).json()
-    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews', 'keyrotations'])
+    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews', 'policies/bundle', 'policydeliveries', 'keyrotations'])
     expect(await (await request.get('/api/openapi/v3')).json()).toMatchObject({ openapi: '3.1.0' })
   })
 })
@@ -518,7 +518,19 @@ test.describe("an organization's rules for joining", () => {
     await expect(page.getByRole('link', { name: 'Go to Your Account' })).toHaveAttribute('href', `${MOCK_ID}/account`)
     await expect(page.getByRole('link', { name: 'Check Again' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Join' })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'policy' })).toHaveAttribute('href', `${MOCK_ID}/policy`)
+    await expect(page.getByRole('link', { name: 'policy' })).toHaveAttribute('href', '/policy')
+  })
+
+  test('are shown to anyone, with what members ships, and to download', async ({ page, request }) => {
+    await page.goto('/policy')
+    await expect(page.getByRole('heading', { name: 'Policy', level: 1 })).toBeVisible()
+    await expect(page.getByText('Who may join', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /^Read examples\/admission\// }).first().click()
+    await expect(page.getByText('The organization’s', { exact: true })).toBeVisible()
+    await expect(page.getByText('A member needs to refer you.', { exact: false })).toBeVisible()
+    const file = await request.get('/api/v1alpha1/policies/current/bundle')
+    expect(file.headers()['content-disposition']).toMatch(/^attachment; filename="policy-.+\.tar\.gz"$/)
+    expect((await request.get('/api/v1alpha1/policies/never/bundle')).status()).toBe(404)
   })
 
   test('admit a neighbour an active member referred, on probation', async ({ page, browser }) => {

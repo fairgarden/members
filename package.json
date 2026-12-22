@@ -119,6 +119,7 @@
       },
       "claims": "membership"
     },
+    "policyDeliveries": true,
     "env": {
       "FG_TENANT": {
         "description": "Serve this one tenant, by its hostname, on every host, with no tenant in any path; read when building. Leave it out to serve many.",
@@ -164,6 +165,17 @@
         "required": "deployed",
         "value": "membership",
         "unlessMounted": "@fairgarden/id"
+      },
+      "FG_MEMBERS_PROCEDURE_URL": {
+        "description": "Where procedure is, which delivers the policy whenever the organization's documents change, so that no deployment is needed: its FG_PROCEDURE_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname. Without it, the policy is the one the deployment was built with.",
+        "example": "https://procedures.example.org",
+        "unlessMounted": "@fairgarden/procedure"
+      },
+      "FG_PROCEDURE_SERVICE_MEMBERS_URL": {
+        "description": "Where members is, for procedure to deliver the policy to.",
+        "deployment": "@fairgarden/procedure",
+        "example": "https://members.example.org",
+        "unlessMounted": "@fairgarden/procedure"
       }
     }
   }

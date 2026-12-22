@@ -109,6 +109,7 @@ describe('members', () => {
   it('roll back to nothing and forward again', async () => {
     const migrations = declaredMigrations(ROOT)!
     expect(await rollback(database.pool, migrations.directory, migrations, { to: '0' })).toEqual([
+      '0007_delivered_policies',
       '0006_client_keys',
       '0005_unverified_email',
       '0004_tenants',
@@ -125,6 +126,7 @@ describe('members', () => {
       '0004_tenants',
       '0005_unverified_email',
       '0006_client_keys',
+      '0007_delivered_policies',
     ])
   })
 })

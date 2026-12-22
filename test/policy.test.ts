@@ -5,6 +5,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { and, eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toEntry } from '@fairgarden/policy/drizzle'
@@ -162,7 +163,7 @@ describe("the members service's own policy", () => {
     const organizationKey = publicKey.export({ type: 'spki', format: 'pem' }).toString()
 
     /** members' rules, with an organization's on top: examples/admission, or just a .manifest. */
-    const build = ({ bylaws = false } = {}) => {
+    const build = ({ bylaws = false, open = true } = {}) => {
       const root = mkdtempSync(path.join(tmpdir(), 'policy-'))
       cpSync(path.join(ROOT, 'policies'), path.join(root, 'apps/members/policies'), { recursive: true })
       if (bylaws) cpSync(path.join(ROOT, 'examples/admission'), path.join(root, 'policies'), { recursive: true })
@@ -174,7 +175,7 @@ describe("the members service's own policy", () => {
       execFileSync(
         path.join(ROOT, 'node_modules', '.bin', 'fg-policy'),
         ['build', '--base', 'apps/*/policies', '--signing-key', 'key.pem', '--minify'],
-        { cwd: root, env: { ...process.env, OPA: opa }, stdio: 'ignore' }
+        { cwd: root, env: { ...process.env, OPA: opa, FG_POLICY_PUBLIC: String(open) }, stdio: 'ignore' }
       )
       // The two a deployment has: one to decide, and the whole one to keep.
       return {
@@ -208,6 +209,35 @@ describe("the members service's own policy", () => {
       expect(nobody.allowed).toBe(false)
       expect(Object.keys(nobody.reasons).sort()).toEqual(['area', 'email', 'referral'])
       expect(nobody.reasons.area).toBe('Share where you live with Members, so we can check it is in Minneapolis.')
+    })
+
+    it('shows them to anyone, and gives them to whoever has an opa of their own', async () => {
+      const policy = await load(build({ bylaws: true }))
+      const { engine, disclosure } = await policy.policyForAnyone()
+      expect(engine).toBe('bundle')
+      expect(disclosure!.withheld).toBeUndefined()
+      expect(disclosure!.packages[0]).toMatchObject({ name: 'fairgarden.members', title: 'Your membership' })
+      expect(disclosure!.layers.map(({ role }) => role)).toEqual(['base', 'organization'])
+      const { revision, file } = (await policy.bundleShared())!
+      expect(revision).toBe(disclosure!.revision)
+      expect(gunzipSync(file).toString('latin1')).toContain('A member needs to refer you.')
+    })
+
+    it('shows nobody those of a private repository, which are in force all the same', async () => {
+      const policy = await load(build({ bylaws: true, open: false }))
+      const { disclosure } = await policy.policyForAnyone()
+      expect(disclosure).toMatchObject({ packages: [], layers: [], withheld: expect.any(Number) })
+      expect(gunzipSync((await policy.bundleShared())!.file).toString('latin1')).not.toMatch(/refer you|Minneapolis/)
+      expect((await policy.decideAdmission(applying('m8'))).reasons).toHaveProperty('referral')
+    })
+
+    it('has nothing to give where its built-in rules decide, and says no more than that where it cannot be read', async () => {
+      const builtIn = await load()
+      expect(await builtIn.policyForAnyone()).toEqual({ engine: 'builtin' })
+      expect(await builtIn.bundleShared()).toBeUndefined()
+      const refused = await load({ ...build(), FG_POLICY_PUBLIC_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ type: 'spki', format: 'pem' }).toString() })
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      expect(await refused.policyForAnyone()).toEqual({ engine: 'bundle', unavailable: true })
     })
   })
 })

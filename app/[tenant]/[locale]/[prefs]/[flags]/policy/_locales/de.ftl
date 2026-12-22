@@ -1,0 +1,12 @@
+policy = Regeln
+policy-builtin-note = Hier hat keine Organisation eigene Regeln festgelegt. Deshalb gelten die Regeln des Dienstes.
+undisclosed = Die Regeln liegen an einer anderen Stelle.
+undisclosed-detail = Ein anderer Server trifft diese Entscheidungen. Er teilt nicht mit, welche Regeln er hat.
+unavailable = Die Regeln konnten nicht gelesen werden.
+unavailable-detail = Bis das wieder geht, ist nichts möglich, wofür eine Entscheidung nötig ist. Versuchen Sie es in ein paar Minuten noch einmal.
+withheld = Einen Teil dieser Regeln behält die Organisation für sich, etwa ihre Vereinbarungen mit anderen. Dieser Teil fehlt hier.
+download-policy = Für Open Policy Agent herunterladen
+read-source = { $path } lesen
+hide-source = { $path } ausblenden
+layer-organization = Von der Organisation
+layer-from = Aus { $name }

@@ -71,6 +71,7 @@ export const mountedApps = (): Record<string, MountedApp> => {
 }
 
 export const ID_PACKAGE = '@fairgarden/id'
+export const PROCEDURE_PACKAGE = '@fairgarden/procedure'
 
 /**
  * The public URL before any mount, for a deployment serving one tenant:

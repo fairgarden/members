@@ -21,7 +21,8 @@ const dev = process.env.E2E_DEV === '1'
 rmSync(path.join(ROOT, DATA), { recursive: true, force: true })
 
 const run = (command: string, args: string[]) => {
-  const result = spawnSync(command, args, { cwd: ROOT, stdio: 'inherit' })
+  // Built as where anybody can read it, without asking whether they can.
+  const result = spawnSync(command, args, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, FG_POLICY_PUBLIC: 'true' } })
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 

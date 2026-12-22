@@ -1,0 +1,12 @@
+policy = Règleman
+policy-builtin-note = Pa gen òganizasyon ki mete yon règleman isit la, kidonk se pwòp règ sèvis la ki deside.
+undisclosed = Règ yo nan yon lòt kote.
+undisclosed-detail = Se yon lòt sèvè ki pran desizyon sa yo, epi li pa di ki règ li genyen.
+unavailable = Nou pa rive li règleman an.
+unavailable-detail = Pandan tan sa a, pèsonn p ap ka fè anyen ki bezwen yon desizyon. Eseye ankò talè.
+withheld = Òganizasyon an kenbe yon pati nan règ li yo pou tèt li, tankou akò li gen ak lòt òganizasyon. Pati sa a pa parèt isit la.
+download-policy = Telechaje pou Open Policy Agent
+read-source = Li { $path }
+hide-source = Kache { $path }
+layer-organization = Soti nan òganizasyon an
+layer-from = Soti nan { $name }

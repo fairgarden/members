@@ -1,0 +1,12 @@
+policy = القواعد
+policy-builtin-note = لم تضع أي منظمة قواعد هنا، لذلك تُطبَّق قواعد الخدمة نفسها.
+undisclosed = القواعد محفوظة في مكان آخر.
+undisclosed-detail = يتخذ هذه القرارات خادم خاص بالقواعد، وهو لا يوضح ما هي قواعده.
+unavailable = تعذّرت قراءة القواعد.
+unavailable-detail = إلى أن تصبح متاحة، لا يمكن تنفيذ أي شيء يحتاج إلى قرار. يرجى المحاولة مرة أخرى بعد قليل.
+withheld = تحتفظ المنظمة بجزء من قواعدها لنفسها، مثل اتفاقياتها مع منظمات أخرى. هذا الجزء غير معروض هنا.
+download-policy = تنزيل لبرنامج Open Policy Agent
+read-source = عرض { $path }
+hide-source = إخفاء { $path }
+layer-organization = من المنظمة
+layer-from = من { $name }
