@@ -1,23 +1,32 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
-import { apply } from '@fairgarden/members/lib/admission'
+import { standingOf, type EmailNeed } from '@fairgarden/members/lib/admission'
+import { advisingNow } from '@fairgarden/members/lib/advisors'
+import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import type { Gender } from '@fairgarden/members/lib/gender'
 import { idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
+import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
-import { nameOf } from '@fairgarden/members/lib/members'
-import { EMAIL_REASONS, requestedScopes } from '@fairgarden/members/lib/policy'
+import { countApplications, nameOf } from '@fairgarden/members/lib/members'
+import { notHereYet } from '@fairgarden/members/lib/organization'
+import { startingStatus, whoConfirms } from '@fairgarden/members/lib/policy'
+import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
+import { isKeptByAdvisor } from '@fairgarden/members/lib/roll-keeper'
 import type { Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
 import { LanguageSwitch } from '@fairgarden/members/lib/ui/LanguageSwitch'
 import { MembershipFacts } from '@fairgarden/members/lib/ui/MembershipFacts'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { PolicyNote } from '@fairgarden/members/lib/ui/PolicyNote'
+import { Requirements } from '@fairgarden/members/lib/ui/Requirements'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 import { Locale } from './_locales'
-import { join } from './actions'
-import styles from './home.module.css'
+import { join, stopAdvising, withdraw } from './actions'
+import { SentNotice } from './roll/_ui/InvitationNotices'
+import { NotHereYet } from './roll/_ui/NotHereYet'
+import { NotOpen, SetUp } from './roll/_ui/SetUp'
 
 /** What `?error=` says, by its code. */
 const ERRORS: Record<string, ReactNode> = {
@@ -25,15 +34,17 @@ const ERRORS: Record<string, ReactNode> = {
   expired: <Locale.ErrorExpired />,
   sign_in_failed: <Locale.ErrorSignInFailed />,
   referral_unavailable: <Locale.ErrorReferralUnavailable />,
+  unavailable: <Locale.JoiningUnavailable />,
+  kept_for_later: <Locale.ErrorKeptForLater />,
 }
 
-/** What members itself asks before someone joins, in the page's language; the organization's own reasons are in its words. */
-const OWN_REASONS: Record<string, ReactNode> = {
-  [EMAIL_REASONS.unshared]: <Locale.JoinEmailUnshared />,
-  [EMAIL_REASONS.unverified]: <Locale.JoinEmailUnverified />,
+/** What members itself asks before someone joins, in the page's language; the organization's own requirements are in its words. */
+const EMAIL_NEEDS: Record<EmailNeed, ReactNode> = {
+  unshared: <Locale.JoinEmailUnshared />,
+  unverified: <Locale.JoinEmailUnverified />,
 }
 
-type Search = { error?: string; referral?: string }
+type Search = { error?: string; referral?: string; sent?: string; failed?: string }
 
 /** Where someone manages what the id service keeps about them. */
 const accountHref = (site: Site, place: Place) => idHref(site.issuer, '/account', place.locale)
@@ -52,22 +63,10 @@ function ErrorAlert({ error }: { error?: string }) {
 }
 
 /**
- * What members asked the id service for that it was not given: the scopes the
- * organization's rules read, which the person may have declined.
- */
-const unshared = async (session: Session) => {
-  const shared: Record<string, boolean> = {
-    email: session.email !== undefined,
-    address: Boolean(session.address),
-    residential_address: Boolean(session.residentialAddress),
-  }
-  return (await requestedScopes(session.tenant)).filter((scope) => scope in shared && !shared[scope])
-}
-
-/**
- * Someone signed in who is not a member yet: what the organization's rules
- * say about them joining, what to do about anything in the way, and the
- * button to ask.
+ * Someone signed in who is not a member yet: what joining takes here, how far
+ * along they are, and the button to ask. Where the organization asks for more
+ * than this service can tell, asking is the start of it, and somebody there
+ * confirms the rest.
  */
 async function JoinPage({
   site,
@@ -82,19 +81,35 @@ async function JoinPage({
   search: Search
   gender: Gender
 }) {
-  const { admission, referrer, referralUnavailable } = await apply(session, 'Preview', search.referral)
+  const { allowed, email, admission, canAsk, toFill, application, turnedDownAt, answered, referrer, referralUnavailable } = await standingOf(site, session, 'Preview', search.referral)
   const returnTo = search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/'
-  const reasons = Object.entries(admission.reasons)
-  const missing = admission.allowed ? [] : await unshared(session)
   // An address they have not verified is not shared, so then it is their name.
   const who = session.email ?? session.name
+  const requirements = allowed ? [] : (admission?.requirements ?? [])
+  // Somebody has to confirm what is left, so who that is is worth knowing.
+  const [status, confirmer] = await Promise.all([allowed ? startingStatus(site) : undefined, canAsk ? whoConfirms(site) : undefined])
+  // With a link they did not have when they asked.
+  const bringsReferral = Boolean(application && !application.referredBy && referrer)
 
   return (
     <Page
       title={<Locale.BecomeAMember />}
-      lede={admission.allowed ? <Locale.JoinLede status={admission.status} /> : undefined}
+      lede={
+        status ? (
+          <Locale.JoinLede status={status} />
+        ) : application ? (
+          <Locale.AskedToJoin applied={application.appliedAt} />
+        ) : requirements.length > 0 && !email ? (
+          <Locale.JoinAsksLede />
+        ) : undefined
+      }
     >
       <ErrorAlert error={search.error} />
+      {turnedDownAt ? (
+        <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<Locale.TurnedDown declined={turnedDownAt} />}>
+          <Locale.TurnedDownNote />
+        </Alert>
+      ) : null}
       {referralUnavailable && !search.error ? <ErrorAlert error="referral_unavailable" /> : null}
       {/* Only what the referrer tells the community: their name is theirs, and links get passed on. */}
       {referrer ? (
@@ -106,26 +121,13 @@ async function JoinPage({
           )}
         </Note>
       ) : null}
-      {admission.allowed ? (
-        <form action={join.bind(null, place)}>
-          {referrer ? <input type="hidden" name="referral" value={search.referral} /> : null}
-          <Button type="submit" variant="solid" size="lg">
-            <Locale.Join />
-          </Button>
-        </form>
-      ) : (
+      {email ? (
         <Stack tight>
           <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.JoinBlockedLede />}>
-            {reasons.length > 0 ? (
-              <ul className={styles.reasons}>
-                {reasons.map(([requirement, reason]) => (
-                  <li key={requirement}>{OWN_REASONS[reason] ?? reason}</li>
-                ))}
-              </ul>
-            ) : null}
+            {EMAIL_NEEDS[email]}
           </Alert>
           <Stack row>
-            {missing.length > 0 ? (
+            {email === 'unshared' ? (
               // Asks again what to share with Members, on the id service's own page.
               <Button render={<a href={signInHref(place, returnTo, true)} />} nativeButton={false}>
                 <Locale.ShareMore />
@@ -142,10 +144,98 @@ async function JoinPage({
             <Locale.CheckAgainNote />
           </Note>
         </Stack>
-      )}
+      ) : null}
+      {requirements.length > 0 ? <Requirements requirements={requirements} /> : null}
+      {!allowed && !email && !admission && !search.error ? <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.JoiningUnavailable />} /> : null}
+      {toFill ? (
+        <>
+          <Stack row>
+            <Button variant="solid" size="lg" render={<Link href={search.referral ? `/join?${new URLSearchParams({ referral: search.referral })}` : '/join'} />} nativeButton={false}>
+              {answered ? <Locale.GoOnWithApplication /> : <Locale.FillInApplication />}
+            </Button>
+          </Stack>
+          <Note>
+            <Locale.FillInApplicationNote />
+          </Note>
+        </>
+      ) : null}
+      {allowed || (canAsk && (!application || bringsReferral)) ? (
+        <form action={join.bind(null, place)}>
+          {referrer && !referralUnavailable && search.referral ? <input type="hidden" name="referral" value={search.referral} /> : null}
+          <Button type="submit" variant="solid" size="lg">
+            {allowed ? <Locale.Join /> : bringsReferral ? <Locale.AddReferral /> : <Locale.AskToJoin />}
+          </Button>
+        </form>
+      ) : null}
+      {canAsk ? (
+        <Note>
+          {application ? <Locale.AskedToJoinNote /> : <Locale.AskToJoinNote />}
+          {confirmer ? (
+            <>
+              {' '}
+              <Locale.WhoToAsk who={confirmer} />
+            </>
+          ) : null}
+        </Note>
+      ) : null}
+      {application || answered ? (
+        <Stack row>
+          {answered?.handedInAt ? (
+            <Button render={<Link href="/join" />} nativeButton={false}>
+              <Locale.ChangeMyAnswers />
+            </Button>
+          ) : null}
+          <form action={withdraw.bind(null, place)}>
+            <Button type="submit" variant="text">
+              {application ? <Locale.WithdrawRequest /> : <Locale.DeleteMyAnswers />}
+            </Button>
+          </form>
+        </Stack>
+      ) : null}
       <PolicyNote>
         <Locale.WhoMayJoin />
       </PolicyNote>
+      {who ? (
+        <Note>
+          <Locale.SignedInAs who={who} gender={gender} />
+        </Note>
+      ) : null}
+      <LanguageSwitch signedIn />
+    </Page>
+  )
+}
+
+/**
+ * The first page of somebody who helps the organization from outside it. What
+ * they do for it is in procedure; here is what they are, and the way out.
+ */
+async function AdvisorPage({ site, place, name, search, gender, who }: { site: Site; place: Place; name: string; search: Search; gender: Gender; who: string | null }) {
+  const procedure = procedureUrl(site)
+  const away = (await isKeptByAdvisor(place.tenant)) ? await notHereYet(site.tenant) : []
+  return (
+    <Page eyebrow={<bdi>{name}</bdi>} title={<Locale.YouAdvise />} lede={<Locale.YouAdviseLede />}>
+      <ErrorAlert error={search.error} />
+      <SentNotice sent={search.sent} failed={search.failed} />
+      {procedure ? (
+        <Stack row>
+          <Button variant="solid" size="lg" render={<a href={procedure} />} nativeButton={false}>
+            <Locale.OpenProcedure />
+          </Button>
+        </Stack>
+      ) : null}
+      <NotHereYet waiting={away.length} note={<Locale.YouKeepList />} />
+      <form action={stopAdvising.bind(null, place)}>
+        <Stack tight>
+          <Note>
+            <Locale.StopAdvisingNote />
+          </Note>
+          <Stack row>
+            <Button type="submit" variant="text">
+              <Locale.StopAdvising />
+            </Button>
+          </Stack>
+        </Stack>
+      </form>
       {who ? (
         <Note>
           <Locale.SignedInAs who={who} gender={gender} />
@@ -168,7 +258,7 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   const { prefs } = await indicators.read(params)
   const gender = prefs.gender ?? 'other'
   const place: Place = { tenant, locale }
-  const { site, session, member } = await viewerOf(tenant)
+  const { site, session, member, advisor, settingUp } = await viewerOf(tenant)
   const search = await searchParams
 
   if (!session) {
@@ -195,15 +285,51 @@ export default async function Home({ params, searchParams }: PageProps & { searc
       </Page>
     )
   }
+  if (settingUp?.theirs) return <SetUp site={site} place={place} session={session} kind={settingUp.kind} advises={settingUp.advises} search={search} />
+  if (settingUp && !member) return <NotOpen />
+  if (advisor) return <AdvisorPage site={site} place={place} name={advisor.name} search={search} gender={gender} who={session.email ?? session.name} />
   if (!member) return <JoinPage site={site} place={place} session={session} search={search} gender={gender} />
+
+  const [advising, confirms] = await Promise.all([advisingNow(site.tenant), isConfirmer(tenant)])
+  const [waiting, away] = confirms ? await Promise.all([countApplications(site.tenant), notHereYet(site.tenant)]) : [0, []]
 
   return (
     <Page title={<Locale.Membership />} lede={nameOf(member)}>
       <ErrorAlert error={search.error} />
+      <SentNotice sent={search.sent} failed={search.failed} />
       <MembershipFacts status={member.status} joinedAt={member.joinedAt} roles={member.roles} />
       <Note>
         <Locale.MembershipNote />
       </Note>
+      {waiting > 0 ? (
+        <Section title={<Locale.Applicants />}>
+          <p>
+            <Locale.PeopleWaiting waiting={waiting} />
+          </p>
+          <Stack row>
+            <Button render={<Link href="/applicants" />} nativeButton={false}>
+              <Locale.SeeApplicants />
+            </Button>
+          </Stack>
+        </Section>
+      ) : null}
+      <NotHereYet waiting={away.length} />
+      {/* For every member to know: they read what is not for anybody outside. */}
+      {advising.length > 0 ? (
+        <Section title={<Locale.Advisors />}>
+          <p>
+            {advising.map(({ name, organization }, index) => (
+              <Fragment key={index}>
+                {index > 0 ? ', ' : null}
+                <bdi>{organization ? `${name} (${organization})` : name}</bdi>
+              </Fragment>
+            ))}
+          </p>
+          <Note>
+            <Locale.AdvisorsNote />
+          </Note>
+        </Section>
+      ) : null}
       <Section title={<Locale.YourAccount />}>
         <Note>
           <Locale.YourAccountNote />

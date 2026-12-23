@@ -35,10 +35,9 @@ export interface Config {
   embeddedDatabasePort: number
   /**
    * The organization's policy (`FG_POLICY_*`, shared by every service), or
-   * undefined for the built-in rules; and the Rego package holding this
-   * service's rules, as a path.
+   * undefined where there is none.
    */
-  policy: { source: PolicySource | undefined; package: string }
+  policy: { source: PolicySource | undefined }
   /** How long decisions are kept, and whether they also go to standard output. */
   policyLog: { retentionDays: number; stdout: boolean }
 }
@@ -109,11 +108,6 @@ export const originAt = (host: string, scheme: string): string => {
   return isLocalHost(known.hostname) ? `https://${hostname}` : `${known.protocol}//${hostname}${known.port ? `:${known.port}` : ''}`
 }
 
-const policySettings = (): Config['policy'] => ({
-  source: policySourceFromEnv(),
-  package: (env('FG_MEMBERS_POLICY_PACKAGE') ?? 'fairgarden/members').replace(/\./g, '/'),
-})
-
 let cached: Config | undefined
 
 /**
@@ -125,6 +119,11 @@ export const getConfig = (): Config => {
   if (cached) return cached
   const mounted = mountedApps()
   const mount = mounted[PACKAGE_NAME]?.mount ?? ''
+
+  // What it named decided who may join, and is no longer asked: going on without it would let in whoever it kept out.
+  if (env('FG_MEMBERS_POLICY_PACKAGE')) {
+    throw new Error("FG_MEMBERS_POLICY_PACKAGE is no longer read. Who may join is decided by the organization's documents: whichever policy there answers membership.fairgarden.org/policies/joining. Take the variable away once one does.")
+  }
 
   // From its slots once rotated, or as set by hand.
   const { current, ...others } = secretsOf('FG_MEMBERS_SECRET')
@@ -143,7 +142,7 @@ export const getConfig = (): Config => {
     // Only for the embedded development database; not traced into a build.
     dataDir: path.resolve(/* turbopackIgnore: true */ env('FG_MEMBERS_DATA_DIR') ?? path.join('.data', 'members')),
     embeddedDatabasePort: Number(env('FG_MEMBERS_EMBEDDED_DATABASE_PORT') ?? 54320),
-    policy: policySettings(),
+    policy: { source: policySourceFromEnv() },
     policyLog: {
       retentionDays: Number(env('FG_MEMBERS_POLICY_LOG_RETENTION_DAYS') ?? 400),
       stdout: env('FG_MEMBERS_POLICY_LOG_STDOUT') === 'true',

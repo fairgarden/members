@@ -4,6 +4,8 @@ members-description = Twoje członkostwo i to, co udostępniasz społeczności.
 ## Said in more than one place
 
 optional = (opcjonalnie)
+yes = Tak
+no = Nie
 status-error = Błąd
 status-information = Informacja
 status-warning = Uwaga
@@ -39,6 +41,7 @@ error-access-denied = Logowanie zostało anulowane.
 error-expired = Logowanie trwało zbyt długo. Spróbuj ponownie.
 error-sign-in-failed = Nie udało się zalogować. Spróbuj ponownie.
 error-referral-unavailable = Ten link z zaproszeniem został już użyty albo wygasł. Poproś o nowy.
+error-kept-for-later = To, co zostało wpisane, jest zapisane. Teraz nie można dołączyć: złóż wniosek ponownie później.
 error-unknown = Coś poszło nie tak. Spróbuj ponownie.
 
 ## Becoming a member
@@ -63,6 +66,19 @@ signed-in-as = Zalogowano jako { $who }.
 
 ## Membership
 
+join-asks-lede = Oto, co jest potrzebne, żeby tu dołączyć.
+requirement-done = Zrobione
+requirement-left = Do zrobienia
+ask-to-join = Poproś o przyjęcie
+ask-to-join-note = Potem ktoś z organizacji omówi z Tobą te punkty i zaznaczy, co jest już zrobione. Gdy zrobione będzie wszystko, dołączysz do społeczności.
+asked-to-join = Prośba o przyjęcie wysłana { DATETIME($applied, dateStyle: "long") }.
+asked-to-join-note = Ktoś z organizacji na bieżąco zaznacza, co jest już zrobione. Gdy zrobione będzie wszystko, dołączysz do społeczności.
+who-to-ask = Kogo zapytać: { $who }.
+add-referral = Dodaj to zaproszenie
+withdraw-request = Wycofaj prośbę
+turned-down = Prośba o przyjęcie została odrzucona { DATETIME($declined, dateStyle: "long") }.
+turned-down-note = Możesz poprosić ponownie.
+joining-unavailable = Teraz nie można dołączyć. Spróbuj ponownie później.
 membership = Członkostwo
 member-status-probationary = Okres próbny
 member-status-active = Aktywne
@@ -94,6 +110,14 @@ create-referral = Utwórz link z zaproszeniem
 
 ## Their account, kept by the id service
 
+applicants = Prośby o przyjęcie
+people-waiting = { $waiting ->
+    [one] { $waiting } osoba prosi o przyjęcie.
+    [few] { $waiting } osoby proszą o przyjęcie.
+    [many] { $waiting } osób prosi o przyjęcie.
+   *[other] { $waiting } osoby prosi o przyjęcie.
+}
+see-applicants = Zobacz prośby
 your-account = Twoje konto
 your-account-note = Twój adres e-mail, imię, płeć, język, numer telefonu i adresy są przechowywane na Twoim koncie. Tam też ustala się, kto jeszcze je widzi.
 manage-account = Zarządzaj swoim kontem
@@ -106,3 +130,94 @@ theme = Motyw
 theme-system = Auto
 theme-light = Jasny
 theme-dark = Ciemny
+set-up = Przygotuj swoją organizację
+set-up-lede = Nikt nie może jeszcze dołączyć. Gdy zasady wejdą w życie, zaprosimy wszystkie osoby z Twojej listy.
+kind-question = Czy ma już członków?
+kind-existing = Tak, ta grupa już istnieje
+kind-existing-note = Wpisz wszystkich, którzy są teraz członkami. Zachowują swoje miejsce i nie muszą prosić o przyjęcie.
+kind-new = Nie, dopiero powstaje
+kind-new-note = Napisz umowę założycielską. Wymienia pierwszych członków i ich funkcje, tak jak akt założycielski, niezależnie od tego, czy zarejestrujesz organizację.
+continue = Dalej
+said-exists = Według Twojej odpowiedzi ma już członków.
+said-new = Według Twojej odpowiedzi dopiero powstaje.
+change-answer = Zmień odpowiedź
+rules = Wasze zasady
+rules-existing-note = Umieść w Procedure statut, zasady i procedury, które już macie, albo napisz je tam. Ten krok jest zrobiony, gdy wejdą w życie i określą, kto może dołączyć.
+rules-new-note = Napisz w Procedure umowę założycielską i statut. Ten krok jest zrobiony, gdy wejdą w życie: wymieniają pierwszych członków i określają, kto może dołączyć później.
+open-procedure = Otwórz Procedure
+your-members = Wasi członkowie
+people-listed = { $listed ->
+    [0] Na liście nie ma jeszcze nikogo.
+    [one] Na liście jest jedna osoba.
+    [few] Na liście są { $listed } osoby.
+    [many] Na liście jest { $listed } osób.
+   *[other] Na liście jest { $listed } osoby.
+}
+without-address = { $missing ->
+    [one] Jedna nie ma adresu e-mail, więc nie można jej jeszcze zaprosić.
+    [few] { $missing } nie mają adresu e-mail, więc nie można ich jeszcze zaprosić.
+    [many] { $missing } nie ma adresu e-mail, więc nie można ich jeszcze zaprosić.
+   *[other] { $missing } nie ma adresu e-mail, więc nie można ich jeszcze zaprosić.
+}
+founders-named = { $named ->
+    [one] Umowa założycielska wymienia jedną osobę, której nie ma na liście.
+    [few] Umowa założycielska wymienia { $named } osoby, których nie ma na liście.
+    [many] Umowa założycielska wymienia { $named } osób, których nie ma na liście.
+   *[other] Umowa założycielska wymienia { $named } osoby, których nie ma na liście.
+}
+bring-founders = Dodaj je do listy
+nobody-confirms = Nikt z listy nie mógłby przyjmować nowych członków. Przy każdej osobie z funkcją wpisz, jaka to funkcja, tak jak nazywa ją statut.
+who-confirms = Statut powierza to zadanie: { $who }.
+see-list = Zobacz listę
+invitations = Zaproszenia
+invitations-note = Każda osoba z adresem e-mail dostanie link do logowania. Ty też, żeby zobaczyć, co zostało wysłane. Od tej chwili każdy może poprosić o przyjęcie.
+invite-everyone = Zaproś wszystkich
+invite-later = Wyślesz je, gdy reszta będzie zrobiona.
+invited-people = { $sent ->
+    [one] Zaproszono jedną osobę.
+    [few] Zaproszono { $sent } osoby.
+    [many] Zaproszono { $sent } osób.
+   *[other] Zaproszono { $sent } osoby.
+}
+not-invited = { $failed ->
+    [one] Nie udało się wysłać jednego zaproszenia. Spróbuj ponownie.
+    [few] Nie udało się wysłać { $failed } zaproszeń. Spróbuj ponownie.
+    [many] Nie udało się wysłać { $failed } zaproszeń. Spróbuj ponownie.
+   *[other] Nie udało się wysłać { $failed } zaproszenia. Spróbuj ponownie.
+}
+not-open = Jeszcze nieczynne
+not-open-lede = Ta organizacja dopiero się przygotowuje. Dołączysz, gdy będzie gotowa.
+not-here-yet = Zaproszone osoby, których jeszcze nie ma
+people-not-here = { $waiting ->
+    [one] Jedna zaproszona osoba jeszcze się nie zalogowała.
+    [few] { $waiting } zaproszone osoby jeszcze się nie zalogowały.
+    [many] { $waiting } zaproszonych osób jeszcze się nie zalogowało.
+   *[other] { $waiting } zaproszonej osoby jeszcze się nie zalogowało.
+}
+see-who = Zobacz kto
+fill-in-application = Wypełnij wniosek
+go-on-with-application = Wypełniaj dalej wniosek
+fill-in-application-note = W ten sposób prosisz o przyjęcie. Możesz przerwać i dokończyć później.
+change-my-answers = Zmień moje odpowiedzi
+delete-my-answers = Usuń moje odpowiedzi
+needs-answer = Tu potrzebna jest odpowiedź.
+needs-agreement = Aby dołączyć, trzeba się na to zgodzić.
+only-after = Tylko po odpowiedzi „{ $answer }” na „{ $question }”.
+application-form = Formularz wniosku
+whose-question = Dla kogo jest?
+whose-own = Dla grupy, do której należę
+whose-own-note = Od początku jesteś na liście członków.
+whose-other = Dla grupy, której pomagam
+whose-other-note = Gdy członkowie zostaną zaproszeni, będziesz doradzać grupie. Możesz czytać to, co czytają członkowie, i pisać projekty, ale nie głosujesz ani niczego nie zatwierdzasz, a grupa może to zakończyć w każdej chwili.
+said-own = Według Twojej odpowiedzi należysz do tej grupy.
+said-other = Według Twojej odpowiedzi pomagasz tej grupie.
+invitations-note-advisor = Każda osoba z adresem e-mail dostanie link do logowania. Od tej chwili doradzasz grupie, a każdy inny może poprosić o przyjęcie.
+from-organization = Twoja organizacja
+from-organization-note = Członkowie widzą ją obok Twojego imienia i nazwiska.
+advisors = Doradztwo
+advisors-note = Te osoby pomagają spoza organizacji. Czytają to, co czytają członkowie, i piszą projekty, ale nie mają głosu.
+you-advise = Doradzasz organizacji
+you-advise-lede = Czytasz to, co czytają członkowie, i piszesz projekty. O tym, co się z nimi stanie, decydują członkowie.
+you-keep-list = Możesz poprawiać tę listę, dopóki nie zaloguje się ktoś, kto może przyjmować członków.
+stop-advising = Przestań doradzać
+stop-advising-note = Aby zostać członkiem, najpierw przestań doradzać, a potem poproś o przyjęcie.

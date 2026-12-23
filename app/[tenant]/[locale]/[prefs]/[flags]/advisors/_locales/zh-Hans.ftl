@@ -1,0 +1,15 @@
+name = 姓名
+email = 电子邮箱地址
+invite = 邀请
+invited-on = 邀请日期：{ DATETIME($invited, dateStyle: "long") }
+invitation-sent = 邀请已发送。
+invitation-not-sent = 邀请未能发送。请重试。
+nobody = 本机构没有顾问。
+since = 自 { DATETIME($since, dateStyle: "long") } 起
+end = 终止
+ended = 此人不再是顾问。
+ask = 邀请某人担任顾问
+organization = 对方所属的机构
+organization-note = 会员会在其姓名旁看到它。
+is-member = 此人已经是会员。
+too-many = 顾问人数已达上限。请先终止其中一位。

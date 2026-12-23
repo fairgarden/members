@@ -10,6 +10,7 @@ import { href, type Place } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { policyForAnyone, type DisclosedPackage, type DocumentPage, type Layer } from '@fairgarden/members/lib/policy'
+import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { Words } from '@fairgarden/members/lib/ui/Words'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
@@ -69,14 +70,44 @@ function Source({ source, layers, named = true }: { source: DisclosedPackage['so
 }
 
 /**
+ * Where it is in the organization's documents, by its number there: a link
+ * for a member, who can open them.
+ */
+function Cited({ documents, cited, policy }: Pick<DocumentPage, 'cited' | 'policy'> & { documents: string | undefined }) {
+  if (!documents || !cited || !policy) return null
+  const number = `${cited.number ?? ''}${cited.item ? `(${cited.item})` : ''}`
+  const place = [cited.chapter, number].filter(Boolean).join(', ')
+  if (!place) return null
+  return (
+    <span className={type.typeCaption}>
+      <TextLink href={`${documents}/${policy.of ? `parents/${encodeURIComponent(policy.of)}/` : ''}policies/${encodeURIComponent(policy.id)}`}>
+        {cited.in === 'bylaws' ? <LocalePolicy.CitedBylaws number={number} /> : <LocalePolicy.CitedProcedures place={place} />}
+      </TextLink>
+    </span>
+  )
+}
+
+/**
  * One of the organization's own policies, as its documents are read: the
  * words that were adopted, and under them, folded away, the Rego a program
  * reads them as. Where a policy has no page, what its Rego says in words.
  */
-function OwnPolicy({ page: { title, words }, packages, layers }: { page: DocumentPage; packages: readonly DisclosedPackage[]; layers: readonly Layer[] }) {
+function OwnPolicy({
+  page: { title, words, cited, policy },
+  packages,
+  layers,
+  documents,
+}: {
+  page: DocumentPage
+  packages: readonly DisclosedPackage[]
+  layers: readonly Layer[]
+  /** Where the documents are read, for whoever may. */
+  documents: string | undefined
+}) {
   return (
     <Section title={<bdi>{title}</bdi>}>
       {words ? <Words>{words}</Words> : null}
+      <Cited documents={documents} cited={cited} policy={policy} />
       {packages.map((pkg) => (
         <Stack key={pkg.name} tight>
           {packages.length > 1 ? (
@@ -103,48 +134,21 @@ function OwnPolicy({ page: { title, words }, packages, layers }: { page: Documen
   )
 }
 
-/** Rules members decides by, with what each decision is for. */
-function PackageSection({ pkg, layers }: { pkg: DisclosedPackage; layers: readonly Layer[] }) {
-  return (
-    <Stack>
-      <h3 className={type.typeSubhead}>{pkg.title ?? pkg.name}</h3>
-      {pkg.description ? <p dir="auto">{pkg.description}</p> : null}
-      <RelatedLinks related={pkg.related} />
-      <ul className={styles.list}>
-        {pkg.decisions.map((decision) => (
-          <li key={decision.path} className={styles.decision}>
-            <strong>{decision.title ?? decision.name}</strong>
-            {decision.description ? <span className={styles.words} dir="auto">{decision.description}</span> : null}
-            <RelatedLinks related={decision.related} />
-          </li>
-        ))}
-      </ul>
-      {pkg.sources.map((source) => (
-        <Source key={source.path} source={source} layers={layers} />
-      ))}
-    </Stack>
-  )
-}
-
 /** With fewer than these, whoever reads them sees where each is. */
 const NEEDS_CONTENTS = 4
 
-const anchorOf = (index: number) => `policy-${index + 1}`
-
 /**
  * The terms of membership, for whoever they are about: what the organization
- * has decided on joining and on being a member, in its own words, and then the
- * rules members goes by, on who may join and what of a membership other
- * services learn. The rest of the organization's policy is not here, nor is
- * what it keeps to itself. Anyone may read it, signed in or not, as somebody
- * does before they join.
+ * has decided on joining and on being a member, in its own words. The rest of
+ * the organization's policy is not here, nor is what it keeps to itself.
+ * Anyone may read it, signed in or not, as somebody does before they join.
  */
 export default async function PolicyPage({ params }: PageProps) {
   const { tenant, locale } = await params
   const place: Place = { tenant, locale }
   const { site, member } = await viewerOf(tenant)
   const { engine, disclosure, pages, unavailable } = await policyForAnyone(site)
-  const rules = disclosure?.packages.filter(({ about }) => !about) ?? []
+  const documents = member ? procedureUrl(site) : undefined
   return (
     <Page
       // A member has it in the sidebar, beside everything else.
@@ -162,7 +166,7 @@ export default async function PolicyPage({ params }: PageProps) {
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocalePolicy.Unavailable />}>
           <LocalePolicy.UnavailableDetail />
         </Alert>
-      ) : engine === 'builtin' ? (
+      ) : engine === 'builtin' || (disclosure && pages.length === 0) ? (
         <p>
           <LocalePolicy.PolicyBuiltinNote />
         </p>
@@ -177,9 +181,9 @@ export default async function PolicyPage({ params }: PageProps) {
             <LocalePolicy.Contents />
           </h2>
           <ol className={styles.contents}>
-            {pages.map(({ title, packages }, index) => (
-              <li key={packages[0]}>
-                <TextLink href={`#${anchorOf(index)}`}>
+            {pages.map(({ id, title }) => (
+              <li key={id}>
+                <TextLink href={`#${id}`}>
                   <bdi>{title}</bdi>
                 </TextLink>
               </li>
@@ -187,25 +191,17 @@ export default async function PolicyPage({ params }: PageProps) {
           </ol>
         </nav>
       ) : null}
-      {pages.map((page, index) => (
-        <div key={page.packages[0]} id={anchorOf(index)}>
-          <OwnPolicy page={page} packages={disclosure!.packages.filter(({ name }) => page.packages.includes(name))} layers={disclosure!.layers} />
+      {pages.map((page) => (
+        <div key={page.id} id={page.id}>
+          <OwnPolicy page={page} packages={disclosure!.packages.filter(({ name }) => page.packages.includes(name))} layers={disclosure!.layers} documents={documents} />
         </div>
       ))}
-      {disclosure && rules.length > 0 ? (
-        <Section title={<LocalePolicy.Rules />}>
-          <p>
-            <LocalePolicy.RulesNote />
-          </p>
-          {rules.map((pkg) => (
-            <PackageSection key={pkg.name} pkg={pkg} layers={disclosure.layers} />
-          ))}
-          <p>
-            <TextLink href={href('/api/v1alpha1/policies/current/bundle', place)} download>
-              <LocalePolicy.DownloadPolicy />
-            </TextLink>
-          </p>
-        </Section>
+      {pages.length > 0 ? (
+        <p>
+          <TextLink href={href('/api/v1alpha1/policies/current/bundle', place)} download>
+            <LocalePolicy.DownloadPolicy />
+          </TextLink>
+        </p>
       ) : null}
       {disclosure?.withheld ? (
         <Note>

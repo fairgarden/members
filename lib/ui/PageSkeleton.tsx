@@ -64,6 +64,32 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
       </Loading>
     </Page>
   ),
+  // However many there are.
+  '/applicants': () => (
+    <Page title={<Locale.Applicants />} lede={<Skeleton width="44ch" />}>
+      <Loading>
+        {['18ch', '24ch', '14ch'].map((name) => (
+          <Skeleton key={name} width={name} />
+        ))}
+      </Loading>
+    </Page>
+  ),
+  '/advisors': () => (
+    <Page title={<Locale.Advisors />} lede={<Locale.AdvisorsNote />}>
+      <Loading>
+        <Skeleton width="28ch" />
+      </Loading>
+    </Page>
+  ),
+  '/application-form': () => (
+    <Page title={<Locale.ApplicationForm />}>
+      <Loading>
+        {['36ch', '44ch', '30ch'].map((question) => (
+          <Skeleton key={question} width={question} />
+        ))}
+      </Loading>
+    </Page>
+  ),
   // Each organization's are its own, and as long as they are.
   '/policy': () => (
     <Page title={<Locale.Policy />} lede={<Locale.TermsLede />}>

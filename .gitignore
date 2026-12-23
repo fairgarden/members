@@ -48,6 +48,8 @@ CLAUDE.md
 # browser tests
 /e2e/.data
 /e2e/.club
+/e2e/.starting
+/e2e/.helped
 /test-results
 /playwright-report
 

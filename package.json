@@ -18,8 +18,7 @@
     "proxy.ts",
     "lib",
     "drizzle",
-    "drizzle.config.ts",
-    "policies"
+    "drizzle.config.ts"
   ],
   "scripts": {
     "dev": "fg-dist policy use --minify && next dev -p 3020",
@@ -39,8 +38,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "policy:build": "fg-policy build",
-    "policy:test": "fg-policy test",
+    "policy:test": "fg-policy test --dir examples/admission",
     "policy:log": "node lib/cli.ts policy log",
     "members": "node lib/cli.ts members",
     "keys": "node lib/cli.ts keys",
@@ -56,7 +54,7 @@
     "@fairgarden/indicators": "^0.1.0-alpha.3",
     "@fairgarden/localization": "^0.1.0-alpha.1",
     "@fairgarden/monolith": "^0.1.0-alpha.0",
-    "@fairgarden/policy": "^0.1.0-alpha.5",
+    "@fairgarden/policy": "^0.1.0-alpha.6",
     "classnames": "^2.5.1",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.3.0",

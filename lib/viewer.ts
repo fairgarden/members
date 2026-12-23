@@ -1,5 +1,8 @@
 import { cache } from 'react'
+import { findAdvisor, type Advisor } from '@fairgarden/members/lib/advisors'
+import { arrive } from '@fairgarden/members/lib/arrival'
 import { findMember, type Member } from '@fairgarden/members/lib/members'
+import { isBeingSetUp, organizationOf, setsUp } from '@fairgarden/members/lib/organization'
 import { currentSession, type Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
 import { siteOf } from '@fairgarden/members/lib/site-request'
@@ -9,11 +12,20 @@ export interface Viewer {
   session: Session | undefined
   /** Only for someone signed in who has joined. */
   member: Member | undefined
+  /** Only for someone signed in who is not one, and helps the organization from outside. */
+  advisor: Advisor | undefined
+  /** Set where nobody can join yet: whether they are who sets the organization up, and whether they do it for a group they are not in. */
+  settingUp: { theirs: boolean; kind: 'existing' | 'new' | null; advises: boolean } | undefined
 }
+
+/** The member somebody signed in is: from now on, where the list of members has a place for them that they have yet to take. */
+export const memberHere = async (site: Site, session: Session): Promise<Member | undefined> => (await findMember(site.tenant, session.sub)) ?? (await arrive(site, session))
 
 /** Who is looking, by a route's tenant segment: worked out once for the frame and the page in it. */
 export const viewerOf = cache(async (segment: string): Promise<Viewer> => {
   const site = await siteOf(segment)
   const session = await currentSession(site)
-  return { site, session, member: session && (await findMember(site.tenant, session.sub)) }
+  const [member, organization] = await Promise.all([session && memberHere(site, session), organizationOf(site.tenant)])
+  const advisor = session && !member ? await findAdvisor(site.tenant, session.sub) : undefined
+  return { site, session, member, advisor, settingUp: isBeingSetUp(organization) ? { theirs: session !== undefined && setsUp(organization, session.sub), kind: organization.kind, advises: organization.advises } : undefined }
 })

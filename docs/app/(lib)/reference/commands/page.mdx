@@ -17,8 +17,7 @@ pnpm keys list [--tenant HOST]
 pnpm keys rotate [--retire] [--tenant HOST | --all-tenants]
 pnpm keys reseal                   # encrypt again what the FG_MEMBERS_SECRET before this one did
 
-pnpm policy:test                   # policies/*_test.rego
-pnpm policy:build                  # members' rules alone, to policies.tar.gz, for trying locally
+pnpm policy:test                   # the example's, in examples/admission
 pnpm policy:log [--subject SUB] [--decision NAME] [--since 24h] [--limit N]
 
 pnpm members add --sub SUB --email EMAIL [--name NAME] [--status active|probationary] [--role ROLE...]
@@ -28,5 +27,5 @@ pnpm test:e2e
 ```
 
 `members add` makes someone a member without asking the policy: the
-[founders](/overview/membership#founding-members), when the rules for joining
-need members to exist already.
+[founders](/overview/membership#founding-members), when joining needs members to exist
+already. In production, [an API](/overview/membership#the-first-officer) does it.

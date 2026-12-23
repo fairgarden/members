@@ -109,6 +109,11 @@ describe('members', () => {
   it('roll back to nothing and forward again', async () => {
     const migrations = declaredMigrations(ROOT)!
     expect(await rollback(database.pool, migrations.directory, migrations, { to: '0' })).toEqual([
+      '0012_turned-down',
+      '0011_advisors',
+      '0010_applications',
+      '0009_setting_up',
+      '0008_applications',
       '0007_delivered_policies',
       '0006_client_keys',
       '0005_unverified_email',
@@ -127,6 +132,11 @@ describe('members', () => {
       '0005_unverified_email',
       '0006_client_keys',
       '0007_delivered_policies',
+      '0008_applications',
+      '0009_setting_up',
+      '0010_applications',
+      '0011_advisors',
+      '0012_turned-down',
     ])
   })
 })

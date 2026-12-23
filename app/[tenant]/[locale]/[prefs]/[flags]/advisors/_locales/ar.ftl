@@ -1,0 +1,15 @@
+name = الاسم
+email = عنوان البريد الإلكتروني
+invite = دعوة
+invited-on = تاريخ الدعوة: { DATETIME($invited, dateStyle: "long") }
+invitation-sent = أُرسلت الدعوة.
+invitation-not-sent = تعذر إرسال الدعوة. يرجى المحاولة مرة أخرى.
+nobody = لا يوجد مستشارون للمنظمة.
+since = منذ { DATETIME($since, dateStyle: "long") }
+end = إنهاء
+ended = انتهى دور المستشار.
+ask = طلب مستشار
+organization = منظمة المستشار
+organization-note = تظهر للأعضاء بجانب الاسم.
+is-member = هذا الشخص عضو بالفعل.
+too-many = بلغ عدد المستشارين الحد الأقصى. يجب إنهاء دور أحدهم أولًا.

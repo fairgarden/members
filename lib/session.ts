@@ -1,7 +1,6 @@
 import { EncryptJWT, jwtDecrypt, type JWTPayload } from 'jose'
 import { cookies } from 'next/headers'
 import { getConfig } from './config.ts'
-import type { Address } from './policy.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -24,9 +23,6 @@ export interface Session {
   email?: string | null
   emailVerified: boolean
   name: string | null
-  /** Where they receive post and where they live: only when the policy asked, and they chose to share it. */
-  address?: Address
-  residentialAddress?: Address
   /** Sent back to the id service when signing out, to say who. */
   idToken: string
 }

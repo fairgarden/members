@@ -1,0 +1,15 @@
+name = نام
+email = ای میل ایڈریس
+invite = دعوت دیں
+invited-on = دعوت کی تاریخ: { DATETIME($invited, dateStyle: "long") }
+invitation-sent = دعوت نامہ بھیج دیا گیا۔
+invitation-not-sent = دعوت نامہ نہیں بھیجا جا سکا۔ دوبارہ کوشش کریں۔
+nobody = تنظیم کا کوئی مشیر نہیں ہے۔
+since = { DATETIME($since, dateStyle: "long") } سے
+end = ختم کریں
+ended = یہ اب مشیر نہیں ہیں۔
+ask = کسی کو مشیر بننے کے لیے کہیں
+organization = ان کی تنظیم
+organization-note = ممبران اسے ان کے نام کے ساتھ دیکھتے ہیں۔
+is-member = یہ پہلے سے ممبر ہیں۔
+too-many = اس سے زیادہ مشیر نہیں ہو سکتے۔ پہلے کسی ایک کو ختم کریں۔

@@ -47,7 +47,7 @@ Everything the pages say is in `.ftl` files, one per language, in the
 [`@fairgarden/localization`](https://github.com/fairgarden/localization).
 They are in the languages id speaks: English and New York City's designated
 citywide languages under Local Law 30, Italian and German, listed in `lib/languages.ts`. The
-reasons someone cannot join come from the organization's policy, in its own
+things joining takes come from the organization's documents, in their own
 words. To add a language, add its `.ftl` beside `en.ftl` and a line to
 `lib/languages.ts`.
 
@@ -96,21 +96,23 @@ service's JWKS and answers with the `membership` claim:
 { "status": "active", "since": "2026-09-24T16:39:32.319Z", "roles": [], "nickname": "…" }
 ```
 
-Joining is the policy's decision: signing in does not make anyone a member.
-Someone who is not one yet sees what joining takes — members asks `admit`
-with what the id service vouches for about them and the member whose
-referral link they came with — and joins at the status it gives, or is told
-what stands in the way. What leaves the service is `release`'s decision; its
-reasons go back in the review, and the id service shows them to the member.
-Members makes referral links; `pnpm members add` adds founding members.
+Signing in does not make anyone a member. Who may join is the organization's to
+say, in its documents: members asks the policy there that answers
+`membership.fairgarden.org/policies/joining`. Where they ask for more than members can
+tell, such as having come to a meeting, somebody asks to join, whoever the
+documents leave it to (or any officer) confirms each thing, and they are a member
+once nothing is left. Where the documents say nothing of it, anyone with a verified
+email address may join.
 
-The built-in rules let anyone with a verified email address join, and release
-everything.
-[policies/members.rego](policies/members.rego) asks the same way, with places
-for an organization's rules, which a distribution builds on top and members'
-build copies in (`fg-dist policy use --minify`). [examples/admission](examples/admission)
-is an organization's rules for joining — probation, a
-referral from an active member, living in the area — to start from. Every
+A new organization is [set up](docs/app/%28lib%29/overview/setting-up/page.mdx)
+first: whoever opened its site lists its members, and they are invited once its
+documents say who may join. Members makes referral links, and
+`POST /api/v1alpha1/roleassignments` changes what a member is in production.
+
+The documents are the distribution's `policies/`, kept with
+[procedure](https://github.com/fairgarden/procedure). Members' build takes a copy
+(`fg-dist policy use --minify`), and procedure tells it what is adopted after that.
+[examples/admission](examples/admission) is what they look like. Every
 decision is recorded in `members_policy_decisions`, with the revision of the
 policy that made it, and `pnpm policy:log` exports them as JSON lines.
 

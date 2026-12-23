@@ -1,6 +1,8 @@
+import { arrive } from '@fairgarden/members/lib/arrival'
 import { completeSignIn } from '@fairgarden/members/lib/auth'
 import { href } from '@fairgarden/members/lib/href'
 import { refreshMember } from '@fairgarden/members/lib/members'
+import { nowVerified, openOrganization } from '@fairgarden/members/lib/organization'
 import { rememberPerson } from '@fairgarden/members/lib/remember'
 import { startSession, takeFlow } from '@fairgarden/members/lib/session'
 import { resolveSite } from '@fairgarden/members/lib/site'
@@ -32,8 +34,14 @@ export const GET = async (request: Request, { params }: Params) => {
   if (query.has('error')) return failed(query.get('error')!)
 
   try {
-    const { session, preferences } = await completeSignIn(site, search, flow)
-    await refreshMember(site.tenant, session.sub, session)
+    const { session, preferences, organizer } = await completeSignIn(site, search, flow)
+    if (organizer) {
+      await openOrganization(site.tenant, session.sub)
+      await nowVerified(site.tenant, session)
+    }
+    // Somebody who was one before there were accounts is one again, once it is them; and one who has joined since has what the list says of them.
+    const isMember = (await refreshMember(site.tenant, session.sub, session)) !== undefined
+    await arrive(site, { ...session, tenant: site.tenant }, { isMember })
     await startSession(site, session)
     // Back where they started, in the language they read: the id service may
     // have just asked them.

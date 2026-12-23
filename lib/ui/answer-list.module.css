@@ -1,0 +1,16 @@
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-4);
+  margin: 0;
+  max-inline-size: var(--fgd-measure-reading);
+}
+
+.answers dt {
+  color: var(--role-muted);
+}
+
+.answers dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

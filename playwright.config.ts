@@ -2,17 +2,21 @@ import { defineConfig, devices } from '@playwright/test'
 
 /**
  * Browser tests for the members service, run against a production build that
- * signs in with a mock id service (e2e/mock-id.ts): once with the built-in
- * rules, and once with an organization's policy on top. Nothing outside this
- * repository is needed: `pnpm test:e2e`.
+ * signs in with a mock id service (e2e/mock-id.ts): once with no
+ * organization's documents, once with some, and twice being set up: by one of
+ * the group, and by somebody who helps it. Nothing outside this repository is
+ * needed: `pnpm test:e2e`.
  *
  * The servers start in order, so the second serves the first one's build.
  */
 
 const MEMBERS = 'http://localhost:3120'
 const MOCK_ID = 'http://localhost:3121'
-/** The same build, running examples/admission: an organization's rules for joining. */
+/** The same build, going by examples/admission: an organization's documents. */
 const CLUB = 'http://localhost:3122'
+/** The same again, with nobody in it yet, and procedure to bring its documents. */
+const STARTING = 'http://localhost:3123'
+const HELPED = 'http://localhost:3124'
 
 const members = {
   // One tenant, so nothing has a tenant in its path.
@@ -38,7 +42,7 @@ export default defineConfig({
     {
       command: 'node e2e/mock-id.ts',
       url: `${MOCK_ID}/health`,
-      env: { MOCK_ID_PORT: '3121', MEMBERS_URL: MEMBERS, CLUB_URL: CLUB },
+      env: { MOCK_ID_PORT: '3121', MEMBERS_URL: MEMBERS, CLUB_URL: CLUB, STARTING_URL: STARTING, HELPED_URL: HELPED },
       reuseExistingServer: !process.env.CI,
     },
     {
@@ -65,11 +69,32 @@ export default defineConfig({
         // A service of its own to the mock id service, as its keys are.
         FG_MEMBERS_CLIENT_ID: 'club',
         FG_MEMBERS_URL: CLUB,
+        FG_MEMBERS_PROCEDURE_URL: `${MOCK_ID}/procedure`,
         FG_MEMBERS_DATA_DIR: 'e2e/.club',
         FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54422',
         E2E_POLICY: 'examples/admission',
         E2E_SKIP_BUILD: '1',
       },
     },
+    ...[
+      { url: STARTING, id: 'starting', port: '3123', database: '54423' },
+      { url: HELPED, id: 'helped', port: '3124', database: '54424' },
+    ].map(({ url, id, port, database }) => ({
+      command: 'node e2e/serve.ts',
+      url,
+      timeout: 120_000,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        ...members,
+        MEMBERS_PORT: port,
+        FG_MEMBERS_CLIENT_ID: id,
+        FG_MEMBERS_URL: url,
+        FG_MEMBERS_PROCEDURE_URL: `${MOCK_ID}/procedure`,
+        FG_MEMBERS_DATA_DIR: `e2e/.${id}`,
+        FG_MEMBERS_EMBEDDED_DATABASE_PORT: database,
+        E2E_POLICY: 'examples/admission',
+        E2E_SKIP_BUILD: '1',
+      },
+    })),
   ],
 })

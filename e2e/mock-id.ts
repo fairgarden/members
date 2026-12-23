@@ -1,7 +1,8 @@
 import { generateKeyPairSync, randomUUID } from 'node:crypto'
 import http from 'node:http'
-import { importJWK, SignJWT, type JWK } from 'jose'
+import { createRemoteJWKSet, decodeJwt, importJWK, jwtVerify, SignJWT, type JWK } from 'jose'
 import Provider from 'oidc-provider'
+import { mockProcedure } from './mock-procedure.ts'
 
 /**
  * Stands in for the id service, so the members service's browser tests need
@@ -9,12 +10,15 @@ import Provider from 'oidc-provider'
  * screens: any login, any password) that knows the members client, and
  * `POST /test/claimsreviews`, which signs a ClaimsReview the way the id
  * service does and sends it to members, returning what members answered; and
- * `GET /test/asked/<client ID>`, the scopes it last asked for.
+ * `GET /test/asked/<client ID>`, the scopes it last asked for. It takes an
+ * invitation as the id service does, and `GET /test/invited` is who was; `GET
+ * /test/told` is who procedure was told to have sign in again.
+ * Procedure is under `/procedure`: see `mock-procedure.ts`.
  *
  * Whatever login is typed is the account and its email address, and it says
- * what the id service would vouch for: living in Minneapolis, unless it has
- * `far` in it (San Francisco) or `nowhere` (not shared); and a verified email,
- * unless it has `unverified`.
+ * what the id service would vouch for: a verified email, unless it has
+ * `unverified` in it. One with `organizer` in it opened the site, until
+ * somebody there is invited.
  *
  * Run with `node e2e/mock-id.ts`; Playwright starts it.
  */
@@ -23,13 +27,16 @@ const PORT = Number(process.env.MOCK_ID_PORT ?? 3121)
 const ISSUER = `http://localhost:${PORT}`
 const MEMBERS = process.env.MEMBERS_URL ?? 'http://localhost:3120'
 // Every members server the tests run, by its client ID; the first is sent claims reviews.
-const SERVERS = { members: MEMBERS, club: process.env.CLUB_URL ?? 'http://localhost:3122' }
+const SERVERS = { members: MEMBERS, club: process.env.CLUB_URL ?? 'http://localhost:3122', starting: process.env.STARTING_URL ?? 'http://localhost:3123', helped: process.env.HELPED_URL ?? 'http://localhost:3124' }
 
 /** The logo members is given, named as the id service names one. */
 const LOGO = '0123456789abcdef0123456789abcdef.svg'
 
 const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
 const jwk = { ...(privateKey.export({ format: 'jwk' }) as JWK), kid: 'mock-id', alg: 'ES256', use: 'sig' }
+
+/** Who was invited, and where to. */
+const invited: { email: string; url: string; locale?: string }[] = []
 
 const provider = new Provider(ISSUER, {
   // As strict as the id service is: FAPI 2.0, for every client.
@@ -53,14 +60,14 @@ const provider = new Provider(ISSUER, {
   jwks: { keys: [jwk] } as never,
   cookies: { keys: ['mock-id'] },
   claims: {
-    openid: ['sub'],
+    openid: ['sub', 'organizer'],
     email: ['email', 'email_verified'],
     profile: ['name', 'locale', 'gender', 'pronouns'],
-    residential_address: ['residential_address'],
   },
   conformIdTokenClaims: false,
   // Whatever is typed as the login is the account, and its email address.
-  async findAccount(_ctx, sub) {
+  async findAccount(ctx, sub) {
+    const at = SERVERS[ctx.oidc?.client?.clientId as keyof typeof SERVERS]
     return {
       accountId: sub,
       async claims() {
@@ -70,14 +77,8 @@ const provider = new Provider(ISSUER, {
           email: sub.includes('unverified') ? null : sub,
           email_verified: !sub.includes('unverified'),
           name: `Member ${sub.split('@')[0]}`,
+          ...(sub.includes('organizer') && !invited.some(({ url }) => url === at) ? { organizer: true } : {}),
           ...(sub.includes('haitian') ? { locale: 'ht', gender: 'female' } : {}),
-          ...(sub.includes('nowhere')
-            ? {}
-            : {
-                residential_address: sub.includes('far')
-                  ? { locality: 'San Francisco', region: 'CA', postal_code: '94110', country: 'US' }
-                  : { locality: 'Minneapolis', region: 'MN', postal_code: '55401', country: 'US' },
-              }),
         }
       },
     }
@@ -93,22 +94,45 @@ provider.on('server_error', (_ctx, error) => console.error('[mock-id]', error))
 
 const signingKey = importJWK(jwk, 'ES256')
 
-/** Sign and send a ClaimsReview to members, as the id service would. */
-const sendReview = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+const bodyOf = async (req: http.IncomingMessage) => {
   let body = ''
   for await (const chunk of req) body += chunk
-  const { subject, client = { id: 'events', name: 'Events' }, purpose = 'Release' } = JSON.parse(body)
+  return JSON.parse(body)
+}
+
+/** Take an invitation from a service of one of the sites being set up, as the id service would. */
+const takeInvitation = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  const { spec } = await bodyOf(req)
+  const id = spec.url === SERVERS.helped ? 'helped' : 'starting'
+  const url = SERVERS[id]
+  await jwtVerify(String(req.headers.authorization).replace('Bearer ', ''), createRemoteJWKSet(new URL(`${url}/auth/jwks`)), {
+    issuer: id,
+    audience: ISSUER,
+    typ: 'fg-invitation+jwt',
+    subject: spec.email,
+  })
+  if (spec.email.includes('bounces')) res.statusCode = 502
+  else {
+    invited.push(spec)
+    res.statusCode = 201
+  }
+  res.end('{}')
+}
+
+/** Sign and send a ClaimsReview to members, as the id service would. */
+const sendReview = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  const { subject, client = { id: 'events', name: 'Events' }, purpose = 'Release', to = 'members' } = await bodyOf(req)
   const uid = randomUUID()
   const token = await new SignJWT({ scope: 'membership' })
     .setProtectedHeader({ alg: 'ES256', kid: jwk.kid, typ: 'fg-claims-review+jwt' })
     .setIssuer(ISSUER)
-    .setAudience('members')
+    .setAudience(to)
     .setSubject(subject)
     .setJti(uid)
     .setIssuedAt()
     .setExpirationTime('60s')
     .sign(await signingKey)
-  const answer = await fetch(`${MEMBERS}/api/v1alpha1/claimsreviews`, {
+  const answer = await fetch(`${SERVERS[to as keyof typeof SERVERS]}/api/v1alpha1/claimsreviews`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -121,18 +145,37 @@ const sendReview = async (req: http.IncomingMessage, res: http.ServerResponse) =
   res.end(JSON.stringify({ status: answer.status, uid, body: await answer.json() }))
 }
 
+/** Who procedure was told to have sign in again. That it checks who says so is procedure's own to test. */
+const told: string[] = []
+const takeEvent = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  let body = ''
+  for await (const chunk of req) body += chunk
+  told.push((decodeJwt(body).sub_id as { sub: string }).sub)
+  res.statusCode = 202
+  res.end()
+}
+
 const callback = provider.callback()
+const procedure = mockProcedure(`${ISSUER}/procedure`, SERVERS.club)
 
 http
   .createServer((req, res) => {
-    if (req.method === 'POST' && req.url === '/test/claimsreviews') {
-      sendReview(req, res).catch((error: unknown) => {
+    const taking = req.method === 'POST' ? ({ '/test/claimsreviews': sendReview, '/api/v1alpha1/invitations': takeInvitation } as const)[req.url as '/test/claimsreviews'] : undefined
+    if (taking) {
+      taking(req, res).catch((error: unknown) => {
         res.statusCode = 500
         res.end(String(error))
       })
       return
     }
+    if (req.method === 'POST' && req.url === '/procedure/api/v1alpha1/securityevents') {
+      takeEvent(req, res)
+      return
+    }
+    if (procedure(req, res)) return
     if (req.url === '/health') return res.end('ok')
+    if (req.url === '/test/invited') return res.end(JSON.stringify(invited))
+    if (req.url === '/test/told') return res.end(JSON.stringify(told))
     if (req.url?.startsWith('/test/asked/')) return res.end(asked.get(req.url.slice('/test/asked/'.length)))
     // What members goes by on this site, as the id service keeps it for every app.
     if (Object.keys(SERVERS).some((id) => req.url === `/api/v1alpha1/brands/${id}`)) {

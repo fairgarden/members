@@ -1,0 +1,22 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.one {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--size-px-1) var(--size-px-5);
+  padding-block: var(--size-px-3);
+  border-block-end: var(--border-size-1) solid var(--role-hairline);
+}
+
+/* As much of the line as there is beside the badge, and no less than a few words. */
+.one > :first-child {
+  flex: 1 1 24ch;
+}

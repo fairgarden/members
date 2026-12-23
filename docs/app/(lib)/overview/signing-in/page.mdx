@@ -14,16 +14,14 @@ through [openid-client](https://github.com/panva/openid-client).
   refreshes a member's email and name, and starts a session. Signing in does
   not make anyone a member: [joining](/overview/membership#joining) does.
   Nor does it take an email address: one they did not share, or have not
-  verified yet, is for the policy to ask for when they want to join. When
+  verified yet, is what joining asks for. When
   something goes wrong, it goes back to where they started, saying what.
 - `/auth/logout` ends the session here, then sends the browser to the id
   service to end it there, which asks the person to confirm. Only this
   service's own pages can post to it.
 
-What it asks for is the [policy's `scopes` decision](/overview/policy#scopes):
-`openid email profile`, enough to know who someone is and what to call them,
-and whatever the organization's rules for joining read — where they live,
-say. The id service asks the person before it shares any of it.
+It asks for `openid email profile`: enough to know who someone is, how to write to them and
+what to call them. The id service asks the person before it shares any of it.
 
 ## Its keys
 

@@ -1,108 +1,76 @@
 # Policy
 
-The members service asks the organization's policy three things, through
-[@fairgarden/policy](https://github.com/fairgarden/policy), as the id service
-does.
+Who may join is the organization's to say, in its documents. The members service asks
+them, through [@fairgarden/policy](https://github.com/fairgarden/policy), as the id
+service does.
 
-Each is answered by members' built-in rules until an organization's
-policy says otherwise.
+## What it asks of the organization's documents
 
-## `admit`
+An organization's policies are kept with
+[procedure](https://github.com/fairgarden/procedure), each with its words and the Rego a
+program reads them as. Members has no rules file of its own to add to. It asks whichever
+policy answers a [standard](https://github.com/fairgarden/policy), whatever the policy is
+called:
 
-May this person join, at what status, and if not, what stands in the way?
-Asked while they read the join page (`Preview`), and again when they ask to
-join (`Join`):
+| Standard, under `membership.fairgarden.org/policies/` | Asked | Where nothing answers |
+| --- | --- | --- |
+| `joining` | May this person join, by what is known of them? | Yes |
+| `applicants` | Who looks over somebody who wants to join? | Not said |
+| `confirming` | May somebody with these roles confirm what an applicant has done? | An `officer` may |
+| `starting-status` | Is a newcomer `active` or `probationary`? | `active` |
+| `application` | What is somebody [asked before they join](/overview/application), and which of it still needs an answer? | Nothing is asked |
+| `founding-members` | Who are the first members, where the organization is [only starting](/overview/setting-up)? | Not said |
+
+Procedure answers `confirming` by itself, from who the documents say looks applicants over,
+and who holds which position. It answers
+`procedure.fairgarden.org/policies/administering` too, from who they say looks after
+Members: whether somebody may [change the application](/overview/application#changing-what-is-asked) from here.
+Where nothing does, an `officer` may.
+
+### `joining`
+
+It is asked with what is known of somebody:
 
 ```json
 {
+  "tenant": "example.org",
   "user": { "name": "d4618cea-…" },
-  "purpose": "Join",
-  "applicant": {
-    "email": "ada@example.org",
-    "email_verified": true,
-    "name": "Ada",
-    "residential_address": { "locality": "Minneapolis", "postal_code": "55401", "country": "US" }
-  },
-  "referral": { "by": { "name": "…", "status": "active", "roles": ["founder"], "since": "2025-03-01T…" } }
+  "purpose": "Confirm",
+  "facts": { "vouched-by-member": true, "came-to-a-meeting": true, "applicant-hours": 1 },
+  "confirmed": { "came-to-a-meeting": "9b1f…", "applicant-hours": "9b1f…" }
 }
 ```
 
-`applicant` is what the id service vouches for, as far as they let it share:
-`email` is `null` until they verify it, and missing when they did not share it;
-`address` (where they receive post) and `residential_address` (where they
-live) only when the rules asked for them and they shared them, and as they
-gave them — id does not verify addresses. `referral` is there when they came with a member's link that still
-works.
-
 ```json
-{ "allow": false, "status": "active", "reasons": { "referral": "A member needs to refer you. Ask one for a referral link." } }
+{ "allow": false, "reasons": { "hours": "They complete two volunteer hours." }, "missing": [] }
 ```
 
-Every reason is shown to them. Built in: anyone with a verified
-email address may join, as `active`. An organization's rules add to that, and
-may give its reason, `email`, in their own words.
+`facts` are the ones the policy asks for. Members knows two by itself:
+`vouched-by-member`, where an active member [referred them](/overview/membership#referrals),
+and `form-completed`, once they have handed in the [application](/overview/application).
+The rest are confirmed by somebody, who `confirmed` names, for the record.
 
-## `scopes`
+The policy's METADATA says what each fact is, in words, under `custom.policy.facts`, and
+what has to be so, under `custom.policy.requirements`. Those are the questions on the
+applicant's page and the list the applicant sees. Procedure writes them. `purpose` is
+`Join` when they press the button, and `Confirm` when somebody has confirmed something. It
+is `Preview` for a page, which decides nothing and is not recorded.
 
-What to ask the id service for when someone signs in: `openid`, `email` and
-`profile`, and whatever else the organization's rules for joining read —
-`residential_address`, when who may join depends on where they live. When
-the rules need something the person held back, the join page offers to ask
-them again. They still choose, on
-the id service's consent screen.
+`examples/admission` is what such documents look like:
+
+```bash
+pnpm policy:test   # fg-policy test --dir examples/admission
+```
+
+The distribution builds the documents into one policy when it deploys, and members' build
+takes a copy (`fg-dist policy use --minify`) to run in process. On its own, outside a
+distribution, members has no policy to copy.
 
 ## `release`
 
-Which of a member's claims go to the service asking, and why not the rest:
-
-```json
-{
-  "user": { "name": "d4618cea-…" },
-  "client": { "id": "gallery", "name": "Gallery" },
-  "purpose": "Preview",
-  "claims": { "membership": { "status": "active", "roles": ["steward"] } }
-}
-```
-
-```json
-{ "claims": {}, "reasons": { "membership": "Only Events can see your membership." } }
-```
-
-The reasons go back to the id service in the review, and it shows them to the
-member on the consent screen. Built in: everything.
-
-## The organization's rules
-
-`policies/members.rego` asks these the way the built-in rules answer them,
-with places for an organization's own:
-
-```rego
-unmet[<requirement>] := <reason>   # something an applicant must do first
-status := <status>                 # what new members join as, when not "active"
-extra_scopes contains <scope>      # more to ask the id service for
-withheld[<claim>] := <reason>      # a claim kept from a service, or part of one: "membership.roles"
-```
-
-The organization writes them in its distribution's `policies/`, in package
-`fairgarden.members`. `examples/admission` is one: new members start
-on probation, referred by an active member, living in Minneapolis
-(and nobody, should its settings go missing) —
-
-```rego
-unmet["referral"] := "A member needs to refer you. Ask one for a referral link." if {
-	not input.referral.by.status == "active"
-}
-```
-
-The distribution builds members' rules and the organization's into one
-policy when it deploys, and members' build takes a copy (`fg-dist policy
-use`) to run in process. On its own, outside a distribution, members has no
-policy to copy, and its built-in rules decide.
-
-```bash
-pnpm policy:test                                           # members' rules and tests
-fg-policy test --base policies --dir examples/admission    # with an organization's on top
-```
+Which of a member's claims go to the service asking. All of them, which is members' own rule:
+the id service has asked the documents already whether that service may have a membership,
+and the member has agreed. What was sent is recorded.
 
 ## The terms of membership, for anyone to read
 
@@ -110,25 +78,25 @@ People know `/policy` as the terms of membership, and that is its title. Anyone 
 read it, signed in or not, as somebody does before they join. The join page links to it,
 and a member has it in the sidebar.
 
-First come the organization's own policies on joining and on being a member: each
-that answers a [standard](https://github.com/fairgarden/policy) under
+It has the organization's own policies on joining and on being a member: each that answers
+a [standard](https://github.com/fairgarden/policy) under
 `membership.fairgarden.org/policies/`, or that says so of itself, with
 `custom.shown_by: fairgarden.members` in its METADATA. They are read as they are in
 procedure, in the order the documents have them: the words that were adopted, from the
 `page.md` beside the policy, with the Rego a program reads them as folded away under
-them. Those words are what is binding. `examples/admission/bylaws` has two. Where a policy
-has no page, what its METADATA says of the decision is there instead.
+them. Those words are what is binding. `examples/admission/bylaws` has two pages. Where a
+policy has no page, what its METADATA says of the decision is there instead.
 
-What was [adopted since](#what-is-adopted-since) members was deployed is shown as
-it is now. Members decides nothing by these: it decides by its own rules, and what the
-organization adds to them.
+The number a policy has in the documents is left off its title, since these come from all
+over them. A member has a link under each to where it is in the bylaws or the policies and
+procedures, by that number, in procedure.
 
-Those come after, with what each decision is for, and can be downloaded from
-the page, or from `/api/v1alpha1/policies/current/bundle`, for an `opa` of their own.
+They can be downloaded from the page, or from `/api/v1alpha1/policies/current/bundle`, for
+an `opa` of one's own.
 
 ### What it does not show
 
-Both are shown wherever they are kept, in a private repository too: whoever joins is owed
+They are shown wherever they are kept, in a private repository too: whoever joins is owed
 them. These are left out, and the page says that something is:
 
 - what they go by besides, unless anybody can read it already, in a public repository;
@@ -136,16 +104,15 @@ them. These are left out, and the page says that something is:
 - a page that has the words of one of those on it as well: the policy's own METADATA
   says it instead.
 
-An applicant is still told each reason they cannot join yet.
+An applicant is still told everything that joining takes.
 
 ## What is adopted since
 
 An organization's rules change between deployments, on the dashboard of
 procedure, where its documents are kept. Procedure tells members when something
 is adopted, at `/api/v1alpha1/policydeliveries`, and members fetches its part of
-the policy, compiled with its own rules, and keeps it in
-`members_delivered_policies`. So whatever procedure says, it says once, and
-members can decide by it with procedure down.
+the policy and keeps it in `members_delivered_policies`. It decides by that from then
+on, with procedure down too.
 
 Mounted beside procedure in a monolith, it works out where that is. Elsewhere,
 `FG_MEMBERS_PROCEDURE_URL` says, and it takes a delivery from nobody else: each
@@ -153,17 +120,13 @@ is signed with a key procedure publishes at its `/auth/jwks`. How it works is
 in the docs of [@fairgarden/policy](https://github.com/fairgarden/policy),
 under *Deploying*.
 
-Nothing is decided by it yet: members still runs what it was deployed with.
-
 ## Every decision is recorded
 
 In `members_policy_decisions`, in OPA's decision log format, labelled with
 the revision of the policy that made it, and kept
-`FG_MEMBERS_POLICY_LOG_RETENTION_DAYS` (400). Every revision members runs is
-kept in `members_policy_revisions`. What is not needed is left out: the
-claims on offer (the result records what left), and an applicant's email,
-name and addresses (their `sub` says who, the result whether it counted, and
-most who apply never join).
+`FG_MEMBERS_POLICY_LOG_RETENTION_DAYS` (400): what is older is deleted once a day. Every revision members runs is
+kept in `members_policy_revisions`. Who somebody is, beyond their `sub`, is in none of
+it, nor are the claims on offer to a service: the result records what left.
 
 ```bash
 pnpm policy:log --subject d4618cea-… --since 30d
@@ -171,6 +134,12 @@ pnpm policy:log --subject d4618cea-… --since 30d
 
 ## Failing closed
 
-If the policy cannot be evaluated, nobody joins — they are told joining is
-unavailable — and nothing is released. Signing in still works, asking only
-for what membership needs.
+If the policy cannot be evaluated, nobody joins and nobody can confirm anything: they
+are told joining is unavailable. So are they where what the
+[application](/overview/application) asks cannot be told, and what somebody was handing
+in is kept for later. Signing in still works.
+
+Members goes by the documents it was last given after it is deployed again, until procedure
+has given it the ones for that deployment. It does not start while
+`FG_MEMBERS_POLICY_PACKAGE` is set, which named the rules it asked before there were
+documents to ask: they would be passed over without a word.

@@ -7,7 +7,7 @@ const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 
 let count = 0
-/** The mock id service reads `far`, `nowhere`, `unverified` and `haitian` in a login; see mock-id.ts. */
+/** The mock id service reads `unverified` and `haitian` in a login; see mock-id.ts. */
 const uniqueEmail = (label: string) => `${label}-${Date.now().toString(36)}-${process.pid}-${(count += 1)}@example.com`
 
 /** Sign in through the mock id service's development screens, starting at `start`. */
@@ -200,11 +200,8 @@ test.describe('the members service', () => {
       .trim()
       .split('\n')
     const entries = lines.map((line) => JSON.parse(line))
-    // Joining was decided too: shown the page, then asked.
-    expect(entries.filter((entry) => entry.path === 'fairgarden/members/admit').map((entry) => entry.input.purpose)).toEqual([
-      'Preview',
-      'Join',
-    ])
+    // Joining was decided too, when they asked: not when they were shown the page.
+    expect(entries.filter((entry) => entry.path === 'org/fairgarden/membership/policies/joining/decision').map((entry) => entry.input.purpose)).toEqual(['Join'])
     expect(entries.find((entry) => entry.path === 'fairgarden/members/release')).toMatchObject({
       path: 'fairgarden/members/release',
       input: { user: { name: email }, client: { id: 'gallery' }, purpose: 'Release' },
@@ -480,98 +477,304 @@ test.describe('the members service', () => {
   test('publishes its API, Kubernetes style', async ({ request }) => {
     expect(await (await request.get('/api')).json()).toMatchObject({ kind: 'APIVersions', versions: ['v1alpha1'] })
     const resources = await (await request.get('/api/v1alpha1')).json()
-    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews', 'policies/bundle', 'policydeliveries', 'keyrotations'])
+    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews', 'policies/bundle', 'policydeliveries', 'keyrotations', 'roleassignments'])
     expect(await (await request.get('/api/openapi/v3')).json()).toMatchObject({ openapi: '3.1.0' })
   })
 })
 
-test.describe("an organization's rules for joining", () => {
-  // The same build, running examples/admission on top of members' own rules.
+test.describe("an organization's documents on joining", () => {
+  // The same build, going by examples/admission.
   test.use({ baseURL: CLUB })
 
-  /** A founder, added the way an organization adds its first members. */
-  const founder = (email: string) =>
-    execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email], {
+  /** Somebody the club has already, added the way an organization adds its first members. */
+  const cli = (...args: string[]) =>
+    execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), ...args], {
       cwd: ROOT,
       env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54422' },
       stdio: 'ignore',
     })
+  const founder = (email: string, ...more: string[]) => {
+    cli('db', 'migrate')
+    cli('members', 'add', '--sub', email, '--email', email, ...more)
+  }
 
-  test('asks where someone lives, because they depend on it', async ({ page, request }) => {
+  /** Answer everything the application needs, as somebody who wants to join. */
+  const fillIn = async (page: Page) => {
+    await page.getByRole('link', { name: 'Fill In the Application' }).click()
+    await page.getByRole('radio', { name: 'No', exact: true }).click()
+    await page.getByLabel('Why do you want to be a member?').fill('To grow food with my neighbors.')
+    await page.getByRole('radio', { name: 'Gardening' }).click()
+    await page.getByRole('checkbox', { name: 'I understand that members come to the meeting each month.' }).click()
+  }
+
+  /** One of the things joining takes, and whether it says it is done. */
+  const requirement = (page: Page, words: string) => page.getByRole('main').getByRole('listitem').filter({ hasText: words })
+
+  test('ask the id service for no more than who somebody is, whatever they are about', async ({ page, request }) => {
     await page.goto('/')
     const left = page.waitForRequest((sent) => sent.url().startsWith(`${MOCK_ID}/auth`))
     await page.getByRole('link', { name: 'Sign In' }).click()
     // Asked of the id service by members itself: the browser carries only a reference to it.
     expect([...new URL((await left).url()).searchParams.keys()].sort()).toEqual(['client_id', 'request_uri'])
-    const scope = await (await request.get(`${MOCK_ID}/test/asked/club`)).text()
-    expect(scope.split(' ')).toEqual(['openid', 'email', 'profile', 'residential_address'])
+    expect(await (await request.get(`${MOCK_ID}/test/asked/club`)).text()).toBe('openid email profile')
   })
 
-  test('tell an applicant everything they need to do first', async ({ page }) => {
-    await signIn(page, uniqueEmail('nowhere-unverified'))
+  test('say everything joining takes, to somebody who cannot ask yet too', async ({ page }) => {
+    await signIn(page, uniqueEmail('unverified'))
     await expect(page.getByText('Before you can join:')).toBeVisible()
     await expect(page.getByText('Verify your email address: open the link we sent you.', { exact: false })).toBeVisible()
-    await expect(page.getByText('A member needs to refer you. Ask one for a referral link.')).toBeVisible()
-    await expect(page.getByText('Share where you live with Members, so we can check it is in Minneapolis.')).toBeVisible()
-    // What to do about it: share what was held back, fix it at the id service, and look again.
-    await expect(page.getByRole('link', { name: 'Share More With Members' })).toHaveAttribute('href', /consent/)
+    for (const words of ['An active member refers them.', 'They live in Minneapolis.', 'They help in the garden for at least two hours.']) {
+      await expect(requirement(page, words)).toContainText('Still to do')
+    }
+    // What to do about it: fix it at the id service, and look again.
     await expect(page.getByRole('link', { name: 'Go to Your Account' })).toHaveAttribute('href', `${MOCK_ID}/account`)
     await expect(page.getByRole('link', { name: 'Check Again' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Join' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Join/ })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Read the terms of membership' })).toHaveAttribute('href', '/policy')
   })
 
-  test('are shown to anyone, with what members ships, and to download', async ({ page, request }) => {
+  test('are shown to anyone, in their own words, and to download', async ({ page, request }) => {
     await page.goto('/policy')
     await expect(page.getByRole('heading', { name: 'Terms of membership', level: 1 })).toBeVisible()
-    // The organization's own words, as its bylaws have them, with the rules they are read as folded away.
-    await expect(page.getByRole('heading', { name: 'Section 2.1: Who may join' })).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: /^\(b\)\s*they live in Minneapolis\.$/ })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Section 2.2: Members’ rights' })).toBeVisible()
-    await expect(page.getByText('package handbook.club.policies.joining', { exact: false })).toBeHidden()
-    await page.getByRole('button', { name: 'Read the Rego' }).first().click()
-    await expect(page.getByText('package handbook.club.policies.joining', { exact: false })).toBeVisible()
-    await page.getByRole('button', { name: 'Hide the Rego' }).click()
+    // As its bylaws have them, without their numbers there, and with the rules they are read as folded away.
+    await expect(page.getByRole('heading', { name: 'Who may join', exact: true })).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: /^\(b\)\s*they live in Minneapolis;$/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Members’ rights', exact: true })).toBeVisible()
+    const rules = page.getByText('package handbook.club.policies.joining', { exact: false })
+    await expect(rules).toBeHidden()
+    const folded = page.getByRole('button', { name: 'Read the Rego' })
+    await expect(folded.first()).toBeVisible()
+    for (let left = await folded.count(); left > 0; left -= 1) await folded.first().click()
+    await expect(rules).toBeVisible()
 
-    await expect(page.getByText('Who may join', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: /^Read examples\/admission\// }).first().click()
-    await expect(page.getByText('The organization’s', { exact: true }).filter({ visible: true })).toHaveCount(1)
-    await expect(page.getByText('A member needs to refer you.', { exact: false })).toBeVisible()
     const file = await request.get('/api/v1alpha1/policies/current/bundle')
     expect(file.headers()['content-disposition']).toMatch(/^attachment; filename="policy-.+\.tar\.gz"$/)
     expect((await request.get('/api/v1alpha1/policies/never/bundle')).status()).toBe(404)
   })
 
-  test('admit a neighbour an active member referred, on probation', async ({ page, browser }) => {
-    const email = uniqueEmail('founder')
-    founder(email)
-    await signIn(page, email)
+  test('have somebody ask, and an officer confirm what they have done, until they are a member', async ({ page, browser }) => {
+    const [bramble, officer] = [uniqueEmail('bramble'), uniqueEmail('officer')]
+    founder(bramble)
+    founder(officer, '--role', 'officer')
+    await signIn(page, bramble)
     const link = await referralLink(page)
+    // Nothing of the applicants for a member who is no officer.
+    await expect(page.getByRole('link', { name: 'People asking to join' })).toHaveCount(0)
+    await page.goto('/applicants')
+    await expect(page).toHaveURL('/')
 
     const applicant = await (await browser.newContext()).newPage()
-    await signIn(applicant, uniqueEmail('neighbour'), `${link.pathname}${link.search}`)
-    await expect(applicant.getByText('You can join now, as a probationary member.')).toBeVisible()
-    await join(applicant)
+    const email = uniqueEmail('neighbor')
+    await signIn(applicant, email, `${link.pathname}${link.search}`)
+    await expect(applicant.getByText('A member referred you.')).toBeVisible()
+    await expect(requirement(applicant, 'An active member refers them.')).toContainText('Done')
+    await expect(requirement(applicant, 'They live in Minneapolis.')).toContainText('Still to do')
+    await fillIn(applicant)
+    await applicant.getByRole('button', { name: 'Hand In Your Application' }).click()
+    await expect(applicant.getByText(/^You asked to join on /)).toBeVisible()
+    await expect(applicant.getByText('Who to ask: the membership secretary.')).toBeVisible()
+    await expect(applicant.getByRole('button', { name: 'Ask to Join' })).toHaveCount(0)
+    await expect(requirement(applicant, 'An active member refers them.')).toContainText('Done')
+
+    const theirs = await (await browser.newContext()).newPage()
+    await signIn(theirs, officer)
+    await theirs.getByRole('link', { name: 'See Who Is Asking' }).click()
+    await expect(theirs.getByRole('heading', { name: 'People asking to join', level: 1 })).toBeVisible()
+    const name = `Member ${email.split('@')[0]}`
+    await expect(theirs.locator('#applicants li').filter({ hasText: name })).toContainText('1 of 3 done')
+    await theirs.getByRole('link', { name }).click()
+    await expect(theirs.getByRole('heading', { name, level: 1 })).toBeVisible()
+    await expect(theirs.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'People asking to join' })).toHaveAttribute('aria-current', 'page')
+    // What they answered is beside what there is to say of them.
+    await expect(theirs.getByRole('region', { name: 'What they answered' }).or(theirs.locator('section').filter({ hasText: 'What they answered' }))).toContainText('To grow food with my neighbors.')
+    // What Members knows by itself is not asked.
+    await expect(theirs.getByRole('radiogroup')).toHaveCount(1)
+    await theirs.getByRole('radiogroup', { name: 'They live in Minneapolis' }).getByRole('radio', { name: 'Yes' }).click()
+    await theirs.getByRole('textbox', { name: 'The hours they have helped in the garden' }).fill('1')
+    await theirs.getByRole('button', { name: 'Save' }).click()
+    await expect(theirs.getByText('Still to do')).toHaveCount(1)
+    await expect(theirs.getByRole('radio', { name: 'Yes' })).toBeChecked()
+
+    await applicant.reload()
+    await expect(requirement(applicant, 'They live in Minneapolis.')).toContainText('Done')
+    await expect(requirement(applicant, 'They help in the garden for at least two hours.')).toContainText('Still to do')
+
+    await theirs.getByRole('textbox', { name: 'The hours they have helped in the garden' }).fill('2')
+    await theirs.getByRole('button', { name: 'Save' }).click()
+    await expect(theirs.getByText(`${name} is a member now.`)).toBeVisible()
+    await expect(theirs.locator('#applicants li').filter({ hasText: name })).toHaveCount(0)
+
+    await applicant.reload()
+    await expect(applicant.getByRole('heading', { name: 'Membership' })).toBeVisible()
     await expect(applicant.getByText('Probationary')).toBeVisible()
 
     // A probationary member's referral does not count.
     const second = await referralLink(applicant)
     const next = await (await browser.newContext()).newPage()
     await signIn(next, uniqueEmail('second'), `${second.pathname}${second.search}`)
-    await expect(next.getByText('A member needs to refer you. Ask one for a referral link.')).toBeVisible()
+    await expect(requirement(next, 'An active member refers them.')).toContainText('Still to do')
   })
 
-  test('admit only people who live in the area', async ({ page, browser }) => {
-    const email = uniqueEmail('founder')
-    founder(email)
+  test('have an application, which somebody can go on with later, change, take back, and delete once they are a member', async ({ page, browser }) => {
+    const email = uniqueEmail('undecided')
     await signIn(page, email)
-    const link = await referralLink(page)
+    await page.getByRole('link', { name: 'Fill In the Application' }).click()
+    await expect(page.getByRole('heading', { name: 'Your application', level: 1 })).toBeVisible()
+    // What only some are asked is there once they are one of them.
+    await expect(page.getByLabel('Who was it?')).toBeHidden()
+    await page.getByRole('radio', { name: 'Yes' }).click()
+    await page.getByLabel('Who was it?').fill('Bramble')
+    await page.getByLabel('Why do you want to be a member?').fill('To grow food.')
+    await page.getByRole('button', { name: 'Hand In Your Application' }).click()
 
-    const applicant = await (await browser.newContext()).newPage()
-    await signIn(applicant, uniqueEmail('far'), `${link.pathname}${link.search}`)
-    await expect(applicant.getByText('Membership is open to people who live in Minneapolis.')).toBeVisible()
-    await expect(applicant.getByRole('button', { name: 'Join' })).toHaveCount(0)
-    // They shared where they live; sharing again would not change it.
-    await expect(applicant.getByRole('link', { name: 'Share More With Members' })).toHaveCount(0)
+    await expect(page.getByText('2 questions still need an answer.')).toBeVisible()
+    await expect(page.getByText('This needs an answer.')).toHaveCount(1)
+    await expect(page.getByText('You have to agree to this to join.')).toHaveCount(1)
+    // And is said with each, to somebody who hears the page.
+    await expect(page.locator('[role=radiogroup][aria-invalid=true]')).toHaveAccessibleDescription(/This needs an answer\.$/)
+    await expect(page.getByRole('checkbox', { name: 'I understand that members come to the meeting each month.' })).toHaveAccessibleDescription(/You have to agree to this to join\./)
+    await expect(page.getByLabel('Who was it?')).toHaveValue('Bramble')
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Go On With Your Application' }).click()
+    await expect(page.getByLabel('Why do you want to be a member?')).toHaveValue('To grow food.')
+    await page.getByRole('radio', { name: 'Building things' }).click()
+    await page.getByRole('checkbox', { name: 'The accounts' }).click()
+    await page.getByRole('checkbox', { name: 'I understand that members come to the meeting each month.' }).click()
+    await page.getByRole('button', { name: 'Hand In Your Application' }).click()
+    await expect(page.getByText(/^You asked to join on /)).toBeVisible()
+
+    await page.getByRole('link', { name: 'Change My Answers' }).click()
+    await expect(page.getByRole('checkbox', { name: 'The accounts' })).toBeChecked()
+    await page.getByRole('radio', { name: 'Gardening' }).click()
+    await page.getByRole('button', { name: 'Hand In Your Application' }).click()
+    await page.getByRole('button', { name: 'Take Back My Request' }).click()
+    await page.getByRole('link', { name: 'Fill In the Application' }).click()
+    await expect(page.getByLabel('Why do you want to be a member?')).toHaveValue('')
+
+    await page.goto('/')
+    await fillIn(page)
+    await page.getByRole('button', { name: 'Hand In Your Application' }).click()
+    await expect(page.getByText(/^You asked to join on /)).toBeVisible()
+    // Welcomed by whoever could: what they answered is still there, for both of them.
+    const officer = uniqueEmail('officer')
+    founder(officer, '--role', 'officer')
+    founder(email)
+    const theirs = await (await browser.newContext()).newPage()
+    await signIn(theirs, officer)
+    await theirs.goto('/applicants')
+    await theirs.locator('#newcomers').getByRole('link', { name: email.split('@')[0] }).click()
+    await expect(theirs.getByText('To grow food with my neighbors.')).toBeVisible()
+    await page.goto('/profile')
+    await expect(page.getByText('To grow food with my neighbors.')).toBeVisible()
+    await page.getByRole('button', { name: 'Delete My Answers' }).click()
+    await expect(page.getByText('To grow food with my neighbors.')).toHaveCount(0)
+    await theirs.reload()
+    await expect(theirs).toHaveURL('/applicants')
+  })
+
+  test('leave it to whoever looks them over to turn somebody down, who is told, and can ask again', async ({ page, browser }) => {
+    const [email, officer] = [uniqueEmail('hasty'), uniqueEmail('officer')]
+    founder(officer, '--role', 'officer')
+    await signIn(page, email)
+    await fillIn(page)
+    await page.getByRole('button', { name: 'Hand In Your Application' }).click()
+    await expect(page.getByText(/^You asked to join on /)).toBeVisible()
+
+    const theirs = await (await browser.newContext()).newPage()
+    const name = `Member ${email.split('@')[0]}`
+    await signIn(theirs, officer)
+    await theirs.goto('/applicants')
+    await theirs.getByRole('link', { name }).click()
+    // Changing what they answered, they have left something out: nobody decides by what is not finished.
+    await page.goto('/join')
+    await page.getByLabel('Why do you want to be a member?').fill('')
+    await page.getByRole('button', { name: 'Hand In Your Application' }).click()
+    await expect(page.getByText('One question still needs an answer.')).toBeVisible()
+    await expect(page.getByLabel('Why do you want to be a member?')).toHaveAttribute('aria-invalid', 'true')
+    await theirs.reload()
+    await expect(theirs.getByText('They\u0027re changing what they answered.')).toBeVisible()
+    await expect(theirs.getByRole('button', { name: 'Save' })).toHaveCount(0)
+
+    await theirs.getByRole('button', { name: 'Turn Down' }).click()
+    await expect(theirs.getByText(`${name} was turned down.`)).toBeVisible()
+    await expect(theirs.locator('#applicants li').filter({ hasText: name })).toHaveCount(0)
+    await page.goto('/')
+    await expect(page.getByText(/^You asked to join, and were turned down on /)).toBeVisible()
+    await page.getByRole('link', { name: 'Go On With Your Application' }).click()
+    await page.getByLabel('Why do you want to be a member?').fill('To grow food, still.')
+    await page.getByRole('button', { name: 'Hand In Your Application' }).click()
+    await expect(page.getByText(/^You asked to join on /)).toBeVisible()
+    await expect(page.getByText(/turned down/)).toHaveCount(0)
+    await theirs.goto('/applicants')
+    await expect(theirs.locator('#applicants li').filter({ hasText: name })).toContainText('0 of 3 done')
+  })
+
+  test('have what is asked changed by whoever looks after it, and sent to where it is approved', async ({ page }) => {
+    const [member, officer] = [uniqueEmail('plain'), uniqueEmail('officer')]
+    founder(member)
+    founder(officer, '--role', 'officer')
+    await signIn(page, member)
+    await expect(page.getByRole('link', { name: 'Application form' })).toHaveCount(0)
+    await page.goto('/application-form')
+    await expect(page).toHaveURL('/')
+    await page.context().clearCookies()
+
+    await signIn(page, officer)
+    await open(page, 'Application form')
+    // They have not let Members write for them: it asks them there, and they come back.
+    await page.getByRole('link', { name: 'Go to Procedure to Allow It' }).click()
+    await expect(page).toHaveURL('/application-form')
+    await page.getByRole('button', { name: 'Change It' }).click()
+
+    const parts = page.getByRole('main').getByRole('listitem')
+    await expect(parts).toHaveCount(4)
+    await expect(parts.nth(2)).toContainText('Follows “Did a member tell you about us?”')
+    await page.getByRole('link', { name: 'Add a Question' }).click()
+    await page.getByLabel('The question').fill('What would you like to help with?')
+    await expect(page.getByLabel('What they can pick')).toBeHidden()
+    await page.getByRole('radio', { name: 'Any from a list' }).click()
+    await page.getByLabel('What they can pick').fill('Events')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(parts).toHaveCount(5)
+    // Nothing to send until it can be answered.
+    await expect(parts.nth(4)).toContainText('Write at least two answers to pick from.')
+    await expect(page.getByRole('button', { name: 'Send for Approval' })).toHaveCount(0)
+    await parts.nth(4).getByRole('link').click()
+    await page.getByLabel('What they can pick').fill('Events\nPlanting')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Move “What would you like to help with?” Up' }).click()
+    await expect(parts.nth(3)).toContainText('What would you like to help with?')
+    await parts.nth(1).getByRole('link').click()
+    await page.getByRole('button', { name: 'Remove It' }).click()
+    await expect(parts).toHaveCount(4)
+    // It followed the one that is gone.
+    await expect(parts.nth(1)).not.toContainText('Follows')
+
+    await page.getByRole('link', { name: 'See It as an Applicant Does' }).click()
+    await expect(page.getByRole('checkbox', { name: 'Planting' })).toBeVisible()
+    await page.getByRole('link', { name: 'Application form' }).first().click()
+    await page.getByLabel('What did you change, and why?').fill('We need more help.')
+    await page.getByRole('button', { name: 'Send for Approval' }).click()
+    await expect(page.getByText("It's waiting for approval.")).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Open It in Procedure' })).toHaveAttribute('href', `${MOCK_ID}/procedure/drafts/1`)
+    // Changed again, it goes on from there.
+    await page.getByRole('button', { name: 'Change It More' }).click()
+    await expect(parts.nth(2)).toContainText('What would you like to help with?')
+    await page.getByRole('button', { name: 'Discard My Change' }).click()
+    await expect(page.getByText("It's waiting for approval.")).toBeVisible()
+  })
+
+  test('have what is asked shown and not changed, where it is kept elsewhere', async ({ page }) => {
+    const officer = uniqueEmail('kept')
+    founder(officer, '--role', 'officer')
+    await signIn(page, officer)
+    await open(page, 'Application form')
+    await expect(page.getByText('This comes with your site, and is changed in its repository.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'See the Policy in Procedure' })).toBeVisible()
+    // Nothing to allow, nor to start, that would be refused in the end.
+    await expect(page.getByRole('link', { name: 'Go to Procedure to Allow It' })).toHaveCount(0)
+    await expect(page.getByRole('main').getByRole('button', { name: 'Change It' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'See It as an Applicant Does' }).click()
+    await expect(page.getByText('Why do you want to be a member?')).toBeVisible()
   })
 })

@@ -1,0 +1,15 @@
+name = Nombre
+email = Correo electrónico
+invite = Invitar
+invited-on = Invitación del { DATETIME($invited, dateStyle: "long") }
+invitation-sent = Se envió la invitación.
+invitation-not-sent = No se pudo enviar la invitación. Inténtelo de nuevo.
+nobody = Nadie asesora a la organización.
+since = Desde el { DATETIME($since, dateStyle: "long") }
+end = Terminar
+ended = Esa persona ya no asesora a la organización.
+ask = Pedir asesoría a alguien
+organization = La organización de esa persona
+organization-note = Los miembros la ven junto a su nombre.
+is-member = Esa persona ya es miembro.
+too-many = No puede haber más. Termine primero la asesoría de alguien.

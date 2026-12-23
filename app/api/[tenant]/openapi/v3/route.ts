@@ -4,8 +4,8 @@ import { resolveSite } from '@fairgarden/members/lib/site'
 // reviews the site's id service sends, whose schema is the id service's own,
 // referenced rather than copied so the two cannot drift; the organization's
 // policy, which procedure delivers, and which anyone can have as far as it is
-// members' own; and replacing the keys members signs in
-// with.
+// members' own; and, for whoever runs the deployment, replacing the keys
+// members signs in with, and saying what somebody is to the organization.
 export const GET = async (request: Request, { params }: { params: Promise<{ tenant: string }> }) => {
   const site = resolveSite((await params).tenant, request.headers)
   if (!site) return Response.json({ kind: 'Status', code: 404, reason: 'NotFound' }, { status: 404 })
@@ -31,6 +31,30 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
             type: 'array',
             items: { type: 'object', properties: { tenant: { type: 'string' }, name: { type: 'string' } } },
           },
+        },
+      },
+    },
+  }
+  const assignment = {
+    type: 'object',
+    required: ['spec'],
+    properties: {
+      apiVersion: { const: 'members.fairgarden.org/v1alpha1' },
+      kind: { const: 'RoleAssignment' },
+      spec: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['email', 'roles'],
+        properties: {
+          email: { type: 'string', format: 'email', description: 'The address they sign in with.' },
+          roles: { type: 'array', items: { type: 'string' }, description: 'What they are, as the organization’s documents call it. It takes the place of the roles they have.' },
+        },
+      },
+      status: {
+        type: 'object',
+        readOnly: true,
+        properties: {
+          member: { type: 'object', properties: { name: { type: 'string' }, status: { type: 'string' }, roles: { type: 'array', items: { type: 'string' } } } },
         },
       },
     },
@@ -87,9 +111,9 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
       '/api/v1alpha1/policies/{name}/bundle': {
         get: {
           operationId: 'readPolicyBundle',
-          summary: 'Download the policy members goes by',
+          summary: 'Download the organization’s policy on membership',
           description:
-            'The rules members decides by, and whatever those go by, as an Open Policy Agent bundle: any `opa` reads it, so anyone can check a decision for themselves. What is kept in a private repository, or was adopted since on a dashboard, is left out. `current`, or the revision in force.',
+            'What members goes by on who may join and what a member is, as an Open Policy Agent bundle: any `opa` reads it, so anyone can check a decision for themselves. What the organization keeps to itself is left out. `current`, or the revision in force.',
           security: [],
           parameters: [{ name: 'name', in: 'path', required: true, schema: { type: 'string' } }],
           responses: {
@@ -130,6 +154,22 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
           },
           'x-kubernetes-action': 'create',
           'x-kubernetes-group-version-kind': { group: 'members.fairgarden.org', version: 'v1alpha1', kind: 'KeyRotation' },
+        },
+      },
+      '/api/v1alpha1/roleassignments': {
+        post: {
+          operationId: 'createRoleAssignment',
+          summary: 'Say what somebody is to the organization',
+          description:
+            'By the address they sign in with. Somebody who asked to join, and is not a member, becomes one. For the first officer of a site, who can then confirm what others who ask to join have done. Authorized by `FG_OPERATOR_TOKEN`, each value of which works once.',
+          security: [{ operator: [] }],
+          requestBody: { required: true, content: { 'application/json': { schema: assignment } } },
+          responses: {
+            201: { description: 'Done: who they are now, in `status.member`', content: { 'application/json': { schema: assignment } } },
+            default: { description: 'An error', content: { 'application/json': { schema: statusSchema } } },
+          },
+          'x-kubernetes-action': 'create',
+          'x-kubernetes-group-version-kind': { group: 'members.fairgarden.org', version: 'v1alpha1', kind: 'RoleAssignment' },
         },
       },
     },

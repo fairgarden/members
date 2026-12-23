@@ -59,17 +59,34 @@ export interface Messages {
    */
   DownloadPolicy: Message<Record<never, never>>
   /**
+   * Under one of them, for a member: a link to where it is in the organization's documents.
+   * Variables:
+   *   $number (String) - Such as “3.2”, or “3.2(1)”.
+   *
    * ```ftl
-   * rules = The rules behind this
+   * cited-bylaws = Section { $number } of the bylaws
    * ```
    */
-  Rules: Message<Record<never, never>>
+  CitedBylaws: Message<{
+    /**
+     * Such as “3.2”, or “3.2(1)”.
+     */
+    number: string
+  }>
   /**
+   * Variables:
+   *   $place (String) - Such as “Joining, 1.2”.
+   *
    * ```ftl
-   * rules-note = The rules as they run here: who may join, and what other services learn about a membership.
+   * cited-procedures = { $place }, in the policies and procedures
    * ```
    */
-  RulesNote: Message<Record<never, never>>
+  CitedProcedures: Message<{
+    /**
+     * Such as “Joining, 1.2”.
+     */
+    place: string
+  }>
   /**
    * Variables:
    *   $path (String) - The file's path.
