@@ -4,6 +4,8 @@ members-description = 내 회원 자격과 커뮤니티에 공유하는 정보�
 ## Said in more than one place
 
 optional = (선택 사항)
+yes = 예
+no = 아니요
 status-error = 오류
 status-information = 안내
 status-warning = 주의
@@ -39,6 +41,7 @@ error-access-denied = 로그인을 취소하셨습니다.
 error-expired = 로그인하는 데 시간이 너무 오래 걸렸습니다. 다시 시도해 주세요.
 error-sign-in-failed = 로그인하지 못했습니다. 다시 시도해 주세요.
 error-referral-unavailable = 이 추천 링크는 이미 사용되었거나 만료되었습니다. 새 링크를 요청해 주세요.
+error-kept-for-later = 작성한 내용은 저장되어 있습니다. 지금은 가입하실 수 없으니 나중에 다시 제출해 주세요.
 error-unknown = 문제가 발생했습니다. 다시 시도해 주세요.
 
 ## Becoming a member
@@ -63,6 +66,19 @@ signed-in-as = 로그인한 계정: { $who }
 
 ## Membership
 
+join-asks-lede = 이곳에 가입하려면 다음이 필요합니다.
+requirement-done = 완료
+requirement-left = 남음
+ask-to-join = 가입 신청하기
+ask-to-join-note = 신청하시면 단체 담당자가 이 항목들을 함께 살펴보고 끝난 것을 표시합니다. 모두 끝나면 회원이 되십니다.
+asked-to-join = { DATETIME($applied, dateStyle: "long") }에 가입을 신청하셨습니다.
+asked-to-join-note = 단체 담당자가 끝난 항목을 하나씩 표시합니다. 모두 끝나면 회원이 되십니다.
+who-to-ask = 문의할 곳: { $who }.
+add-referral = 이 추천 추가하기
+withdraw-request = 신청 취소하기
+turned-down = { DATETIME($declined, dateStyle: "long") }에 가입 신청이 받아들여지지 않았습니다.
+turned-down-note = 다시 신청하실 수 있습니다.
+joining-unavailable = 지금은 가입하실 수 없습니다. 나중에 다시 시도해 주세요.
 membership = 회원 자격
 member-status-probationary = 수습
 member-status-active = 활동 중
@@ -94,6 +110,11 @@ create-referral = 추천 링크 만들기
 
 ## Their account, kept by the id service
 
+applicants = 가입 신청
+people-waiting = { $waiting ->
+   *[other] { $waiting }명이 가입을 신청했습니다.
+}
+see-applicants = 신청 보기
 your-account = 내 계정
 your-account-note = 이메일 주소, 이름, 성별, 언어, 전화번호, 주소는 계정에 보관됩니다. 이 정보를 누가 더 볼 수 있는지도 계정에서 정합니다.
 manage-account = 내 계정 관리
@@ -106,3 +127,66 @@ theme = 테마
 theme-system = 자동
 theme-light = 밝게
 theme-dark = 어둡게
+set-up = 단체 준비하기
+set-up-lede = 아직 아무도 가입할 수 없습니다. 규칙이 시행되면 명단에 있는 모든 분께 초대장을 보내 드립니다.
+kind-question = 이미 회원이 있나요?
+kind-existing = 네, 이미 있는 단체입니다
+kind-existing-note = 지금 회원인 분을 모두 적어 주세요. 회원 자격이 그대로 이어지며, 따로 가입을 신청하지 않아도 됩니다.
+kind-new = 아니요, 이제 시작합니다
+kind-new-note = 창립 합의서를 작성해 주세요. 정관처럼 첫 회원과 각자 맡는 직책을 적은 문서이며, 단체를 법인으로 등록하지 않아도 됩니다.
+continue = 계속
+said-exists = 이미 회원이 있다고 답하셨습니다.
+said-new = 이제 시작하는 단체라고 답하셨습니다.
+change-answer = 답변 바꾸기
+rules = 단체의 규칙
+rules-existing-note = 가지고 계신 회칙, 정책, 절차를 Procedure에 넣거나 그곳에서 작성해 주세요. 규칙이 시행되고 누가 가입할 수 있는지 정해지면 이 단계가 끝납니다.
+rules-new-note = Procedure에서 창립 합의서와 회칙을 작성해 주세요. 두 문서가 시행되면 이 단계가 끝납니다. 첫 회원이 누구인지, 그 뒤에 누가 가입할 수 있는지를 정하는 문서입니다.
+open-procedure = Procedure 열기
+your-members = 단체의 회원
+people-listed = { $listed ->
+    [0] 아직 명단에 아무도 없습니다.
+   *[other] 명단에 { $listed }명이 있습니다.
+}
+without-address = { $missing }명은 이메일 주소가 없어 아직 초대할 수 없습니다.
+founders-named = 창립 합의서에 있는 { $named }명이 명단에 없습니다.
+bring-founders = 명단에 추가
+nobody-confirms = 명단에 새 회원을 받을 수 있는 분이 없습니다. 임원 옆에 회칙에 나온 직책 이름을 적어 주세요.
+who-confirms = 회칙에서 정한 담당: { $who }.
+see-list = 명단 보기
+invitations = 초대
+invitations-note = 이메일 주소가 있는 모든 분께 로그인 링크를 보냅니다. 어떤 내용이 갔는지 보실 수 있도록 본인에게도 보냅니다. 그때부터는 누구나 가입을 신청할 수 있습니다.
+invite-everyone = 모두 초대하기
+invite-later = 나머지가 끝나면 보내실 수 있습니다.
+invited-people = { $sent }명을 초대했습니다.
+not-invited = 초대장 { $failed }건을 보내지 못했습니다. 다시 시도해 주세요.
+not-open = 아직 열리지 않았습니다
+not-open-lede = 이 단체는 아직 준비 중입니다. 준비가 끝나면 가입하실 수 있습니다.
+not-here-yet = 초대했지만 아직 로그인하지 않은 분
+people-not-here = 초대받은 분 중 { $waiting }명이 아직 로그인하지 않았습니다.
+see-who = 누구인지 보기
+fill-in-application = 신청서 작성
+go-on-with-application = 신청서 이어서 작성
+fill-in-application-note = 이 신청서로 가입을 신청합니다. 중간에 멈추고 나중에 이어서 작성할 수 있습니다.
+change-my-answers = 내 답변 바꾸기
+delete-my-answers = 내 답변 삭제
+needs-answer = 답변이 필요합니다.
+needs-agreement = 가입하려면 여기에 동의해야 합니다.
+only-after = “{ $question }”에 “{ $answer }”라고 답한 경우에만 해당합니다.
+application-form = 신청서 양식
+whose-question = 누구를 위한 단체인가요?
+whose-own = 제가 속한 단체
+whose-own-note = 처음부터 회원 명단에 포함됩니다.
+whose-other = 제가 돕고 있는 단체
+whose-other-note = 회원을 초대하면 이 단체의 자문을 맡게 됩니다. 회원이 읽는 내용을 읽고 초안을 쓸 수 있지만 투표나 승인은 할 수 없으며, 단체가 언제든지 자문을 끝낼 수 있습니다.
+said-own = 본인이 속한 단체라고 답하셨습니다.
+said-other = 돕고 있는 단체라고 답하셨습니다.
+invitations-note-advisor = 이메일 주소가 있는 모든 분께 로그인 링크를 보냅니다. 그때부터 이 단체의 자문을 맡게 되며, 다른 분은 누구나 가입을 신청할 수 있습니다.
+from-organization = 소속 단체
+from-organization-note = 회원에게 이름 옆에 표시됩니다.
+advisors = 자문
+advisors-note = 단체 밖에서 돕는 분들입니다. 회원이 읽는 내용을 읽고 초안을 쓰지만 투표권은 없습니다.
+you-advise = 자문을 맡고 있습니다
+you-advise-lede = 회원이 읽는 내용을 읽고 초안을 쓸 수 있습니다. 초안을 어떻게 할지는 회원이 정합니다.
+you-keep-list = 회원을 받을 수 있는 분이 로그인할 때까지 이 명단을 고칠 수 있습니다.
+stop-advising = 자문 그만두기
+stop-advising-note = 회원이 되려면 먼저 자문을 그만둔 뒤 가입을 신청해 주세요.

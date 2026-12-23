@@ -1,0 +1,97 @@
+# Setting an organization up
+
+Nobody can join a new site until whoever opened it has said who its members
+are, and there are rules to join by.
+
+The [id service](https://github.com/fairgarden/id) says who opened it: the
+first account there, made with the deployment's set-up key. It tells members so
+as `organizer: true` in the ID token, and nobody else can have an account until
+the first member is invited. That person has a page of what there is to do in
+place of a membership. A site that had members before there was any of this has
+nothing to set up.
+
+## New, or here already
+
+**A group that exists** lists everyone who is a member now. They keep their
+place, with the day they joined, and never ask to.
+
+**A group that is only starting** writes a founding agreement in
+[procedure](https://github.com/fairgarden/procedure). It names the first
+members and the offices they hold, as articles of incorporation do, and is
+adopted and kept like the rest of its documents. Members reads it, as
+`membership.fairgarden.org/policies/founding-members`, and puts those people on
+the list. Their email addresses are not in it, so they are asked for here. The
+names are its `members` term: a person after each semicolon, or on each line,
+with the office they hold after a comma.
+
+## For another group
+
+Whoever opened the site says whose it is. **A group they are in** has them on its list
+from the start. For **a group they are helping** they are never on it: once its members
+are invited they are its [advisor](/overview/advisors), from the organization they say they
+are from. Until then they do all of this as anybody would.
+
+They can go on correcting names and addresses, and invite people again, until somebody who lets
+people in has signed in. Before that nobody else could, and one wrong address could keep
+everybody out.
+
+## The list
+
+One person on each line, pasted from wherever the list is now:
+
+```text
+Ana Ruiz, ana@example.org, President, 2019-04-12
+Ben Cole <ben@example.org>, Treasurer
+Dora Lin
+```
+
+Columns copied from a spreadsheet work too, and a first line that names them is
+gone by: *First name*, *Last name*, *Email*, *Title*, *Joined*. A date with
+slashes has the month first, unless that is no month.
+
+What somebody is, such as *President*, is their role, as the documents call it.
+At least one person has to be somebody the documents let confirm
+[who joins](/overview/membership#joining), or nobody could be let in later.
+
+An address is one person's, since it is how they sign in. Somebody with none
+stays on the list, and can be given one later.
+
+Whoever sets it up is invited at the address of their account, once they have verified
+it: the id service tells members no address before that, so the page asks them to.
+
+## Inviting them
+
+It can be done once the documents in force say who may join, where procedure is
+there to bring them: see `FG_MEMBERS_PROCEDURE_URL` in the
+[configuration](/reference/configuration).
+
+Everyone with an address is sent an email by the id service, whoever sets it up
+included. With the first one that goes out:
+
+- the organization is set up, and they are a member, by what the list says of
+  them, or its advisor;
+- anybody can have an account, and ask to join as the documents have it.
+
+Everyone else on the list is a member as soon as they sign in with the address
+they were invited at, once the id service has verified it.
+
+That goes for somebody who has an account already, or is a member already, too: they
+have what the list says of them the next time they come by or sign in.
+
+*Invited, and not here yet* is who has not, for whoever lets people in. They can
+correct a name or an address there, and invite that person again. What somebody is to the
+organization is as it was when it was set up: letting people in is not giving out offices.
+[Whoever runs the deployment](/overview/membership#changing-what-somebody-is) can put it
+right.
+
+## What other services see meanwhile
+
+Whoever sets it up is nobody's member yet, and has the documents to write. So
+their `membership` claim says that they do, with the role any officer has:
+
+```json
+{ "status": "organizer", "roles": ["officers"] }
+```
+
+From the first invitation on they are a member or an advisor, and
+[procedure is told](/overview/advisors#what-other-services-see) to have them sign in again.

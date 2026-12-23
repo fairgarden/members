@@ -8,20 +8,19 @@ Every environment variable the members service reads.
 | `FG_MEMBERS_ID_URL` | The id service's issuer. Mounted beside it in a monolith, worked out: this origin at its mount. Otherwise required anywhere but localhost, and when building too, which is when the logo's way there is fixed: set only at run time, the logo does not show. |
 | `FG_BRAND_DIR` | Read when building, with `FG_TENANT`: the folder with the site's name and logos, or `none` to ask the id service for them. Without it, the `brand/` beside this app, or at the root of the distribution it is in. |
 | `FG_ID_NAME` | Read when building, with a `brand/`: a name for the site to go before the one in it. Set it to the same for members as for the id service, or each shows its own. |
-| `FG_MEMBERS_PROCEDURE_URL` | The procedure service that says [what is adopted](/overview/policy#what-is-adopted-since). Mounted beside it in a monolith, worked out. Without one, members runs the policy it was deployed with. `{tenant}` stands for each site's hostname. |
+| `FG_MEMBERS_PROCEDURE_URL` | The procedure service that says [what is adopted](/overview/policy#what-is-adopted-since). Mounted beside it in a monolith, worked out. Without one, members goes by the policy it was deployed with. `{tenant}` stands for each site's hostname. |
 | `FG_MEMBERS_CLIENT_ID` | As enrolled at the id service. Default `members`. |
 | `FG_MEMBERS_SECRET` | Encrypts the session cookie, and the [keys](/overview/signing-in#its-keys) members signs in to the id service with. Required anywhere but localhost. Rotated, it is `FG_MEMBERS_SECRET_A` to `_C`, with `FG_MEMBERS_ROTATION` naming the one that encrypts; all of them decrypt. |
-| `FG_OPERATOR_TOKEN` | Has the service [replace its keys](/overview/signing-in#its-keys), once, for whoever sends it. A secret: `pnpm dist env operator-token` sets one nobody can read back. |
+| `FG_OPERATOR_TOKEN` | Has the service [replace its keys](/overview/signing-in#its-keys), or [give somebody a role](/overview/membership#the-first-officer), once, for whoever sends it. A secret: `pnpm dist env operator-token` sets one nobody can read back. |
 | `FG_MEMBERS_DATABASE_URL` | Any Postgres; `DATABASE_URL`, then `POSTGRES_URL`, when not set. |
 | `FG_MEMBERS_DATA_DIR` | The embedded database. Default `.data/members`. |
 | `FG_MEMBERS_EMBEDDED_DATABASE_PORT` | Default 54320. |
 | `FG_MEMBERS_DATABASE_POOL_SIZE` | Connections to a real Postgres. Default 5. |
 | `FG_MEMBERS_MIGRATIONS_DIR` | Where the migrations are, when not beside the module — in a monolith, say. |
-| `FG_POLICY_BUNDLE` | A policy from elsewhere than this deployment's build: a path or https URL, which must be signed. `none` for the built-in rules. Without it, the policy the deployment was built with. |
-| `FG_POLICY_WHOLE_BUNDLE` | Where the whole policy is, when `FG_POLICY_BUNDLE` is minified (`fg-policy build --minify`): a path or https URL, read to keep what each revision said. Without it, only its decisions are kept. |
+| `FG_POLICY_BUNDLE` | A policy from elsewhere than this deployment's build: a path or https URL, which must be signed. `none` for no policy. Without it, the policy the deployment was built with. |
+| `FG_POLICY_WHOLE_BUNDLE` | Where the whole policy is, when `FG_POLICY_BUNDLE` is minified (`fg-policy build --minify`): a path or https URL, read for its words: what joining takes, what to ask of an applicant, and the terms of membership. Without it, members can only say yes or no. |
 | `FG_POLICY_PUBLIC_KEY` | The organization's key, which that policy must be signed with. |
 | `FG_POLICY_ALLOW_UNSIGNED` | `true` to run an unsigned `FG_POLICY_BUNDLE`, for trying policy locally. |
 | `FG_POLICY_OPA_URL` | An OPA server to ask instead. |
-| `FG_MEMBERS_POLICY_PACKAGE` | Default `fairgarden/members`. |
 | `FG_MEMBERS_POLICY_LOG_RETENTION_DAYS` | How long decisions are kept. Default 400. |
 | `FG_MEMBERS_POLICY_LOG_STDOUT` | `true` to also write each decision to standard output. |

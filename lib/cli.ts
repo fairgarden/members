@@ -7,7 +7,7 @@ import { toEntry } from '@fairgarden/policy/drizzle'
 import { describeKeys, replaceKeys, resealKeys } from './client-keys.ts'
 import { openConnection, type Connection } from './db.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
-import { members, policyDecisions } from './schema.ts'
+import { applications, members, policyDecisions } from './schema.ts'
 
 /**
  * `pnpm db:*`, run by Node itself (it strips the types), so everything this
@@ -238,6 +238,8 @@ Object.assign(commands, {
         .onConflictDoNothing()
         .returning()
       if (!added) throw new Error(`${values.sub} is already a member.`)
+      // They are asking no more.
+      await database.delete(applications).where(and(eq(applications.tenant, tenant), eq(applications.sub, added.sub)))
       console.log(
         `Added ${added.email} to ${tenant}, ${added.status}${added.roles.length ? `, ${added.roles.join(', ')}` : ''}.`
       )

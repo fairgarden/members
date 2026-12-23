@@ -1,0 +1,15 @@
+name = 이름
+email = 이메일 주소
+invite = 초대하기
+invited-on = 초대한 날: { DATETIME($invited, dateStyle: "long") }
+invitation-sent = 초대장을 보냈습니다.
+invitation-not-sent = 초대장을 보내지 못했습니다. 다시 시도해 주세요.
+nobody = 이 단체의 자문을 맡은 분이 없습니다.
+since = { DATETIME($since, dateStyle: "long") }부터
+end = 끝내기
+ended = 이제 자문을 맡지 않습니다.
+ask = 자문 요청하기
+organization = 소속 단체
+organization-note = 회원에게 이름 옆에 표시됩니다.
+is-member = 이미 회원입니다.
+too-many = 더 추가할 수 없습니다. 먼저 한 분의 자문을 끝내 주세요.

@@ -16,18 +16,25 @@ import { BrandMark } from './BrandMark'
 import { PageSkeleton, type KnownMember } from './PageSkeleton'
 import styles from './frame.module.css'
 
-/** The sidebar: a member's pages. */
-const useNavigation = (): SidebarNavItem[] => [
-  {
-    title: useText(Locale.Members),
-    items: [
-      { title: useText(Locale.Membership), href: '/' },
-      { title: useText(Locale.YourProfile), href: '/profile' },
-      { title: useText(Locale.ReferSomeone), href: '/referrals' },
-      { title: useText(Locale.Policy), href: '/policy' },
-    ],
-  },
-]
+/** The sidebar: a member's pages, the applicants' and the advisors' for whoever may let people in, and what they are asked for whoever looks after that. */
+const useNavigation = (confirms: boolean, administers: boolean): SidebarNavItem[] => {
+  const applicants = { title: useText(Locale.Applicants), href: '/applicants' }
+  const advisors = { title: useText(Locale.Advisors), href: '/advisors' }
+  const applicationForm = { title: useText(Locale.ApplicationForm), href: '/application-form' }
+  return [
+    {
+      title: useText(Locale.Members),
+      items: [
+        { title: useText(Locale.Membership), href: '/' },
+        { title: useText(Locale.YourProfile), href: '/profile' },
+        { title: useText(Locale.ReferSomeone), href: '/referrals' },
+        ...(confirms ? [applicants, advisors] : []),
+        ...(administers ? [applicationForm] : []),
+        { title: useText(Locale.Policy), href: '/policy' },
+      ],
+    },
+  ]
+}
 
 /**
  * The bar over every page, the one at its foot that says something was done,
@@ -39,6 +46,8 @@ export function Frame({
   brand,
   account,
   member,
+  confirms = false,
+  administers = false,
   children,
 }: {
   brand: Brand | undefined
@@ -46,15 +55,22 @@ export function Frame({
   account: AccountLinks | null
   /** Null for someone who is not one. */
   member: KnownMember | null
+  /** They may say what applicants have done. */
+  confirms?: boolean
+  /** They look after what this service goes by. */
+  administers?: boolean
   children: ReactNode
 }) {
   // From the route, not the address: a rewrite makes those two, and only the
   // browser knows the second.
   const page = `/${(useSelectedLayoutSegments() ?? []).join('/')}`
-  const navigation = useNavigation()
+  const navigation = useNavigation(confirms, administers)
   useThemeOnPage()
-  const isListed = (path: string) => member !== null && navigation.some(({ items }) => items?.some(({ href }) => href === path))
-  const listed = isListed(page)
+  const items = navigation.flatMap(({ items }) => items ?? [])
+  const isListed = (path: string) => member !== null && items.some(({ href }) => href === path)
+  // A page under one of them, as an applicant's is, has the sidebar too, at the one it is under.
+  const under = items.find(({ href }) => href && href !== '/' && page.startsWith(`${href}/`))?.href
+  const listed = isListed(page) || (member !== null && under !== undefined)
   // Each page is made for whoever asks, so there is a wait for the server
   // between them. It is spent on the page that was asked for, not the last
   // one. Not in a `loading.tsx`: with one, a page has answered before it can
@@ -118,7 +134,7 @@ export function Frame({
               className={styles.sidebar}
               label={members}
               items={navigation}
-              currentPath={shown}
+              currentPath={shown === page ? (under ?? page) : shown}
               renderLink={renderLink}
             />
           ) : undefined

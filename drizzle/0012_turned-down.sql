@@ -1,0 +1,1 @@
+ALTER TABLE "members_applications" ADD COLUMN "declined_at" timestamp with time zone;

@@ -1,0 +1,15 @@
+name = নাম
+email = ইমেইল ঠিকানা
+invite = আমন্ত্রণ জানান
+invited-on = আমন্ত্রণের তারিখ: { DATETIME($invited, dateStyle: "long") }
+invitation-sent = আমন্ত্রণ পাঠানো হয়েছে।
+invitation-not-sent = আমন্ত্রণ পাঠানো যায়নি। আবার চেষ্টা করুন।
+nobody = সংগঠনের কোনো উপদেষ্টা নেই।
+since = { DATETIME($since, dateStyle: "long") } থেকে
+end = শেষ করুন
+ended = তিনি আর উপদেষ্টা নন।
+ask = কাউকে উপদেষ্টা হতে বলুন
+organization = তাঁর সংগঠন
+organization-note = সদস্যরা এটি তাঁর নামের পাশে দেখবেন।
+is-member = তিনি আগে থেকেই সদস্য।
+too-many = আর উপদেষ্টা যোগ করা যাবে না। আগে একজনেরটি শেষ করুন।

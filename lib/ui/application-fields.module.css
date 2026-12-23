@@ -1,0 +1,63 @@
+.heading {
+  margin: 0;
+  padding-block-start: var(--size-px-5);
+}
+
+.group,
+.with {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-2);
+}
+
+.with {
+  gap: var(--size-px-5);
+}
+
+.group p {
+  margin: 0;
+}
+
+.note {
+  color: var(--role-muted);
+}
+
+.needs {
+  color: var(--primary12);
+  font-weight: var(--font-weight-6);
+}
+
+/* Short answers, side by side where there is room. */
+.beside > * {
+  flex: 0 1 auto;
+}
+
+/* Asked of somebody who gave one of the answers before it, by which in the list that is. */
+.then {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-2);
+}
+
+/* Nothing here follows what is picked without a script: everything is there, and says whom it is for. */
+@media (scripting: enabled) {
+  .unscripted,
+  .then {
+    display: none;
+  }
+
+  .with:has([data-nth='1'][data-checked]) > .then[data-when~='1'],
+  .with:has([data-nth='2'][data-checked]) > .then[data-when~='2'],
+  .with:has([data-nth='3'][data-checked]) > .then[data-when~='3'],
+  .with:has([data-nth='4'][data-checked]) > .then[data-when~='4'],
+  .with:has([data-nth='5'][data-checked]) > .then[data-when~='5'],
+  .with:has([data-nth='6'][data-checked]) > .then[data-when~='6'],
+  .with:has([data-nth='7'][data-checked]) > .then[data-when~='7'],
+  .with:has([data-nth='8'][data-checked]) > .then[data-when~='8'],
+  .with:has([data-nth='9'][data-checked]) > .then[data-when~='9'],
+  .with:has([data-nth='10'][data-checked]) > .then[data-when~='10'],
+  .with:has([data-nth='11'][data-checked]) > .then[data-when~='11'],
+  .with:has([data-nth='12'][data-checked]) > .then[data-when~='12'] {
+    display: flex;
+  }
+}

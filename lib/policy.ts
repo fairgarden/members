@@ -1,11 +1,14 @@
 import { lt, sql } from 'drizzle-orm'
 import {
+  asksIn,
   bundleForAnyone,
   createPolicy,
   forAnyone,
   jsonLinesLogger,
   pagesIn,
   PolicyUnavailableError,
+  type AskedFact,
+  type AskedRequirement,
   type DecisionLogger,
   type Disclosure,
   type DocumentPage,
@@ -13,27 +16,36 @@ import {
   type Policy,
   type PolicyOptions,
   type PolicySource,
-  withLatest,
 } from '@fairgarden/policy'
+import type { FormPart as WrittenPart, FormQuestion } from '@fairgarden/policy/drafting'
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
-import { policies, receivingAt } from './policy-deliveries.ts'
-import { policyDecisions, policyRevisions } from './schema.ts'
+import { policies, procedureUrl, receivingAt } from './policy-deliveries.ts'
+import { answers, applications, formDrafts, policyDecisions, policyRevisions } from './schema.ts'
 import type { Site } from './site.ts'
 
-/** What the policy page is made of, for a page that a monolith mounts, which has no `@fairgarden/policy` of its own. */
-export type { DisclosedPackage, DocumentPage, Layer } from '@fairgarden/policy'
+/** What pages are made of, for one that a monolith mounts, which has no `@fairgarden/policy` of its own. */
+export type { AskedFact, DisclosedPackage, DocumentPage, Layer } from '@fairgarden/policy'
 
 /**
- * This service's decisions, the same way the id service makes its own,
- * through `@fairgarden/policy`: the built-in rules below, or the
- * organization's signed policy (`FG_POLICY_BUNDLE`), or an OPA server
- * (`FG_POLICY_OPA_URL`). The package is `FG_MEMBERS_POLICY_PACKAGE`
- * (`fairgarden/members`); policies/members.rego is its rules as members ships
- * them, for the organization to build on — its bylaws, say, on who may join.
- * Every decision is recorded in `members_policy_decisions`, labelled with
- * the revision that made it, and every revision in `members_policy_revisions`.
+ * This service's decisions, through `@fairgarden/policy`, as the id service
+ * makes its own.
+ *
+ * Who may join, who looks them over and what they are at first is the
+ * organization's to say, in its documents: whichever policies there answer
+ * the standards below are asked. They decide as they are now, where procedure
+ * has delivered them, or else as this service was deployed with them. Where
+ * they say nothing of joining, anyone with a verified email address may.
+ *
+ * What of a membership a service is told is this service's own rule: all of
+ * it. Whether the service is told of it at all was asked of the documents by
+ * the id service, before it asked here.
+ *
+ * Every decision is recorded in `members_policy_decisions`, labelled with the
+ * revision that made it, and every revision in `members_policy_revisions`.
+ * What a page shows somebody is decided by asking too, and is not recorded:
+ * nothing comes of it.
  */
 
 /**
@@ -55,91 +67,85 @@ export interface ReleaseInput {
 
 export interface Release {
   claims: Record<string, unknown>
-  /** Keyed by what was withheld: a claim, or part of one, such as `membership.roles`. */
+  /** Keyed by what was withheld. */
   reasons: Record<string, string>
 }
 
-/** The OpenID Connect `address` claim. */
-export interface Address {
-  formatted?: string
-  street_address?: string
-  locality?: string
-  region?: string
-  postal_code?: string
-  country?: string
-}
+/** What is known of somebody, by a fact's id, as the documents ask it. */
+export type Facts = Record<string, boolean | number | string>
 
-/**
- * `admit`: may this person join, at what status, and if not, what stands in
- * the way? Asked while they read the join page (`Preview`) and when they ask
- * to join (`Join`); the reasons are what the page tells them to do.
- */
-export interface AdmitInput {
-  /** The site they are joining: a tenant's hostname. */
+/** Asked to show a page, or because somebody asked to join, or because somebody confirmed something of them. */
+type Purpose = 'Preview' | 'Join' | 'Confirm'
+
+/** What a standard of the organization's documents is asked with. */
+interface Asked<Told> {
   tenant: string
-  /** The applicant, as their `sub`. */
-  user: { name: string }
-  purpose: 'Preview' | 'Join'
-  /** What the id service vouches for, as far as they let it tell us. */
-  applicant: {
-    /** Null until they have verified it, and missing when they did not share it. */
-    email?: string | null
-    email_verified: boolean
-    name: string | null
-    /** Where they receive post, when they shared it: as they gave it, not checked. */
-    address?: Address
-    /** Where they live, when they shared it: as they gave it, not checked. */
-    residential_address?: Address
-  }
-  /** The member whose referral link brought them, if one did. */
-  referral?: { by: { name: string; status: string; roles: string[]; since: string } }
+  facts: Told
 }
 
-/** What a new member's status may be. */
-export const ADMITTED_STATUSES = ['probationary', 'active'] as const
-export type AdmittedStatus = (typeof ADMITTED_STATUSES)[number]
+type Permission = { allow?: boolean; reasons?: Record<string, string>; missing?: string[] }
+type Choice = { outcome?: string | null; label?: string | null }
+type Statement = { terms?: Record<string, unknown> }
+/** A form: its parts in order, each question by its name among `terms`; and those that still need an answer, given the ones there are. */
+type Form = Statement & { form?: ({ heading: string } | { words: string } | { question: string })[]; unanswered?: string[] }
 
-export interface Admission {
-  allowed: boolean
-  /** The status they join with. */
-  status: AdmittedStatus
-  /** What stands in the way, keyed by requirement, in words they are shown. */
-  reasons: Record<string, string>
-}
+/** What somebody answered, by each question's name, as the documents read it. */
+export type Values = Record<string, string | string[]>
 
 type MembersDecisions = {
   release: { input: ReleaseInput; result: Partial<Release> }
-  admit: { input: AdmitInput; result: { allow?: boolean; status?: string; reasons?: Record<string, string> } }
-  /** `scopes`: what to ask the id service for when someone signs in. */
-  scopes: { input: { tenant: string }; result: { scopes?: string[] } }
+  /** May this person join? `confirmed` is who said each thing of them that this service cannot tell, for the record. */
+  admit: { input: Asked<Facts> & { user: { name: string }; purpose: Purpose; confirmed?: Record<string, string> }; result: Permission }
+  /** May somebody with these roles say what an applicant has done? */
+  confirm: { input: Asked<{ roles: string[] }> & { user: { name: string }; purpose: Purpose }; result: Permission }
+  /** Who looks them over. */
+  applicants: { input: Asked<Record<never, never>>; result: Choice }
+  /** What somebody is when they have just joined. */
+  start: { input: Asked<Record<never, never>>; result: Choice }
+  /** Who the founding agreement names, where the organization was only starting. */
+  founders: { input: Asked<Record<never, never>>; result: Statement }
+  /** What somebody who wants to join is asked. Whose answers they are is not said, and none is ever recorded: see `erase` below. */
+  application: { input: Asked<Values>; result: Form }
+  /** May somebody with these roles change what this service goes by, as that is? */
+  administer: { input: Asked<{ roles: string[]; 'which-app': 'members' }> & { user: { name: string }; purpose: Purpose }; result: Permission }
 }
 
-/**
- * What members itself asks of someone before they join, under any
- * organization's rules: an address they have verified, so there is a way to
- * write to them. The words are policies/members.rego's too; the join page has
- * these in each language, and an organization's own rules only in its own.
- */
-export const EMAIL_REASONS = {
-  unshared: 'Share your email address with Members, so we can write to you.',
-  unverified: 'Verify your email address: open the link we sent you. Your account can send another.',
+const STANDARDS = {
+  admit: 'membership.fairgarden.org/policies/joining',
+  confirm: 'membership.fairgarden.org/policies/confirming',
+  applicants: 'membership.fairgarden.org/policies/applicants',
+  start: 'membership.fairgarden.org/policies/starting-status',
+  founders: 'membership.fairgarden.org/policies/founding-members',
+  application: 'membership.fairgarden.org/policies/application',
+  administer: 'procedure.fairgarden.org/policies/administering',
 } as const
 
-const emailReason = ({ applicant }: AdmitInput): Record<string, string> => {
-  if (applicant.email === undefined) return { email: EMAIL_REASONS.unshared }
-  return applicant.email_verified ? {} : { email: EMAIL_REASONS.unverified }
+/** What a new member's status may be. */
+const ADMITTED_STATUSES = ['probationary', 'active'] as const
+export type AdmittedStatus = (typeof ADMITTED_STATUSES)[number]
+
+/** How long somebody's asking to join is kept after anybody last touched it. */
+const APPLICATION_DAYS = 365
+
+const DAY_MS = 24 * 60 * 60 * 1000
+let sweptAt = 0
+
+/** With the first decision here and then once a day, forget what was decided longer ago than it is kept, and who asked to join and never came back: a site where little is decided keeps nothing longer for that. */
+const sweeping: DecisionLogger = async () => {
+  if (Date.now() - sweptAt < DAY_MS) return
+  sweptAt = Date.now()
+  const { retentionDays } = getConfig().policyLog
+  const database = await db()
+  await database.delete(policyDecisions).where(lt(policyDecisions.decidedAt, sql`now() - ${retentionDays} * interval '1 day'`))
+  await database.delete(applications).where(lt(applications.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
+  await database.delete(answers).where(lt(answers.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
+  await database.delete(formDrafts).where(lt(formDrafts.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
 }
 
-/** What members asks for without a policy saying otherwise. */
-const BASIC_SCOPES = ['openid', 'email', 'profile']
-
-/** Now and then, forget decisions older than the retention period. */
-const sweeping: DecisionLogger = async () => {
-  if (Math.random() >= 0.01) return
-  const { retentionDays } = getConfig().policyLog
-  await (await db())
-    .delete(policyDecisions)
-    .where(lt(policyDecisions.decidedAt, sql`now() - ${retentionDays} * interval '1 day'`))
+/** Whether something came of a decision about somebody. What is looked up for a page did not. */
+const isDecided = (path: string, input: unknown) => {
+  const { user, purpose } = (input ?? {}) as { user?: unknown; purpose?: unknown }
+  return user !== undefined && (purpose !== 'Preview' || path.endsWith('/release'))
 }
 
 /**
@@ -147,93 +153,258 @@ const sweeping: DecisionLogger = async () => {
  * input here names.
  */
 const decisionLog: DecisionLogger = async (entry) => {
+  if (entry.error === undefined && !isDecided(entry.path, entry.input)) return
   const tenant = (entry.input as { tenant?: unknown } | undefined)?.tenant
   if (typeof tenant !== 'string') throw new Error(`The ${entry.path} decision names no tenant`)
   await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
 
-/**
- * Built in: everything asked for, for everyone; anyone with a verified email
- * address may join, straight away; and only what membership needs is asked of
- * id.
- */
+/** Whether they are an officer, whom nothing has to be said of. */
+const isOfficer = ({ facts: { roles } }: { facts: { roles: string[] } }) => ({ allow: roles.some((role) => /^officers?$/i.test(role.trim())), reasons: {} })
+
+/** What this service does where the documents say nothing. */
 const builtIn: PolicyOptions<MembersDecisions>['builtIn'] = {
   release: ({ claims }) => ({ claims, reasons: {} }),
-  admit: (input) => {
-    const reasons = emailReason(input)
-    return { allow: Object.keys(reasons).length === 0, status: 'active', reasons }
-  },
-  scopes: () => ({ scopes: BASIC_SCOPES }),
+  admit: () => ({ allow: true, reasons: {} }),
+  confirm: isOfficer,
+  applicants: () => ({ outcome: null }),
+  start: () => ({ outcome: 'active' }),
+  founders: () => ({}),
+  application: () => ({}),
+  administer: isOfficer,
 }
 
-let policy: Policy<MembersDecisions> | undefined
+const revisions = drizzleRevisions(db, policyRevisions)
 
-const current = (): Policy<MembersDecisions> => {
-  if (policy) return policy
-  const { policy: settings, policyLog } = getConfig()
-  policy = createPolicy<MembersDecisions>({
-    package: settings.package,
-    source: settings.source,
+const policyFrom = (source: PolicySource | undefined): Policy<MembersDecisions> => {
+  const { policyLog } = getConfig()
+  return createPolicy<MembersDecisions>({
+    name: 'fairgarden/members',
+    standards: STANDARDS,
+    source,
     builtIn,
-    loggers: [
-      decisionLog,
-      sweeping,
-      ...(policyLog.stdout ? [jsonLinesLogger()] : []),
-    ],
+    loggers: [decisionLog, sweeping, ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
     labels: { service: 'members' },
-    onRevision: drizzleRevisions(db, policyRevisions).record,
-    // What was on offer need not be kept: the result records what left. Nor
-    // need who an applicant is beyond their `sub`, or where they live: the
-    // result says whether it counted, and most who apply never join.
-    erase: {
-      release: ['/input/claims'],
-      admit: [
-        '/input/applicant/email',
-        '/input/applicant/name',
-        '/input/applicant/address',
-        '/input/applicant/residential_address',
-      ],
-    },
+    onRevision: revisions.record,
+    // What was on offer need not be kept: the result records what left. Nor is what somebody answered, wherever it is written that it could not be read.
+    erase: { release: ['/input/claims'], application: ['/input/facts'] },
   })
+}
+
+let deployed: Policy<MembersDecisions> | undefined
+/** What this service was deployed with. */
+const asDeployed = (): Policy<MembersDecisions> => (deployed ??= policyFrom(getConfig().policy.source))
+
+const delivered = new WeakMap<PolicySource, Policy<MembersDecisions>>()
+
+/** What a site goes by: the organization's documents as they are now, where procedure has delivered them since this service was deployed. */
+const policyAt = async (site: Site): Promise<Policy<MembersDecisions>> => {
+  const source = await policies.sourceFor(receivingAt(site))
+  if (!source) return asDeployed()
+  const policy = delivered.get(source) ?? policyFrom(source)
+  delivered.set(source, policy)
   return policy
 }
 
-/** What this service decides. */
-const ours = () => [getConfig().policy.package.replaceAll('.', '/')]
+/** Undefined where the policy could not be evaluated, which is logged here and told to nobody: it is taken as no. */
+const deciding = async <T>(decide: () => Promise<T>): Promise<T | undefined> => {
+  try {
+    return await decide()
+  } catch (error) {
+    if (!(error instanceof PolicyUnavailableError)) throw error
+    console.error('[members] policy could not be evaluated', error.cause)
+    return undefined
+  }
+}
+
+/** If it cannot be decided: nothing. */
+export const decideRelease = async (input: ReleaseInput): Promise<Release> => {
+  const result = await deciding(() => asDeployed().decide('release', input))
+  if (!result) return { claims: {}, reasons: { membership: 'Membership details are unavailable right now.' } }
+  return { claims: result.claims ?? {}, reasons: result.reasons ?? {} }
+}
+
+/** One of the things the documents ask of somebody before they join, in their words. */
+export interface Requirement {
+  id: string
+  words: string
+  /** What it turns on that somebody has to say. */
+  facts: string[]
+  met: boolean
+}
+
+export interface Admission {
+  allowed: boolean
+  requirements: Requirement[]
+  /** What somebody has to say of them before it can be decided, as whoever looks them over is asked it. */
+  facts: AskedFact[]
+}
+
+/** What a fact might be, to see what else stands in the way before it is known. */
+const anything = ({ type, choices = [] }: AskedFact): Facts[string] => (type === 'yes-no' ? false : type === 'choice' ? (choices[0]?.id ?? '') : 0)
+
+const once = <T extends { id: string }>(items: readonly T[]): T[] => [...new Map(items.map((item) => [item.id, item])).values()]
+
+/** Said of them, where the documents give no words for it. */
+const wordsOf = ({ reason, facts }: AskedRequirement, asked: readonly AskedFact[]): string =>
+  reason ?? asked.filter(({ id }) => facts.includes(id)).map(({ label }) => label).join(', ')
+
+/**
+ * May somebody join, by what is known of them, and what is left where they
+ * may not? Undefined where that cannot be decided: then nobody joins.
+ *
+ * A policy that was not told all it asks says what is missing, and not what
+ * stands in the way of what it was told: for a page, it is asked again as if
+ * the rest were known.
+ */
+export const decideAdmission = async (
+  site: Site,
+  { sub, purpose, facts, confirmed }: { sub: string; purpose: Purpose; facts: Facts; confirmed?: Record<string, string> }
+): Promise<Admission | undefined> =>
+  deciding(async () => {
+    const policy = await policyAt(site)
+    const { tenant } = site
+    const ask = (told: Facts, why: Purpose) => policy.decide('admit', { tenant, user: { name: sub }, purpose: why, facts: told, ...(confirmed && Object.keys(confirmed).length > 0 ? { confirmed } : {}) })
+    const { allow, reasons = {}, missing = [] } = await ask(facts, purpose)
+
+    // What an organization's own OPA server goes by is not here to be read, and its reasons are all there is.
+    const asks = asksIn((await policy.disclose().catch(() => undefined)) ?? NOTHING, STANDARDS.admit, tenant)
+    const asked = once(asks.flatMap((one) => one.facts))
+    const requirements = once(asks.flatMap((one) => one.requirements))
+    const unknown = asked.filter(({ id }) => missing.includes(id))
+    const standing = unknown.length > 0 ? ((await ask({ ...facts, ...Object.fromEntries(unknown.map((fact) => [fact.id, anything(fact)])) }, 'Preview')).reasons ?? {}) : reasons
+    return {
+      allowed: allow === true,
+      requirements: [
+        ...requirements.map((one) => ({
+          id: one.id,
+          words: standing[one.id] ?? wordsOf(one, asked),
+          facts: one.facts,
+          met: allow === true || (!(one.id in standing) && !one.facts.some((id) => missing.includes(id))),
+        })),
+        // What a rule written by hand says, which its METADATA does not.
+        ...Object.entries(reasons)
+          .filter(([id]) => !requirements.some((one) => one.id === id))
+          .map(([id, words]) => ({ id, words, facts: [], met: false })),
+      ],
+      facts: asked,
+    }
+  })
+
+const NOTHING: Disclosure = { revision: '', organization: {}, layers: [], data: {}, packages: [] }
+
+/** Whether somebody with these roles may say what an applicant has done, and so make them a member. */
+export const mayConfirm = async (site: Site, { sub, roles }: { sub: string; roles: string[] }, purpose: Purpose): Promise<boolean> => {
+  // It is by what somebody is to the organization, so nobody without a role may, whatever it says.
+  if (roles.length === 0) return false
+  const result = await deciding(async () => (await policyAt(site)).decide('confirm', { tenant: site.tenant, user: { name: sub }, purpose, facts: { roles } }))
+  return result?.allow === true
+}
+
+/** Whether somebody with these roles may change what this service goes by, from here: to a draft, which is agreed to as any other. */
+export const mayAdminister = async (site: Site, { sub, roles }: { sub: string; roles: string[] }, purpose: Purpose): Promise<boolean> => {
+  if (roles.length === 0) return false
+  const result = await deciding(async () => (await policyAt(site)).decide('administer', { tenant: site.tenant, user: { name: sub }, purpose, facts: { roles, 'which-app': 'members' } }))
+  return result?.allow === true
+}
+
+/** A question of the application, as the documents have it. */
+export type Question = Omit<FormQuestion, 'id' | 'options'> & { id: string; options?: { id: string; label: string }[] }
+export type FormPart = Exclude<WrittenPart, { question: FormQuestion }> | { question: Question }
+
+export interface ApplicationForm {
+  /** From its top to its foot. */
+  parts: FormPart[]
+  questions: Question[]
+}
+
+const isQuestion = (term: unknown): term is Question => {
+  const { asks, answer } = (term ?? {}) as Partial<Question>
+  return typeof asks === 'string' && typeof answer === 'string'
+}
+
+/** The form each site had when it could last be told, to read what somebody sent by where it cannot. */
+const lastForms = new Map<string, ApplicationForm>()
+const MOST_FORMS = 200
+
+export const lastApplicationForm = ({ tenant }: Pick<Site, 'tenant'>): ApplicationForm | undefined => lastForms.get(tenant)
+
+/** What the organization asks of somebody who wants to join. Undefined where it asks nothing; and `unavailable` where that cannot be told now: then nobody joins. */
+export const applicationForm = async (site: Site): Promise<ApplicationForm | 'unavailable' | undefined> => {
+  const result = await deciding(async () => (await policyAt(site)).decide('application', { tenant: site.tenant, facts: {} }))
+  if (!result) return 'unavailable'
+  const { form = [], terms = {} } = result
+  const parts = form.flatMap((part): FormPart[] => {
+    if (!('question' in part)) return [part]
+    const term = Object.hasOwn(terms, part.question) ? terms[part.question] : undefined
+    return isQuestion(term) ? [{ question: { ...term, id: part.question } }] : []
+  })
+  const questions = parts.flatMap((part) => ('question' in part ? [part.question] : []))
+  if (questions.length === 0) return undefined
+  if (lastForms.size >= MOST_FORMS) lastForms.clear()
+  lastForms.set(site.tenant, { parts, questions })
+  return { parts, questions }
+}
+
+/** Which questions still need an answer, given these. Undefined where that cannot be told: then nothing is handed in. */
+export const unansweredIn = async (site: Site, values: Values): Promise<string[] | undefined> =>
+  (await deciding(async () => (await policyAt(site)).decide('application', { tenant: site.tenant, facts: values })))?.unanswered
+
+/** Who the documents say looks applicants over, in their words. Undefined where they do not say. */
+export const whoConfirms = async (site: Site): Promise<string | undefined> => {
+  const result = await deciding(async () => (await policyAt(site)).decide('applicants', { tenant: site.tenant, facts: {} }))
+  return result?.outcome ? (result.label ?? undefined) : undefined
+}
+
+/** What somebody who joins now is at first. */
+export const startingStatus = async (site: Site): Promise<AdmittedStatus> => {
+  const result = await deciding(async () => (await policyAt(site)).decide('start', { tenant: site.tenant, facts: {} }))
+  // Where they say, and not in a way this service knows, the one that gives least.
+  return ADMITTED_STATUSES.find((status) => status === result?.outcome) ?? 'probationary'
+}
+
+/**
+ * Whether the organization's documents say who may join, so there are rules to
+ * join by. Without procedure there are none to wait for: they are as this
+ * service was deployed with them.
+ */
+export const hasRules = async (site: Site): Promise<boolean> => {
+  if (!procedureUrl(site)) return true
+  const running = await policyAt(site)
+  if (running.engine === 'builtin') return false
+  try {
+    const whole = await running.disclose()
+    // An OPA server of the organization's own keeps its documents to itself.
+    return !whole || asksIn(whole, STANDARDS.admit, site.tenant).length > 0
+  } catch (error) {
+    console.error('[members] the policy could not be read', error)
+    return false
+  }
+}
+
+/** The first members, as the founding agreement in force names them, each on a line here: a name, and the office they take. It has them in a sentence, with a semicolon after each. */
+export const foundersIn = async (site: Site): Promise<string | undefined> => {
+  const result = await deciding(async () => (await policyAt(site)).decide('founders', { tenant: site.tenant, facts: {} }))
+  const listed = result?.terms?.members
+  return typeof listed === 'string' && listed.trim() !== '' ? listed.split(/\s*;\s*/).join('\n') : undefined
+}
+
+/** What it asks of the organization's policy, and the name a policy says it is shown by. */
+const OURS = ['fairgarden/members', ...Object.values(STANDARDS).map((standard) => `org/fairgarden/${standard.split('.')[0]}/policies/${standard.split('/').pop()}`)]
 
 /**
  * What the organization's own policies say of joining and of being a member:
- * its page has them with what the service decides, and is the terms of
- * membership to whoever reads it, whatever it is called here. The rest of the
- * organization's policy is for whoever keeps that to show, and to whom.
+ * its page has them, and is the terms of membership to whoever reads it,
+ * whatever it is called here. The rest of the organization's policy is for
+ * whoever keeps that to show, and to whom.
  */
 const ABOUT = ['membership.fairgarden.org/policies/'] as const
 
 const whomAt = ({ tenant }: Pick<Site, 'tenant'>) => ({ standards: ABOUT, tenant })
 
-const opened = new WeakMap<PolicySource, Promise<Disclosure | undefined>>()
-
-/**
- * The organization's policy as its documents have it now, where procedure has
- * delivered it since this service was deployed: to say, and not to decide by.
- * Nobody goes without the page for it.
- */
-const latestPolicy = async (site: Site): Promise<Disclosure | undefined> => {
-  try {
-    const source = await policies.sourceFor(receivingAt(site))
-    if (!source) return undefined
-    const reading = opened.get(source) ?? createPolicy<MembersDecisions>({ package: getConfig().policy.package, source, builtIn }).disclose()
-    opened.set(source, reading)
-    return await reading
-  } catch (error) {
-    console.error('[members] the policy that was delivered could not be read', error)
-    return undefined
-  }
-}
-
 export interface ShownPolicy {
   engine: EngineName
-  /** The rules members goes by, and the organization's policies on membership, marked `about`. Absent for the built-in rules, and where an OPA server has them. */
+  /** The organization's policies on membership, marked `about`, and what they go by. Absent where there are none, and where an OPA server has them. */
   disclosure?: Disclosure
   /** Those of the organization, as its documents have them, in their order. */
   pages: DocumentPage[]
@@ -243,11 +414,11 @@ export interface ShownPolicy {
 
 /** The policy in force on a site, for whoever comes by. Reading it asks nothing of it. */
 export const policyForAnyone = async (site: Site): Promise<ShownPolicy> => {
-  const running = current()
+  const running = await policyAt(site)
   try {
-    const [whole, latest] = await Promise.all([running.disclose(), latestPolicy(site)])
+    const whole = await running.disclose()
     if (!whole) return { engine: running.engine, pages: [] }
-    const disclosure = latest ? withLatest(whole, latest, ours(), whomAt(site)) : forAnyone(whole, ours(), whomAt(site))
+    const disclosure = forAnyone(whole, OURS, whomAt(site))
     return { engine: running.engine, disclosure, pages: pagesIn(disclosure) }
   } catch (error) {
     console.error('[members] the policy could not be read', error)
@@ -256,68 +427,18 @@ export const policyForAnyone = async (site: Site): Promise<ShownPolicy> => {
 }
 
 /** The last bundle that was asked for on each site, as anyone may have it: it is taken apart for that once, and not each time. */
-const shared = new Map<string, { of: string; revision: string; file: Uint8Array }>()
+const shared = new Map<string, { revision: string; file: Uint8Array }>()
 const MOST_SHARED = 20
 
-/** The same rules as a bundle any opa reads, with its revision. Undefined where no bundle decides; throws where it cannot be read. */
+/** The same policies as a bundle any opa reads, with its revision. Undefined where no bundle decides; throws where it cannot be read. */
 export const bundleShared = async (site: Site): Promise<{ revision: string; file: Uint8Array } | undefined> => {
-  const running = current()
-  const [whole, bundle, latest] = [await running.disclose(), await running.bundle(), await latestPolicy(site)]
+  const running = await policyAt(site)
+  const [whole, bundle] = [await running.disclose(), await running.bundle()]
   if (!whole || !bundle) return undefined
-  // Who may read what in it is as it is now.
-  const of = `${whole.revision} ${latest?.revision ?? ''}`
   const kept = shared.get(site.tenant)
-  if (kept?.of === of) return kept
-  const copy = { of, revision: whole.revision, file: bundleForAnyone(bundle, ours(), { ...whomAt(site), latest }) }
+  if (kept?.revision === whole.revision) return kept
+  const copy = { revision: whole.revision, file: bundleForAnyone(bundle, OURS, whomAt(site)) }
   if (shared.size >= MOST_SHARED) shared.clear()
   shared.set(site.tenant, copy)
   return copy
-}
-
-/** If the policy cannot be evaluated: nothing. */
-export const decideRelease = async (input: ReleaseInput): Promise<Release> => {
-  try {
-    const result = await current().decide('release', input)
-    return { claims: result.claims ?? {}, reasons: result.reasons ?? {} }
-  } catch (error) {
-    if (!(error instanceof PolicyUnavailableError)) throw error
-    console.error('[members] policy could not be evaluated', error.cause)
-    return { claims: {}, reasons: { membership: 'Membership details are unavailable right now.' } }
-  }
-}
-
-/** If the policy cannot be evaluated, nobody joins; the reason says so. */
-export const decideAdmission = async (input: AdmitInput): Promise<Admission> => {
-  try {
-    const result = await current().decide('admit', input)
-    const status = result.status ?? 'active'
-    if (!(ADMITTED_STATUSES as readonly string[]).includes(status)) {
-      throw new PolicyUnavailableError('admit', new Error(`the policy admitted with status ${status}`))
-    }
-    return {
-      allowed: result.allow === true,
-      status: status as AdmittedStatus,
-      reasons: result.reasons ?? {},
-    }
-  } catch (error) {
-    if (!(error instanceof PolicyUnavailableError)) throw error
-    console.error('[members] policy could not be evaluated', error.cause)
-    return { allowed: false, status: 'active', reasons: { policy: 'Joining is unavailable right now. Try again later.' } }
-  }
-}
-
-/**
- * What to ask the id service for: what membership needs, and whatever the
- * organization's rules for joining read, such as an address. If the policy
- * cannot be evaluated, only what membership needs.
- */
-export const requestedScopes = async (tenant: string): Promise<string[]> => {
-  try {
-    const { scopes = BASIC_SCOPES } = await current().decide('scopes', { tenant })
-    return [...new Set(['openid', ...scopes])]
-  } catch (error) {
-    if (!(error instanceof PolicyUnavailableError)) throw error
-    console.error('[members] policy could not be evaluated', error.cause)
-    return BASIC_SCOPES
-  }
 }

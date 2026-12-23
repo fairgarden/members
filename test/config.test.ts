@@ -42,6 +42,11 @@ describe('getConfig', () => {
     expect((await load()).clientId).toBe('members')
   })
 
+  it('does not go on without the rules it was told to go by before there were documents', async () => {
+    Object.assign(process.env, { FG_MEMBERS_SECRET: 'session', FG_MEMBERS_POLICY_PACKAGE: 'club/members' })
+    await expect(load()).rejects.toThrow(/FG_MEMBERS_POLICY_PACKAGE is no longer read/)
+  })
+
   it('is at its own domain, whatever port or scheme a request says it came to', async () => {
     process.env.FG_MEMBERS_SECRET = 'session'
     Object.assign(process.env, MONOLITH)

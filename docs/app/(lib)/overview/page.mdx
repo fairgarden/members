@@ -4,7 +4,10 @@
 
 - What the service keeps - ([Outline](#what-the-service-keeps), [Contents](./introduction/page.mdx))
 - Signing in - ([Outline](#signing-in), [Contents](./signing-in/page.mdx))
+- Setting an organization up [New] - ([Outline](#setting-an-organization-up), [Contents](./setting-up/page.mdx))
+- Advisors [New] - ([Outline](#advisors), [Contents](./advisors/page.mdx))
 - Membership and profile - ([Outline](#membership-and-profile), [Contents](./membership/page.mdx))
+- The application [New] - ([Outline](#the-application), [Contents](./application/page.mdx))
 - Claims reviews - ([Outline](#claims-reviews), [Contents](./claims/page.mdx))
 - Policy - ([Outline](#policy), [Contents](./policy/page.mdx))
 - Database - ([Outline](#database), [Contents](./database/page.mdx))
@@ -48,6 +51,43 @@ through [openid-client](https://github.com/panva/openid-client).
 
 [Read more](./signing-in/page.mdx)
 
+## Setting an organization up
+
+Nobody can join a new site until whoever opened it has said who its members
+are, and there are rules to join by.
+
+<details>
+
+<summary>Outline</summary>
+
+- Sections:
+  - New, or here already
+  - For another group
+  - The list
+  - Inviting them
+  - What other services see meanwhile
+
+</details>
+
+[Read more](./setting-up/page.mdx)
+
+## Advisors
+
+An advisor helps an organization from outside it, and has no part in what it decides.
+
+<details>
+
+<summary>Outline</summary>
+
+- Sections:
+  - Having one
+  - Ending it
+  - What other services see
+
+</details>
+
+[Read more](./advisors/page.mdx)
+
 ## Membership and profile
 
 A member is keyed by the `sub` the id service gives them.
@@ -59,12 +99,31 @@ A member is keyed by the `sub` the id service gives them.
 - Sections:
   - Joining
   - Referrals
-  - Founding members
+  - The first members
+  - Changing what somebody is
   - What other services see
 
 </details>
 
 [Read more](./membership/page.mdx)
+
+## The application
+
+An organization can have people answer some questions before they join, and
+agree to some things.
+
+<details>
+
+<summary>Outline</summary>
+
+- Sections:
+  - Filling it in
+  - Who reads the answers
+  - Changing what is asked
+
+</details>
+
+[Read more](./application/page.mdx)
 
 ## Claims reviews
 
@@ -84,19 +143,18 @@ so the `membership` scope is this service's.
 
 ## Policy
 
-The members service asks the organization's policy three things, through
-[@fairgarden/policy](https://github.com/fairgarden/policy), as the id service
-does.
+Who may join is the organization's to say, in its documents. The members service asks
+them, through [@fairgarden/policy](https://github.com/fairgarden/policy), as the id
+service does.
 
 <details>
 
 <summary>Outline</summary>
 
 - Sections:
-  - `admit`
-  - `scopes`
+  - What it asks of the organization's documents
+    - `joining`
   - `release`
-  - The organization's rules
   - The terms of membership, for anyone to read
     - What it does not show
   - What is adopted since

@@ -1,7 +1,6 @@
 # The page with the terms of membership: what the organization has decided on
-# who may join and what a member may expect, and the rules this service goes
-# by. The titles and the words of those are the organization's own, and are not
-# here.
+# who may join and what a member may expect. The titles and the words of those
+# are the organization's own, and are not here.
 
 # Over a list of the organization's policies, each a link to where it is on the page.
 contents = Contents
@@ -20,8 +19,13 @@ download-policy = Download for Open Policy Agent
 
 ## The rules themselves
 
-rules = The rules behind this
-rules-note = The rules as they run here: who may join, and what other services learn about a membership.
+# Under one of them, for a member: a link to where it is in the organization's documents.
+# Variables:
+#   $number (String) - Such as “3.2”, or “3.2(1)”.
+cited-bylaws = Section { $number } of the bylaws
+# Variables:
+#   $place (String) - Such as “Joining, 1.2”.
+cited-procedures = { $place }, in the policies and procedures
 # Variables:
 #   $path (String) - The file's path.
 read-source = Read { $path }

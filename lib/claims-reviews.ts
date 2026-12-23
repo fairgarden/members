@@ -1,6 +1,8 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose'
+import { findAdvisor } from './advisors.ts'
 import { getConfig } from './config.ts'
 import { findMember, membershipClaim } from './members.ts'
+import { organizationOf, setsUp } from './organization.ts'
 import { serverMetadata } from './auth.ts'
 import { decideRelease } from './policy.ts'
 import { resolveSite, type Site } from './site.ts'
@@ -19,6 +21,9 @@ import { resolveSite, type Site } from './site.ts'
 
 const REVIEW_VERSION = 'id.fairgarden.org/v1alpha1'
 const TOKEN_TYPE = 'fg-claims-review+jwt'
+
+/** What somebody setting the organization up is to its other services: an officer, as whoever writes its documents is. */
+const ORGANIZER = { status: 'organizer', roles: ['officers'] }
 
 interface ClaimsReview {
   apiVersion: string
@@ -87,9 +92,15 @@ export const reviewClaims = async (request: Request, tenant: unknown): Promise<R
     return status(403, 'Forbidden', 'The review does not match its token.')
   }
 
-  const member = await findMember(site.tenant, asked.subject)
+  const [member, advisor] = await Promise.all([findMember(site.tenant, asked.subject), findAdvisor(site.tenant, asked.subject)])
   const everything: Record<string, unknown> = {}
-  if (member && asked.claims.includes('membership')) everything.membership = membershipClaim(member)
+  if (asked.claims.includes('membership')) {
+    if (member) everything.membership = membershipClaim(member)
+    // No member, and with no part in anything: the services that go by this know them for what they are.
+    else if (advisor?.since) everything.membership = { status: 'advisor', since: advisor.since.toISOString(), roles: [] }
+    // They are nobody's member yet, and have the documents to write.
+    else if (setsUp(await organizationOf(site.tenant), asked.subject)) everything.membership = ORGANIZER
+  }
 
   // This service's policy has the last word on what leaves it, and says why.
   const { claims, reasons } = await decideRelease({

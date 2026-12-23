@@ -2,7 +2,6 @@ import { importJWK } from 'jose'
 import * as client from 'openid-client'
 import { signingKey } from './client-keys.ts'
 import { getConfig } from './config.ts'
-import { requestedScopes, type Address } from './policy.ts'
 import type { Flow } from './session.ts'
 import type { Site } from './site.ts'
 
@@ -13,10 +12,12 @@ import type { Site } from './site.ts'
  * another (DPoP), PKCE as ever besides. Nothing the browser carries is of use
  * to anyone else, and members shares no secret with the id service.
  *
- * What it asks for is the policy's `scopes` decision: an address, say, only
- * when the organization's rules for joining read one. Each site signs in with
- * the id service's issuer for its own tenant, with that site's keys.
+ * It asks for who somebody is and how to write to them, and nothing more. Each
+ * site signs in with the id service's issuer for its own tenant, with that
+ * site's keys.
  */
+
+const SCOPES = ['openid', 'email', 'profile']
 
 const discovered = new Map<string, Promise<client.ServerMetadata>>()
 
@@ -77,7 +78,7 @@ export const beginSignIn = async (
   }
   const url = await client.buildAuthorizationUrlWithPAR(configuration, {
     redirect_uri: callbackUrl(site),
-    scope: (await requestedScopes(site.tenant)).join(' '),
+    scope: SCOPES.join(' '),
     ...(consent ? { prompt: 'consent' } : {}),
     code_challenge: await client.calculatePKCECodeChallenge(verifier),
     code_challenge_method: 'S256',
@@ -106,20 +107,17 @@ export const completeSignIn = async (site: Site, search: string, flow: Flow) => 
     { DPoP: client.getDPoPHandle(configuration, await client.randomDPoPKeyPair('ES256')) }
   )
   const claims = tokens.claims()!
-  const addressIn = (value: unknown) => (value && typeof value === 'object' ? (value as Address) : undefined)
-  const address = addressIn(claims.address)
-  const residentialAddress = addressIn(claims.residential_address)
   const textIn = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
   const emailVerified = claims.email_verified === true
   return {
+    /** They opened the site, and nobody has said yet who its members are. */
+    organizer: claims.organizer === true,
     session: {
       sub: claims.sub,
       // Only ever one they have proven is theirs, whatever the service sends.
       ...('email' in claims ? { email: (emailVerified && textIn(claims.email)) || null } : {}),
       emailVerified,
       name: textIn(claims.name) ?? null,
-      ...(address ? { address } : {}),
-      ...(residentialAddress ? { residentialAddress } : {}),
       idToken: tokens.id_token!,
     },
     preferences: {

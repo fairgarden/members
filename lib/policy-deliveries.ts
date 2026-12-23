@@ -1,6 +1,6 @@
 import { deliveredPolicies as delivered, receivePolicy } from '@fairgarden/policy/delivery'
 import { drizzleDeliveries } from '@fairgarden/policy/drizzle'
-import { env, getConfig, mountedApps, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
+import { env, mountedApps, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
 import { db } from './db.ts'
 import { deliveredPolicies } from './schema.ts'
 import { appUrl, resolveSite, type Site } from './site.ts'
@@ -13,14 +13,11 @@ import { appUrl, resolveSite, type Site } from './site.ts'
  * with the documents in force put into it, and keeps it: what it needs to
  * decide, and the whole of it to show. So it decides by itself, whether or
  * not procedure can be reached then. The contract is `@fairgarden/policy`'s:
- * see its `delivery.ts`.
- *
- * Nothing here decides by it yet: `policy.ts` still runs what the service was
- * deployed with. `policies.sourceFor(receivingAt(site))` is what it would run.
+ * see its `delivery.ts`. `policy.ts` decides by it.
  */
 
-/** Whose decisions this service asks: its own rules', and what the organization's say of membership. */
-const asks = () => [getConfig().policy.package, 'org/fairgarden/membership/policies']
+/** Whose decisions this service asks: what the organization's documents say of membership, and who may change what it goes by from here. */
+const ASKS = ['org/fairgarden/membership', 'org/fairgarden/procedure/policies/administering']
 
 /**
  * Procedure's URL for a site. `FG_MEMBERS_PROCEDURE_URL` says, with
@@ -28,7 +25,7 @@ const asks = () => [getConfig().policy.package, 'org/fairgarden/membership/polic
  * is mounted beside this one in a monolith, where it is as it works that out
  * itself. Undefined where there is none, and nothing is ever delivered.
  */
-const procedureUrl = (site: Site): string | undefined => {
+export const procedureUrl = (site: Site): string | undefined => {
   const configured = env('FG_MEMBERS_PROCEDURE_URL')
   if (configured) return trimSlash(configured.replaceAll('{tenant}', site.tenant))
   const procedure = mountedApps()[PROCEDURE_PACKAGE]
@@ -46,5 +43,5 @@ export const policies = delivered({ store })
 export const takeDelivery = async (request: Request, segment: unknown): Promise<Response> => {
   const site = resolveSite(segment, request.headers)
   if (!site) return new Response('Not found', { status: 404 })
-  return receivePolicy(request, { ...receivingAt(site), only: asks(), store })
+  return receivePolicy(request, { ...receivingAt(site), only: ASKS, store })
 }

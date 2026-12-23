@@ -1,0 +1,44 @@
+# Advisors
+
+An advisor helps an organization from outside it, and has no part in what it decides.
+
+It can be who [set it up](/overview/setting-up#for-another-group) for the group, or
+somebody from the organization it is a part of, such as a land trust that looks after a new
+garden until it can run itself. They read what members read and write drafts, in
+[procedure](https://github.com/fairgarden/procedure). They are no member: they have no vote,
+no role and no place in a quorum, and count toward nothing.
+
+## Having one
+
+Whoever the documents have let people in, or an officer, asks somebody under *Advisors*, by
+email. They are one as soon as they sign in with that address, once the id service has
+verified it. Someone who is a member already cannot be one: they can do all of it, and more.
+
+Every member sees who advises the organization, and from which other one, on their first
+page. An advisor's own first page says what they are, and links to procedure. None of the
+members' pages open for them.
+
+## Ending it
+
+Whoever lets people in can end it at any time, without a reason. The advisor can stop by
+themselves. Someone who wants to join after all stops first, and asks to join as anybody
+does. Once somebody is a member, they are no advisor any more.
+
+An organization that has another above it can still be asked for what it owes it, by the
+documents they both go by. That needs no advisor.
+
+## What other services see
+
+Their `membership` claim says that they advise it, with no role:
+
+```json
+{ "status": "advisor", "since": "2026-12-22T16:39:32.319Z", "roles": [] }
+```
+
+A service that goes by `status` has to take only `active` and `probationary` for a member.
+
+What another service knows of somebody is from when they last signed in there. So when
+somebody stops being an advisor, or [set the organization up](/overview/setting-up) and is
+done, Members tells procedure to have them sign in again, with a security event as
+[CAEP](https://openid.net/specs/openid-caep-1_0-final.html) has them: see
+`@fairgarden/policy/signals`. Where procedure cannot be told, it is so within twelve hours.

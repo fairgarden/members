@@ -41,5 +41,14 @@ export const GET = () =>
         kind: 'KeyRotation',
         verbs: ['create'],
       },
+      {
+        name: 'roleassignments',
+        singularName: 'roleassignment',
+        namespaced: false,
+        group: 'members.fairgarden.org',
+        version: 'v1alpha1',
+        kind: 'RoleAssignment',
+        verbs: ['create'],
+      },
     ],
   })

@@ -1,4 +1,5 @@
-import { bigint, boolean, foreignKey, index, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core'
+import { bigint, boolean, foreignKey, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import type { AnswerKind, FormPart } from '@fairgarden/policy/drafting'
 import { deliveredPolicyTable, revisionTable } from '@fairgarden/policy/drizzle'
 
 /**
@@ -27,8 +28,8 @@ export const members = pgTable(
     sub: text('sub').notNull(),
     /**
      * As of their last sign-in, for showing; the id service owns it. Joining
-     * takes a verified one, so every member has it but one let in without by an
-     * organization's own OPA server, which decides alone.
+     * takes a verified one, so every member has it but one an organization's
+     * rules let in without, in a release before this.
      */
     email: text('email'),
     name: text('name'),
@@ -41,8 +42,8 @@ export const members = pgTable(
     pronouns: text('pronouns'),
     bio: text('bio'),
     /**
-     * What policy admitted them as, then whatever the organisation sets; never
-     * the member.
+     * What the organization's documents say a newcomer is, then whatever the
+     * organization sets; never the member.
      */
     status: text('status').$type<'probationary' | 'active' | 'lapsed' | 'suspended'>().notNull().default('active'),
     roles: jsonb('roles').$type<string[]>().notNull().default([]),
@@ -80,6 +81,171 @@ export const referrals = pgTable(
       foreignColumns: [members.tenant, members.sub],
     }).onDelete('cascade'),
     index('members_referrals_referrer').on(table.tenant, table.referrer, table.createdAt.desc()),
+  ]
+)
+
+/** What somebody confirmed of an applicant: the answer, who gave it, as their `sub`, and when. */
+export interface ConfirmedFact {
+  value: boolean | number | string
+  by: string
+  at: string
+}
+
+/**
+ * Somebody who asked to join where the organization's documents ask more of
+ * them than this service can tell: that they came to a meeting, say. Whoever
+ * the documents leave it to confirms each thing here. It is gone once they
+ * are a member, when they take it back, or a year after anybody last touched it.
+ */
+export const applications = pgTable(
+  'members_applications',
+  {
+    tenant: tenant(),
+    sub: text('sub').notNull(),
+    /** As of their last sign-in, as a member's are. Asking takes a verified address. */
+    email: text('email').notNull(),
+    name: text('name'),
+    /** The member whose referral they asked with, which that used up. */
+    referredBy: text('referred_by'),
+    /** What the documents ask of them, by the fact's id, as far as it is known. */
+    confirmed: jsonb('confirmed').$type<Record<string, ConfirmedFact>>().notNull().default({}),
+    /** When whoever looks them over turned them down: they are told so, and can ask again. */
+    declinedAt: timestamp('declined_at', { withTimezone: true }),
+    appliedAt: timestamp('applied_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.sub] }),
+    // For forgetting the ones nobody came back to, whichever tenant they belong to.
+    index('members_applications_updated_at').on(table.updatedAt),
+  ]
+)
+
+/** A question of the organization's application as it was asked, and what somebody answered: it reads the same once the form has changed. */
+export interface Answered {
+  id: string
+  asks: string
+  answer: AnswerKind
+  /** Their words; `yes` or `no`; or what they picked, by its id. */
+  value: string | string[]
+  /** What there was to pick from. */
+  options?: { id: string; label: string }[]
+}
+
+/**
+ * What somebody answered on the organization's application, whether they are
+ * waiting to join or have since. Whoever looks applicants over reads it, and
+ * nobody else. It is forgotten when they take their request back, when they
+ * say so as a member, or a year after it was last touched.
+ */
+export const answers = pgTable(
+  'members_answers',
+  {
+    tenant: tenant(),
+    sub: text('sub').notNull(),
+    answers: jsonb('answers').$type<Answered[]>().notNull(),
+    /** Null while something that needs an answer has none: kept for them to go on with. */
+    handedInAt: timestamp('handed_in_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.sub] }), index('members_answers_updated_at').on(table.updatedAt)]
+)
+
+/**
+ * The application as somebody is changing it: theirs alone, until they send it
+ * to procedure, which keeps it and has it agreed to. See `form-drafts.ts`.
+ */
+export const formDrafts = pgTable(
+  'members_form_drafts',
+  {
+    tenant: tenant(),
+    sub: text('sub').notNull(),
+    parts: jsonb('parts').$type<FormPart[]>().notNull(),
+    /** The draft at procedure that this goes on with, where there is one. */
+    draft: text('draft'),
+    /** Which version of the policy it was started from; null where there was none. */
+    resourceVersion: text('resource_version'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.sub] })]
+)
+
+/**
+ * An organization that is being set up, or was: whoever opened its site, as
+ * the id service says, puts down who its members are before anybody else can
+ * be one. A site from before this has no row, and nothing to set up.
+ */
+export const organizations = pgTable('members_organizations', {
+  tenant: tenant().primaryKey(),
+  /** Who sets it up, by their `sub`. */
+  organizer: text('organizer').notNull(),
+  /** Whether it has members already, or is only starting. Null until they say. */
+  kind: text('kind').$type<'existing' | 'new'>(),
+  /** They set it up for a group they are not one of, and are its advisor once its members are invited. */
+  advises: boolean('advises').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** When its members were invited, and the organizer became one of them, or their advisor. */
+  setUpAt: timestamp('set_up_at', { withTimezone: true }),
+})
+
+/**
+ * Who the members were when the organization was set up: each becomes a member
+ * here once they sign in with the address they were invited at. Somebody with
+ * no address stays on it, until there is one.
+ */
+export const roll = pgTable(
+  'members_roll',
+  {
+    tenant: tenant(),
+    id: uuid('id').notNull().defaultRandom(),
+    name: text('name').notNull(),
+    /** Lowercase, as it is looked up. */
+    email: text('email'),
+    /** What they are to the organization, as its documents call it: "Treasurer". */
+    roles: jsonb('roles').$type<string[]>().notNull().default([]),
+    status: text('status').$type<'probationary' | 'active'>().notNull().default('active'),
+    /** The day they became a member, where that is known. */
+    since: timestamp('since', { withTimezone: true }),
+    invitedAt: timestamp('invited_at', { withTimezone: true }),
+    /** The member they are now, by their `sub`. The organizer's says so from the start. */
+    claimedBy: text('claimed_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    // An address is one person's, and so is an account.
+    uniqueIndex('members_roll_email').on(table.tenant, table.email),
+    uniqueIndex('members_roll_claimed_by').on(table.tenant, table.claimedBy),
+  ]
+)
+
+/**
+ * Whoever helps an organization from outside it, as somebody who set it up for
+ * the group does, or somebody from the organization it is a part of. They are
+ * no member: they read what members read and write drafts, and have no part in
+ * what is decided. Whoever lets people in can have one, and can end it.
+ */
+export const advisors = pgTable(
+  'members_advisors',
+  {
+    tenant: tenant(),
+    id: uuid('id').notNull().defaultRandom(),
+    name: text('name').notNull(),
+    /** Lowercase, as it is looked up: they are one once they sign in with it. */
+    email: text('email'),
+    /** The organization they are from, in whatever words were given: "The Maple Land Trust". */
+    organization: text('organization'),
+    /** Who they are, by their `sub`, once they have signed in. */
+    sub: text('sub'),
+    invitedAt: timestamp('invited_at', { withTimezone: true }),
+    /** When they became one. */
+    since: timestamp('since', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    uniqueIndex('members_advisors_email').on(table.tenant, table.email),
+    uniqueIndex('members_advisors_sub').on(table.tenant, table.sub),
   ]
 )
 

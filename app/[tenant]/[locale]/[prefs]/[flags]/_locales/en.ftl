@@ -11,6 +11,9 @@ members-description = Your membership, and what you share with the community.
 ## Said in more than one place
 
 optional = (optional)
+# Answers to a question, to pick from.
+yes = Yes
+no = No
 status-error = Error
 status-information = Information
 status-warning = Warning
@@ -57,6 +60,8 @@ error-access-denied = You cancelled signing in.
 error-expired = Signing in took too long. Try again.
 error-sign-in-failed = Signing in did not work. Try again.
 error-referral-unavailable = That referral link has been used, or has expired. Ask for another.
+# For somebody who handed in the organization's application at such a moment.
+error-kept-for-later = What you wrote is kept. Joining is unavailable right now: hand it in again later.
 error-unknown = Something went wrong. Try again.
 
 ## Becoming a member
@@ -87,6 +92,133 @@ who-may-join = The organization decides who may join.
 #   $who (String) - The address of the account they signed in with, or their name.
 #   $gender (String) - Who signed in.
 signed-in-as = Signed in as { $who }.
+
+## Setting the organization up, for whoever opened its site
+
+set-up = Set up your organization
+set-up-lede = Nobody can join yet. Once your rules are in force, everyone on your list is invited.
+whose-question = Who is it for?
+whose-own = A group I'm in
+whose-own-note = You're on its list of members from the start.
+whose-other = A group I'm helping
+# An advisor is no member. The group itself lets them, and stops them.
+whose-other-note = You're its advisor once its members are invited. You read what they read and write drafts, but don't vote or approve anything, and they can end that at any time.
+kind-question = Does it have members already?
+kind-existing = Yes, it's a group that exists
+kind-existing-note = List everyone who is a member now. They keep their place, and don't have to ask to join.
+kind-new = No, it's only starting
+# The founding agreement does what articles of incorporation do, for a group that may not register with any state.
+kind-new-note = Write a founding agreement. It names the first members and the offices they hold, as articles of incorporation do, whether or not you incorporate.
+continue = Continue
+# The answer they gave, with a button after it that gives the other.
+said-exists = You said it has members already.
+said-new = You said it's only starting.
+said-own = You said it's a group you're in.
+said-other = You said it's a group you're helping.
+change-answer = Change Your Answer
+
+## What is left to do, each with how it is going beside it
+
+rules = Your rules
+rules-existing-note = Put the bylaws, policies and procedures you have into Procedure, or draft them there. This is done once they're in force and say who may join.
+rules-new-note = Write your founding agreement and your bylaws in Procedure. This is done once they're in force: they name the first members, and say who may join after them.
+open-procedure = Open Procedure
+your-members = Your members
+# Variables:
+#   $listed (Number) - How many are on the list.
+people-listed = { $listed ->
+    [0] Nobody is on the list yet.
+    [one] One person is on the list.
+   *[other] { $listed } people are on the list.
+}
+# Variables:
+#   $missing (Number) - How many have no address.
+without-address = { $missing ->
+    [one] One has no email address, so can't be invited yet.
+   *[other] { $missing } have no email address, so can't be invited yet.
+}
+# Variables:
+#   $named (Number) - How many the founding agreement names that the list does not.
+founders-named = { $named ->
+    [one] Your founding agreement names one person who isn't on the list.
+   *[other] Your founding agreement names { $named } people who aren't on the list.
+}
+bring-founders = Put Them on the List
+nobody-confirms = Nobody on the list could let new members in. Beside each officer, say what they are, as your bylaws call it.
+# Variables:
+#   $who (String) - As the organization's documents call them: “the membership committee”.
+who-confirms = Your bylaws leave it to { $who }.
+see-list = See the List
+invitations = Invitations
+invitations-note = Everyone with an email address is sent a link to sign in, and so are you, to see what they were sent. From then on, anyone else can ask to join.
+# In its place for somebody who sets it up for a group they are not in.
+invitations-note-advisor = Everyone with an email address is sent a link to sign in. From then on you're their advisor, and anyone else can ask to join.
+from-organization = The organization you're from
+from-organization-note = Members see it beside your name.
+invite-everyone = Invite Everyone
+invite-later = You can send these once the rest is done.
+# After it.
+# Variables:
+#   $sent (Number) - How many.
+invited-people = { $sent ->
+    [one] One person was invited.
+   *[other] { $sent } people were invited.
+}
+# Variables:
+#   $failed (Number) - How many.
+not-invited = { $failed ->
+    [one] One invitation couldn't be sent. Try again.
+   *[other] { $failed } invitations couldn't be sent. Try again.
+}
+
+## For anybody else, until then
+
+not-open = Not open yet
+not-open-lede = This organization is still being set up. You can join once it is.
+
+## Asking to join, where the organization asks for more than an address
+
+join-asks-lede = This is what joining takes here.
+# Beside each of the things the organization asks, in its own words.
+requirement-done = Done
+requirement-left = Still to do
+ask-to-join = Ask to Join
+ask-to-join-note = Somebody here then goes over these with you and marks each one done. Once they all are, you're a member.
+# Variables:
+#   $applied (Date) - The day they asked.
+asked-to-join = You asked to join on { DATETIME($applied, dateStyle: "long") }.
+asked-to-join-note = Somebody here marks each of these done as you go. Once they all are, you're a member.
+# Variables:
+#   $who (String) - As the organization's documents call them: “the membership committee”.
+who-to-ask = Who to ask: { $who }.
+# For somebody who asked before, and has come back by a member's referral link.
+add-referral = Add Their Referral
+withdraw-request = Take Back My Request
+# For somebody whoever looks applicants over has turned down.
+# Variables:
+#   $declined (Date) - When.
+turned-down = You asked to join, and were turned down on { DATETIME($declined, dateStyle: "long") }.
+turned-down-note = You can ask again.
+joining-unavailable = Joining is unavailable right now. Try again later.
+
+## The organization's application, where it has one: handing it in is asking to join
+
+fill-in-application = Fill In the Application
+go-on-with-application = Go On With Your Application
+fill-in-application-note = That's how you ask to join. You can stop, and go on with it later.
+change-my-answers = Change My Answers
+delete-my-answers = Delete My Answers
+# Under a question that needs an answer, once somebody handed it in without.
+needs-answer = This needs an answer.
+needs-agreement = You have to agree to this to join.
+# Over a question that is only for somebody who gave some answer to another, where it is not known yet whether they did.
+# Variables:
+#   $answer (String) - The answer, as they would pick it: “Yes”.
+#   $question (String) - The other question.
+only-after = Only if you answered “{ $answer }” to “{ $question }”.
+
+# In the sidebar, for whoever looks after what is asked, and over its page.
+application-form = Application form
 
 ## Membership
 
@@ -128,6 +260,42 @@ refer-note = Give someone you vouch for a link; it works once, for 30 days. Whet
 #   $expires (Date) - The last day the link works.
 referral-until = Until { DATETIME($expires, dateStyle: "medium") }
 create-referral = Create a Referral Link
+
+## Those who asked to join, for whoever the organization has look them over
+
+# The page's title, in the sidebar too.
+applicants = People asking to join
+# Variables:
+#   $waiting (Number) - How many.
+people-waiting = { $waiting ->
+    [one] One person is asking to join.
+   *[other] { $waiting } people are asking to join.
+}
+see-applicants = See Who Is Asking
+
+## Those who were invited and have not signed in yet, for whoever lets people in
+
+not-here-yet = Invited, and not here yet
+# Variables:
+#   $waiting (Number) - How many.
+people-not-here = { $waiting ->
+    [one] One person who was invited hasn't signed in yet.
+   *[other] { $waiting } people who were invited haven't signed in yet.
+}
+see-who = See Who
+
+## Those who help the organization from outside it
+
+# The page's title for whoever lets people in, in the sidebar too, and over their names on every member's first page.
+advisors = Advisors
+advisors-note = They help from outside the organization. They read what members read and write drafts, and have no vote.
+# The first page of one of them.
+you-advise = You're an advisor
+you-advise-lede = You read what members read and write drafts. Members decide what becomes of them.
+# Beside how many were invited and have not signed in yet.
+you-keep-list = You can correct this list until somebody who may let people in has signed in.
+stop-advising = Stop Advising
+stop-advising-note = To become a member, stop advising first, then ask to join.
 
 ## Their account, kept by the id service
 

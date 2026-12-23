@@ -72,5 +72,8 @@ describe('what came', () => {
     expect(await store.peek('one.test', 'b')).toMatchObject({ version: 2 })
     expect(await store.peek('one.test', 'a')).toMatchObject({ version: 3 })
     expect(await store.peek('two.test', 'a')).toBeUndefined()
+    // Which was the last to be adopted, for a deployment that has had none of its own yet.
+    expect(await store.last('one.test')).toMatchObject({ base: 'a', version: 3 })
+    expect(await store.last('two.test')).toBeUndefined()
   })
 })

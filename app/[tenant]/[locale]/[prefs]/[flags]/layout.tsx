@@ -5,6 +5,8 @@ import '@fairgarden/design/utils/fonts'
 import { Ground } from '@fairgarden/design/foundations/ground'
 import { ClientProvider } from '@fairgarden/design/utils/ClientProvider'
 import { DocumentHead } from '@fairgarden/design/utils/document'
+import { isAdministrator } from '@fairgarden/members/lib/administrator'
+import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import { href, idHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import { brandOf } from '@fairgarden/members/lib/site-brand'
@@ -59,6 +61,7 @@ const GROUND = 'heather'
 export default indicators.layout(async ({ children, params, locale, prefs }) => {
   const place: Place = { tenant: String(params.tenant), locale }
   const { site, session, member } = await viewerOf(place.tenant)
+  const [confirms, administers] = await Promise.all([isConfirmer(place.tenant), isAdministrator(place.tenant)])
   return (
     // The ground is on <html> too, for what is outside the body: the gutter
     // the scrollbar has to itself, and past the end of the page.
@@ -76,6 +79,8 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
                 ? { name: nameOf(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles }
                 : null
             }
+            confirms={confirms}
+            administers={administers}
             account={
               session
                 ? {

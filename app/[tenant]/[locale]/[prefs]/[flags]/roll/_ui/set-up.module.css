@@ -1,0 +1,17 @@
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-4);
+}
+
+.step p,
+.step h2 {
+  margin: 0;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--size-px-1) var(--size-px-4);
+}

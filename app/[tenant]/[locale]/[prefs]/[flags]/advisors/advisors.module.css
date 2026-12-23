@@ -1,0 +1,4 @@
+/* A button of its own, below what the row says. */
+.end {
+  margin-block-start: var(--size-px-3);
+}

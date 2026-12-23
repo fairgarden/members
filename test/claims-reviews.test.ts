@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { makeAdvisor } from '@fairgarden/members/lib/advisors'
 import { reviewClaims } from '@fairgarden/members/lib/claims-reviews'
+import { db } from '@fairgarden/members/lib/db'
 import { admitMember, updateProfile } from '@fairgarden/members/lib/members'
 import { useDatabase } from './helpers/database'
 import { TENANT, useIssuer } from './helpers/issuer'
@@ -40,6 +42,11 @@ describe('claims reviews from the id service', () => {
         },
       },
     })
+  })
+
+  it('says of an advisor that they are one, with no part in anything', async () => {
+    await makeAdvisor(await db(), TENANT, { sub: 'ada', email: 'ada@example.com', name: 'Ada' }, 'Maple Land Trust')
+    expect((await answer(await review('ada'))).body.response.claims).toEqual({ membership: { status: 'advisor', since: expect.any(String), roles: [] } })
   })
 
   it('answers with nothing for someone who is not a member, or claims it does not keep', async () => {

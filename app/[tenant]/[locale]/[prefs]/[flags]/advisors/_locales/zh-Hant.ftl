@@ -1,0 +1,15 @@
+name = 姓名
+email = 電子郵件地址
+invite = 邀請
+invited-on = 邀請日期：{ DATETIME($invited, dateStyle: "long") }
+invitation-sent = 邀請已傳送。
+invitation-not-sent = 邀請未能傳送。請再試一次。
+nobody = 本機構沒有顧問。
+since = 自 { DATETIME($since, dateStyle: "long") } 起
+end = 終止
+ended = 此人不再是顧問。
+ask = 邀請某人擔任顧問
+organization = 對方所屬的機構
+organization-note = 會員會在其姓名旁看到它。
+is-member = 此人已經是會員。
+too-many = 顧問人數已達上限。請先終止其中一位。

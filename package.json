@@ -18,8 +18,7 @@
     "proxy.ts",
     "lib",
     "drizzle",
-    "drizzle.config.ts",
-    "policies"
+    "drizzle.config.ts"
   ],
   "scripts": {
     "dev": "fg-dist policy use --minify && next dev -p 3020",
@@ -39,8 +38,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "policy:build": "fg-policy build",
-    "policy:test": "fg-policy test",
+    "policy:test": "fg-policy test --dir examples/admission",
     "policy:log": "node lib/cli.ts policy log",
     "members": "node lib/cli.ts members",
     "keys": "node lib/cli.ts keys",

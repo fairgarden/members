@@ -13,8 +13,7 @@ apps/members/
   app/                  a member's pages, sign-in routes, and the API (app/api)
   lib/                  the server side: sign-in, sessions, members, policy
   drizzle/              database migrations, forward and back
-  policies/             members' questions, as Rego, for an organization's rules to build on
-  examples/admission/   an organization's rules for joining, to start from
+  examples/admission/   an organization's documents on joining, as members reads them
   test/  e2e/           unit tests (vitest) and browser tests (Playwright)
 ```
 
@@ -22,13 +21,13 @@ apps/members/
 
 - **[Signing in](/overview/signing-in)** — with the id service, to FAPI 2.0 and
   with keys of its own, and a session in an encrypted cookie.
-- **[Membership and profile](/overview/membership)** — joining, when the
-  policy admits someone; referral links; status, roles and when someone
+- **[Membership and profile](/overview/membership)** — asking to join, and
+  somebody confirming what each applicant has done; referral links; status, roles and when someone
   joined; a nickname and a bio, set by the member.
 - **[Claims reviews](/overview/claims)** — the id service asking for the
   `membership` claim, signed so only it can.
-- **[Policy](/overview/policy)** — who may join, what to ask the id service
-  for, and what leaves, each with reasons the person sees.
+- **[Policy](/overview/policy)** — who may join, by the organization's own
+  documents, and the terms of membership anyone can read.
 - **[Database](/overview/database)** — Drizzle over any Postgres.
 - **[Testing](/overview/testing)** — with a mock id service, so nothing
   outside this repository is needed.
