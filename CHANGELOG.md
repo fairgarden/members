@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.6
+
 ## 0.1.0-alpha.5
 
 - **Breaking:** Who may join is decided by the organization's own documents: whichever policy there answers `membership.fairgarden.org/policies/joining`, with `…/starting-status` for what a newcomer is. What procedure adopts decides as soon as it is delivered. The rules in `policies/`, what an organization added to them (`unmet`, `status`, `extra_scopes`, `withheld`) and `FG_MEMBERS_POLICY_PACKAGE` are gone, and members no longer asks the id service for addresses. Without a policy on it, anyone with a verified email address may join, as before. Needs `@fairgarden/policy` 0.1.0-alpha.6 ([#30](https://github.com/fairgarden/members/pull/30))
