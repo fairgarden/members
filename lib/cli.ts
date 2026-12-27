@@ -6,6 +6,7 @@ import { and, desc, eq, gte, like } from 'drizzle-orm'
 import { toEntry } from '@fairgarden/policy/drizzle'
 import { describeKeys, replaceKeys, resealKeys } from './client-keys.ts'
 import { openConnection, type Connection } from './db.ts'
+import { keepWithMember } from './meetings.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { applications, members, policyDecisions } from './schema.ts'
 
@@ -240,6 +241,7 @@ Object.assign(commands, {
       if (!added) throw new Error(`${values.sub} is already a member.`)
       // They are asking no more.
       await database.delete(applications).where(and(eq(applications.tenant, tenant), eq(applications.sub, added.sub)))
+      await keepWithMember(tenant, added.sub, database)
       console.log(
         `Added ${added.email} to ${tenant}, ${added.status}${added.roles.length ? `, ${added.roles.join(', ')}` : ''}.`
       )

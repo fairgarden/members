@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import type from '@fairgarden/design/utils/type.module.css'
 import styles from './page.module.css'
 
@@ -33,11 +33,14 @@ export function Page({
   )
 }
 
-/** A titled part of a page. */
-export function Section({ title, children }: { title: ReactNode; children?: ReactNode }) {
+/** A titled part of a page. With an `id` it is one that a screen reader finds by its title. */
+export function Section({ title, id, children, ...rest }: { title: ReactNode } & Omit<ComponentProps<'section'>, 'title' | 'className'>) {
+  const named = id && `${id}-title`
   return (
-    <section className={styles.section}>
-      <h2 className={type.typeSubhead}>{title}</h2>
+    <section {...rest} id={id} aria-labelledby={named} className={styles.section}>
+      <h2 id={named} className={type.typeSubhead}>
+        {title}
+      </h2>
       {children}
     </section>
   )

@@ -11,6 +11,8 @@ export interface Shared {
   /** Their address and their number, only where they said that other members may be shown it. */
   shownEmail?: string | null
   shownPhone?: string | null
+  /** What their address on this site's services ends in, made from the name they prefer: null where they have none for now. Not there at all where the id service is of a release that knows of none. */
+  username?: string | null
 }
 
 /** Asked for only where the id service has them: one from before would turn whoever signs in away for it. Signing in brings what they allowed before, and asks nobody: see `shown.ts`. */
@@ -27,6 +29,10 @@ export const scopesFor = (supported: readonly string[] = []): string[] => ['open
 
 /** A claim that says something: one of nothing but blanks says as much as none. */
 export const textIn = (value: unknown): string | undefined => (typeof value === 'string' ? (seenName(value) ?? undefined) : undefined)
+
+/** The username they go by, as the id service said at this sign-in, which says it with their profile where it knows of them at all. */
+export const usernameFrom = (claims: Readonly<Record<string, unknown>>, supported: readonly string[] = []): string | null | undefined =>
+  textIn(claims.preferred_username) ?? (supported.includes('preferred_username') ? null : undefined)
 
 /** What they shared, as the id service said at this sign-in. */
 export const sharedIn = (claims: Readonly<Record<string, unknown>>, supported: readonly string[] = []): Shared => ({

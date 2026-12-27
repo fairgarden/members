@@ -328,3 +328,76 @@ you-advise-lede = يمكنك قراءة ما يقرؤه الأعضاء وكتا�
 you-keep-list = يمكنك تصحيح هذه القائمة إلى أن يسجل الدخول شخص يحق له قبول الأعضاء.
 stop-advising = إنهاء دوري الاستشاري
 stop-advising-note = للانضمام كعضو، يجب إنهاء هذا الدور أولًا ثم طلب الانضمام.
+
+## Name tags, friends, and whom somebody new here met: what the sidebar and a member's first page say of them
+
+friends = الصداقات
+friends-lede = أعضاء يجمعك بهم العمل، يسهل العثور عليهم مجددًا. لا يعلم بذلك سواكما.
+name-tag = بطاقة اسمك
+name-tag-lede = من يمسح رمزها يصل إلى صفحتك. لدعوة شخص، اعرض عليه الرمز أو أرسل إليه العنوان.
+did-you-meet = هل التقيت { $name }؟
+did-you-meet-somebody = هل التقيت شخصًا لم يذكر اسمه؟
+did-you-meet-note = يريد هذا الشخص الانضمام ويقول إنكما التقيتما. إذا كان جوابك نعم، فيُحسب ذلك دعوةً منك. لا يمكن التراجع عن ذلك.
+we-met = التقينا
+we-did-not-meet = لم نلتقِ
+you-referred = انضمام { $name } بدعوة منك.
+you-referred-somebody = انضمام هذا الشخص بدعوة منك.
+you-did-not-meet = تم الحفظ: لم تلتقيا. لن يُبلَّغ هذا الشخص بذلك.
+nothing-to-answer = لم يعد هنا ما ينتظر ردًا.
+not-confirmed-yet = لم يصل بعد تأكيد من { $name } بأنكما التقيتما.
+named-as = الاسم { $yours } هو المذكور لك.
+named-nothing = لم يُذكر أي اسم لك.
+take-back = سحب
+taken-back = تم السحب. لن يُطلب من { $name } أي تأكيد بعد الآن.
+friend-asks = وصلك طلب صداقة من أحد الأعضاء.
+
+## Two members
+
+guest-lede = { $name } من أعضاء { $organization }.
+guest-lede-here = { $name } من الأعضاء هنا.
+show-your-code = عرض رمزك
+log-together = تسجيل ساعات معًا
+add-friend = إرسال طلب صداقة
+not-now = ليس الآن
+you-are-friends = بينكما صداقة.
+you-asked = طلب الصداقة إلى { $name } قد أُرسل.
+asks-you = وصلك من { $name } طلب صداقة.
+end-friendship = إنهاء الصداقة
+
+## Somebody's page, from the list or at the address on their name tag
+
+about = نبذة
+add-to-profile = الإضافة إلى ملفك الشخصي
+can-help-with = المساعدة الممكنة
+change-profile = تعديل ملفك الشخصي
+nothing-yet = لم يُضِف هذا العضو أي شيء آخر بعد.
+their-notice-day = يمكن السؤال في اليوم نفسه
+notice-needed = الإشعار المسبق
+their-notice-week = أسبوع تقريبًا
+their-notice-weeks = ثلاثة أسابيع أو أكثر
+only-confirmers = لمن يمكنهم قبول أعضاء جدد فقط
+only-confirmers-note = لا يرى الأعضاء الآخرون هذا القسم.
+takes-part = طريقة المشاركة المفضّلة
+theirs-on-hold = هذه العضوية موقوفة مؤقتًا. لا يرى هذه الصفحة إلا من يمكنهم قبول أعضاء جدد.
+their-way-computer = على الكمبيوتر
+their-way-paper = على الورق
+their-way-phone = على الهاتف
+their-way-talking = بالحديث
+yours = هذه صفحتك كما تعرضها قائمة الأعضاء.
+yours-only-name = لا تعرض قائمة الأعضاء سوى هذا الاسم.
+
+## The page at a name tag's address, for anybody who is no member
+
+i-met = التقيت { $name }
+i-met-note = للانضمام، يلزم ذكر من أتى بك. الخطوة التالية تسجيل الدخول أو إنشاء حساب. بعدها نطلب من { $name } تأكيد أنكما التقيتما، ويظهر معه اسمك هنا: اسمك المفضّل، أو اسمك القانوني إن لم يكن لك اسم مفضّل.
+i-met-note-signed-in = للانضمام، يلزم ذكر من أتى بك. نطلب من { $name } تأكيد أنكما التقيتما.
+they-see-name = سيظهر أمام { $name } أن اسمك { $yours } هنا.
+they-see-no-name = سيظهر أمام { $name } أنه لم يُذكر أي اسم لك.
+that-is-legal-name = هذا هو الاسم القانوني في حسابك. لاستخدام اسم آخر هنا، يمكن إضافة اسم مفضّل هناك ثم إعادة التحقق.
+already-member = تسجيل الدخول كعضو
+too-many = ثلاثة أعضاء لم يؤكدوا بعد لقاءهم بك. عند وصول أي تأكيد، أو بعد سحب أحد الطلبات، يمكنك ذكر عضو آخر.
+enough-named = ذكرت عشرة أعضاء خلال آخر 60 يومًا. يمكنك ذكر عضو آخر بعد مرور 60 يومًا على أولهم.
+how-to-join = كيفية الانضمام
+nobody = لا أحد بهذا العنوان هنا
+nobody-note = تحقق من العنوان، أو اسأل من أعطاك إياه.
+go-to-members = الانتقال إلى الأعضاء

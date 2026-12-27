@@ -317,3 +317,76 @@ you-advise-lede = Czytasz to, co czytają członkowie, i piszesz projekty. O tym
 you-keep-list = Możesz poprawiać tę listę, dopóki nie zaloguje się ktoś, kto może przyjmować członków.
 stop-advising = Przestań doradzać
 stop-advising-note = Aby zostać członkiem, najpierw przestań doradzać, a potem poproś o przyjęcie.
+
+## Name tags, friends, and whom somebody new here met: what the sidebar and a member's first page say of them
+
+friends = Znajomi
+friends-lede = Członkowie, z którymi pracujesz, łatwi do odnalezienia. Wiecie o tym tylko Wy.
+name-tag = Twój identyfikator
+name-tag-lede = Kto zeskanuje kod, trafi na Twoją stronę. Aby kogoś zaprosić, pokaż kod albo wyślij adres.
+did-you-meet = { $name }: czy doszło do Waszego spotkania?
+did-you-meet-somebody = Czy doszło do spotkania z osobą, która nie podała imienia?
+did-you-meet-note = Ta osoba chce dołączyć i mówi, że doszło do Waszego spotkania. Jeśli to potwierdzisz, liczy się to jako Twoje zaproszenie. Tego nie da się cofnąć.
+we-met = Tak, doszło do spotkania
+we-did-not-meet = Nie doszło do spotkania
+you-referred = Zapisano: { $name } ma Twoje zaproszenie.
+you-referred-somebody = Zaproszenie tej osoby pochodzi od Ciebie.
+you-did-not-meet = Zapisano: nie doszło do spotkania. Ta osoba nie dostanie wiadomości.
+nothing-to-answer = Nic tu już nie czeka na odpowiedź.
+not-confirmed-yet = { $name } jeszcze nie potwierdza, że doszło do Waszego spotkania.
+named-as = Imię { $yours } podano jako Twoje.
+named-nothing = Bez podanego imienia.
+take-back = Wycofaj
+taken-back = Wycofano. { $name } nie dostanie już pytania.
+friend-asks = Ktoś zaprasza Cię do znajomych.
+
+## Two members
+
+guest-lede = { $name } należy do { $organization }.
+guest-lede-here = { $name } należy do tej organizacji.
+show-your-code = Pokaż swój kod
+log-together = Zapisz wspólne godziny
+add-friend = Dodaj do znajomych
+not-now = Nie teraz
+you-are-friends = Jesteście znajomymi.
+you-asked = Wysłano zaproszenie do znajomych ({ $name }).
+asks-you = { $name } zaprasza Cię do znajomych.
+end-friendship = Zakończ znajomość
+
+## Somebody's page, from the list or at the address on their name tag
+
+about = O tej osobie
+add-to-profile = Uzupełnij swój profil
+can-help-with = W czym może pomóc
+change-profile = Zmień swój profil
+nothing-yet = Ta osoba nie dodała jeszcze nic więcej.
+their-notice-day = Można zapytać tego samego dnia
+notice-needed = Ile wcześniej pytać
+their-notice-week = Około tygodnia
+their-notice-weeks = Trzy tygodnie lub więcej
+only-confirmers = Tylko dla osób, które mogą przyjmować nowych członków
+only-confirmers-note = Inni członkowie nie widzą tej części.
+takes-part = Chętnie bierze udział
+theirs-on-hold = To członkostwo jest wstrzymane. Tę stronę widzą tylko osoby, które mogą przyjmować nowych członków.
+their-way-computer = Na komputerze
+their-way-paper = Na papierze
+their-way-phone = Przez telefon
+their-way-talking = W rozmowie
+yours = To Twoja strona, taka, jaką pokazuje lista członków.
+yours-only-name = Lista członków pokazuje tylko tę nazwę.
+
+## The page at a name tag's address, for anybody who is no member
+
+i-met = Doszło do spotkania: { $name }
+i-met-note = Aby dołączyć, powiedz, kto Cię tu sprowadza. Teraz zalogujesz się lub założysz konto. Potem { $name } dostanie prośbę o potwierdzenie, że doszło do Waszego spotkania, i zobaczy imię, którego tu używasz: preferowane albo, jeśli go nie masz, imię i nazwisko z dokumentów.
+i-met-note-signed-in = Aby dołączyć, powiedz, kto Cię tu sprowadza. { $name } dostanie prośbę o potwierdzenie, że doszło do Waszego spotkania.
+they-see-name = { $name } zobaczy { $yours } jako Twoje imię.
+they-see-no-name = { $name } zobaczy, że nie podajesz imienia.
+that-is-legal-name = To imię i nazwisko z dokumentów, zapisane na Twoim koncie. Aby używać tu innego, dodaj tam preferowane imię, a potem sprawdź ponownie.
+already-member = Logowanie dla członków
+too-many = Trzy osoby jeszcze nie potwierdziły spotkania z Tobą. Gdy któraś to zrobi albo gdy wycofasz jedno zgłoszenie, możesz wskazać kolejną osobę.
+enough-named = W ciągu ostatnich 60 dni wskazano już dziesięć osób. Kolejną możesz wskazać, gdy od pierwszej minie 60 dni.
+how-to-join = Zobacz, jak dołączyć
+nobody = Nikogo tu nie ma pod tym adresem
+nobody-note = Sprawdź adres albo zapytaj osobę, od której go masz.
+go-to-members = Przejdź do Członków

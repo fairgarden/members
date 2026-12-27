@@ -1822,6 +1822,506 @@ export interface Messages {
    * ```
    */
   ThemeDark: Message<Record<never, never>>
+  /**
+   * In the sidebar, and over their pages.
+   *
+   * ```ftl
+   * friends = Friends
+   * ```
+   */
+  Friends: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * friends-lede = Members you work with, easy to find again. Only the two of you know.
+   * ```
+   */
+  FriendsLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * name-tag = Your name tag
+   * ```
+   */
+  NameTag: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * name-tag-lede = Whoever scans its code comes to your page. To bring somebody in, hold it up or send them the address.
+   * ```
+   */
+  NameTagLede: Message<Record<never, never>>
+  /**
+   * On a member's first page: somebody who wants to join says that the two met, and this member is asked. Two buttons answer it.
+   * Variables:
+   *   $name (String) - What that person goes by.
+   *
+   * ```ftl
+   * did-you-meet = Did you meet { $name }?
+   * ```
+   */
+  DidYouMeet: Message<{
+    /**
+     * What that person goes by.
+     */
+    name: string
+  }>
+  /**
+   * The same of somebody who shared no name.
+   *
+   * ```ftl
+   * did-you-meet-somebody = Did you meet somebody who gave no name?
+   * ```
+   */
+  DidYouMeetSomebody: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * did-you-meet-note = They want to join, and say that you met. With a yes, you referred them. That can't be taken back.
+   * ```
+   */
+  DidYouMeetNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * we-met = We Met
+   * ```
+   */
+  WeMet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * we-did-not-meet = We Didn't Meet
+   * ```
+   */
+  WeDidNotMeet: Message<Record<never, never>>
+  /**
+   * After a yes, in place of the question. Here and below a name is never last: it may end in a full stop of its own.
+   * Variables:
+   *   $name (String) - What that person goes by.
+   *
+   * ```ftl
+   * you-referred = You referred { $name } for membership.
+   * ```
+   */
+  YouReferred: Message<{
+    /**
+     * What that person goes by.
+     */
+    name: string
+  }>
+  /**
+   * The same of somebody who shared no name.
+   *
+   * ```ftl
+   * you-referred-somebody = You referred them for membership.
+   * ```
+   */
+  YouReferredSomebody: Message<Record<never, never>>
+  /**
+   * After a no, in place of the question.
+   *
+   * ```ftl
+   * you-did-not-meet = Kept: you didn't meet. They aren't told.
+   * ```
+   */
+  YouDidNotMeet: Message<Record<never, never>>
+  /**
+   * After an answer to what was taken back since, or answered in another window.
+   *
+   * ```ftl
+   * nothing-to-answer = Nothing waits for an answer here any more.
+   * ```
+   */
+  NothingToAnswer: Message<Record<never, never>>
+  /**
+   * To whoever said so, for as long as there is no yes.
+   * Variables:
+   *   $name (String) - The member they named.
+   *
+   * ```ftl
+   * not-confirmed-yet = { $name } hasn't confirmed yet that you met.
+   * ```
+   */
+  NotConfirmedYet: Message<{
+    /**
+     * The member they named.
+     */
+    name: string
+  }>
+  /**
+   * Under it: the name the member is asked by.
+   * Variables:
+   *   $yours (String) - What the reader is named as.
+   *
+   * ```ftl
+   * named-as = They see { $yours } as your name.
+   * ```
+   */
+  NamedAs: Message<{
+    /**
+     * What the reader is named as.
+     */
+    yours: string
+  }>
+  /**
+   * ```ftl
+   * named-nothing = You gave no name.
+   * ```
+   */
+  NamedNothing: Message<Record<never, never>>
+  /**
+   * A button beside it, and what came of it.
+   *
+   * ```ftl
+   * take-back = Take Back
+   * ```
+   */
+  TakeBack: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $name (String) - The member they named.
+   *
+   * ```ftl
+   * taken-back = Taken back. { $name } isn't asked any more.
+   * ```
+   */
+  TakenBack: Message<{
+    /**
+     * The member they named.
+     */
+    name: string
+  }>
+  /**
+   * On a member's first page, with the link “Answer them” after it.
+   *
+   * ```ftl
+   * friend-asks = Somebody asks to be friends.
+   * ```
+   */
+  FriendAsks: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $organization (String) - The organization's name.
+   *
+   * ```ftl
+   * guest-lede = { $name } is a member of { $organization }.
+   * ```
+   */
+  GuestLede: Message<{
+    name: string | number | NumberValue | Date | DateValue
+    /**
+     * The organization's name.
+     */
+    organization: string
+  }>
+  /**
+   * The same, where the organization's name is not known.
+   *
+   * ```ftl
+   * guest-lede-here = { $name } is a member here.
+   * ```
+   */
+  GuestLedeHere: Message<{
+    name: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * To their name tag, with a large code to hold up to somebody.
+   *
+   * ```ftl
+   * show-your-code = Show Your Code
+   * ```
+   */
+  ShowYourCode: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * log-together = Log Hours Together
+   * ```
+   */
+  LogTogether: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * add-friend = Add as a Friend
+   * ```
+   */
+  AddFriend: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * not-now = Not Now
+   * ```
+   */
+  NotNow: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * you-are-friends = You're friends.
+   * ```
+   */
+  YouAreFriends: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * you-asked = You asked { $name } to be friends.
+   * ```
+   */
+  YouAsked: Message<{
+    name: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * asks-you = { $name } asks to be friends.
+   * ```
+   */
+  AsksYou: Message<{
+    name: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * end-friendship = End Friendship
+   * ```
+   */
+  EndFriendship: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * about = About
+   * ```
+   */
+  About: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * add-to-profile = Add to Your Profile
+   * ```
+   */
+  AddToProfile: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * can-help-with = Can help with
+   * ```
+   */
+  CanHelpWith: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * change-profile = Change Your Profile
+   * ```
+   */
+  ChangeProfile: Message<Record<never, never>>
+  /**
+   * Where there is only their name.
+   *
+   * ```ftl
+   * nothing-yet = This member hasn't added anything else yet.
+   * ```
+   */
+  NothingYet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-notice-day = Ask on the day
+   * ```
+   */
+  TheirNoticeDay: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-needed = Notice needed
+   * ```
+   */
+  NoticeNeeded: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-notice-week = About a week
+   * ```
+   */
+  TheirNoticeWeek: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-notice-weeks = Three weeks or more
+   * ```
+   */
+  TheirNoticeWeeks: Message<Record<never, never>>
+  /**
+   * A part of the page for whoever may let people in: how the membership stands, and what the others are not shown.
+   *
+   * ```ftl
+   * only-confirmers = Only for people who can let new members in
+   * ```
+   */
+  OnlyConfirmers: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * only-confirmers-note = Other members don't see this part.
+   * ```
+   */
+  OnlyConfirmersNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * takes-part = Likes to take part
+   * ```
+   */
+  TakesPart: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * theirs-on-hold = This membership is on hold. Only people who can let new members in see this page.
+   * ```
+   */
+  TheirsOnHold: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-way-computer = On a computer
+   * ```
+   */
+  TheirWayComputer: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-way-paper = On paper
+   * ```
+   */
+  TheirWayPaper: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-way-phone = On a phone
+   * ```
+   */
+  TheirWayPhone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-way-talking = By talking it over
+   * ```
+   */
+  TheirWayTalking: Message<Record<never, never>>
+  /**
+   * On their own page.
+   *
+   * ```ftl
+   * yours = This is your page, as the member list shows it.
+   * ```
+   */
+  Yours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * yours-only-name = The member list shows only this name.
+   * ```
+   */
+  YoursOnlyName: Message<Record<never, never>>
+  /**
+   * A button. They then sign in or sign up.
+   *
+   * ```ftl
+   * i-met = I Met { $name }
+   * ```
+   */
+  IMet: Message<{
+    name: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * Under the button, for somebody who is not signed in.
+   * Variables:
+   *   $name (String) - The member whose tag it is.
+   *
+   * ```ftl
+   * i-met-note = To join, say who brought you. You sign in or sign up next. { $name } is then asked to confirm that you met, and sees the name you go by here: your preferred name, or your legal name if you have none.
+   * ```
+   */
+  IMetNote: Message<{
+    /**
+     * The member whose tag it is.
+     */
+    name: string
+  }>
+  /**
+   * The same for somebody who is. One of the next two follows it.
+   * Variables:
+   *   $name (String) - The member whose tag it is.
+   *
+   * ```ftl
+   * i-met-note-signed-in = To join, say who brought you. { $name } is asked to confirm that you met.
+   * ```
+   */
+  IMetNoteSignedIn: Message<{
+    /**
+     * The member whose tag it is.
+     */
+    name: string
+  }>
+  /**
+   * Variables:
+   *   $name (String) - The member whose tag it is.
+   *   $yours (String) - What the reader goes by here.
+   *
+   * ```ftl
+   * they-see-name = { $name } will see { $yours } as your name.
+   * ```
+   */
+  TheySeeName: Message<{
+    /**
+     * The member whose tag it is.
+     */
+    name: string
+    /**
+     * What the reader goes by here.
+     */
+    yours: string
+  }>
+  /**
+   * Variables:
+   *   $name (String) - The member whose tag it is.
+   *
+   * ```ftl
+   * they-see-no-name = { $name } will see that you gave no name.
+   * ```
+   */
+  TheySeeNoName: Message<{
+    /**
+     * The member whose tag it is.
+     */
+    name: string
+  }>
+  /**
+   * After it, where the reader has no preferred name. The links “Go to Your Account” and “Check Again” follow.
+   *
+   * ```ftl
+   * that-is-legal-name = That's the legal name in your account. To go by another here, add a preferred name there, then check again.
+   * ```
+   */
+  ThatIsLegalName: Message<Record<never, never>>
+  /**
+   * Beside it, a link to sign in.
+   *
+   * ```ftl
+   * already-member = Sign In as a Member
+   * ```
+   */
+  AlreadyMember: Message<Record<never, never>>
+  /**
+   * In place of the button.
+   *
+   * ```ftl
+   * too-many = Three members haven't confirmed yet that you met. Once one of them does, or you take one back, you can name another.
+   * ```
+   */
+  TooMany: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * enough-named = You have named ten members in the last 60 days. You can name another once the first of those is 60 days ago.
+   * ```
+   */
+  EnoughNamed: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * how-to-join = See How to Join
+   * ```
+   */
+  HowToJoin: Message<Record<never, never>>
+  /**
+   * For an address that leads to nobody.
+   *
+   * ```ftl
+   * nobody = Nobody goes by this here
+   * ```
+   */
+  Nobody: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * nobody-note = Check the address, or ask whoever gave it to you.
+   * ```
+   */
+  NobodyNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * go-to-members = Go to Members
+   * ```
+   */
+  GoToMembers: Message<Record<never, never>>
 }
 
 declare const messages: LocaleMessages<Messages>

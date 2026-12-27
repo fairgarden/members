@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
-import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
+import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import pg from 'pg'
-import { arrived, join, signIn, uniqueEmail } from './people'
+import { arrived, join, signIn, test, uniqueEmail } from './people'
 
 /** Going by documents that ask for hours: see e2e/documents. */
 const CLUB = 'http://localhost:3122'

@@ -3,7 +3,7 @@ import * as client from 'openid-client'
 import { signingKey } from './client-keys.ts'
 import { getConfig } from './config.ts'
 import type { Flow } from './session.ts'
-import { hasShown, scopesFor, sharedIn, shownScopes, textIn } from './shared.ts'
+import { hasShown, scopesFor, sharedIn, shownScopes, textIn, usernameFrom } from './shared.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -58,7 +58,7 @@ const signed = async (site: Site): Promise<client.Configuration> => {
 const callbackUrl = (site: Site) => `${site.url}/auth/callback`
 
 /** Where to send the browser for something of the id service's, and what to remember until it is back. */
-const begin = async (site: Site, { scope, prompt, ...going }: { scope: string[]; prompt?: 'consent' } & Pick<Flow, 'returnTo' | 'asks' | 'locale'>): Promise<{ url: URL; flow: Omit<Flow, 'tenant'> }> => {
+const begin = async (site: Site, { scope, prompt, ...going }: { scope: string[]; prompt?: 'consent' } & Pick<Flow, 'returnTo' | 'asks' | 'locale' | 'met'>): Promise<{ url: URL; flow: Omit<Flow, 'tenant'> }> => {
   const configuration = await signed(site)
   const verifier = client.randomPKCECodeVerifier()
   const flow: Omit<Flow, 'tenant'> = { verifier, state: client.randomState(), nonce: client.randomNonce(), ...going }
@@ -123,13 +123,14 @@ export const beginShowing = async (site: Site, going: Pick<Flow, 'returnTo' | 'l
 /**
  * Where to send the browser to sign in, and what to remember until it is
  * back. `consent` asks the person again what to share, for when they
- * declined something joining needs. It throws where the id service cannot be
+ * declined something joining needs. `met` is whom they say they met, by the
+ * address on that member's tag. It throws where the id service cannot be
  * reached.
  */
-export const beginSignIn = async (site: Site, returnTo: string, { consent = false } = {}) =>
+export const beginSignIn = async (site: Site, returnTo: string, { consent = false, met }: { consent?: boolean } & Pick<Flow, 'met'> = {}) =>
   within(
     LONGEST_WAIT_MS,
-    (async () => begin(site, { scope: scopesFor((await serverMetadata(site)).scopes_supported), prompt: consent ? 'consent' : undefined, returnTo }))()
+    (async () => begin(site, { scope: scopesFor((await serverMetadata(site)).scopes_supported), prompt: consent ? 'consent' : undefined, returnTo, ...(met ? { met } : {}) }))()
   )
 
 /** Exchange the code the id service sent back for what it says of whoever was there. */
@@ -147,7 +148,7 @@ const complete = async (site: Site, search: string, flow: Flow) => {
     // access token is let go, and with it the key it was issued to.
     { DPoP: client.getDPoPHandle(configuration, await client.randomDPoPKeyPair('ES256')) }
   )
-  return { claims: tokens.claims()!, idToken: tokens.id_token!, supported: configuration.serverMetadata().scopes_supported }
+  return { claims: tokens.claims()!, idToken: tokens.id_token!, supported: configuration.serverMetadata().scopes_supported, claimsSupported: configuration.serverMetadata().claims_supported }
 }
 
 /** Who it was that said what to show, and what: the way back from `beginShowing`, which is not a sign-in and says no more. */
@@ -162,7 +163,7 @@ export const completeShowing = async (site: Site, search: string, flow: Flow) =>
  * them, which is for the browser to go by rather than for the session.
  */
 export const completeSignIn = async (site: Site, search: string, flow: Flow) => {
-  const { claims, idToken, supported } = await complete(site, search, flow)
+  const { claims, idToken, supported, claimsSupported } = await complete(site, search, flow)
   const emailVerified = claims.email_verified === true
   return {
     /** They opened the site, and nobody has said yet who its members are. */
@@ -174,6 +175,7 @@ export const completeSignIn = async (site: Site, search: string, flow: Flow) => 
       emailVerified,
       name: textIn(claims.name) ?? null,
       ...sharedIn(claims, supported),
+      username: usernameFrom(claims, claimsSupported),
       idToken,
     },
     preferences: {

@@ -98,6 +98,7 @@ service's JWKS and answers with the `membership` claim:
 
 Volunteer hours are not in it: only the member and whoever may let people in see
 [those](docs/app/%28lib%29/overview/membership/page.mdx#volunteer-hours).
+Nor is who is friends with whom, or whom somebody says they met.
 
 Signing in does not make anyone a member. Who may join is the organization's to
 say, in its documents: members asks the policy there that answers

@@ -1,12 +1,14 @@
 import { arrive } from '@fairgarden/members/lib/arrival'
 import { completeSignIn } from '@fairgarden/members/lib/auth'
 import { homeSaying, href } from '@fairgarden/members/lib/href'
+import { sayMet } from '@fairgarden/members/lib/meetings'
 import { refreshMember } from '@fairgarden/members/lib/members'
 import { nowVerified, openOrganization } from '@fairgarden/members/lib/organization'
 import { rememberPerson, shownLanguage } from '@fairgarden/members/lib/remember'
 import { startSession, takeFlow } from '@fairgarden/members/lib/session'
 import { finishShowing, tellOfShowing } from '@fairgarden/members/lib/shown'
 import { resolveSite } from '@fairgarden/members/lib/site'
+import { pathOf } from '@fairgarden/members/lib/username'
 
 type Params = { params: Promise<{ tenant: string }> }
 
@@ -44,11 +46,15 @@ export const GET = async (request: Request, { params }: Params) => {
     // Whatever they chose to show is here with this.
     await tellOfShowing(site, undefined)
     await startSession(site, session, { isMember: isMember || arrived !== undefined })
+    // Whom they signed in to say they met. A member needs nobody to bring them: to them it is that member's page, which also says to anybody else why it can't be said now.
+    const { met } = flow
+    const isSaid = met !== undefined && !isMember && !arrived && (await sayMet(site.tenant, session, met))
+    const returnTo = met === undefined || isSaid ? flow.returnTo : pathOf(met)
     // Back where they started, in the language they read: the id service may
     // have just asked them.
     const locale = await rememberPerson(site, preferences)
     const { origin } = new URL(url)
-    return Response.redirect(`${origin}${href(flow.returnTo, { tenant, locale })}`, 303)
+    return Response.redirect(`${origin}${href(returnTo, { tenant, locale })}`, 303)
   } catch (error) {
     console.error('[members] sign-in failed', error)
     return failed('sign_in_failed')

@@ -1,6 +1,17 @@
-import { expect, type Page } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 
 /** Somebody at the browser: signing in, and joining. */
+
+/** A test, and every page it opened closed after it. One in a context made by hand stays for as long as the browser does otherwise: dozens of them, and gigabytes, by the end. */
+export const test = base.extend<{ closing: void }>({
+  closing: [
+    async ({ browser }, use) => {
+      await use()
+      await Promise.all(browser.contexts().map((context) => context.close()))
+    },
+    { auto: true },
+  ],
+})
 
 export const MOCK_ID = 'http://localhost:3121'
 
@@ -27,8 +38,8 @@ export const join = async (page: Page) => {
   await expect(page.getByRole('heading', { name: 'Membership' })).toBeVisible()
 }
 
-/** What somebody tells the id service: a name they prefer, from their next sign-in on, and what they would tick once it asks what other members may be shown. */
-export const share = async (page: Page, login: string, shares: { nickname?: string; email_shown?: string; phone_number_shown?: string }) => {
+/** What somebody tells the id service: a name they prefer, from their next sign-in on, whether they have a username of it, and what they would tick once it asks what other members may be shown. */
+export const share = async (page: Page, login: string, shares: { nickname?: string; username?: boolean; email_shown?: string; phone_number_shown?: string }) => {
   await page.request.post(`${MOCK_ID}/test/shares`, { data: { login, ...shares } })
 }
 

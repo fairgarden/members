@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
-import { arrived, join, MOCK_ID, share, signIn, uniqueEmail } from './people'
+import { expect, type Page } from '@playwright/test'
+import { arrived, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 
 const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -400,9 +400,9 @@ test.describe('the members service', () => {
       'x-content-type-options': 'nosniff',
     })
     // A logo, and nothing else of the id service's.
-    for (const path of ['/brand/.well-known/openid-configuration', '/brand/members.svg', '/brand/../health']) {
-      expect((await request.get(path)).status()).toBe(404)
-    }
+    for (const path of ['/brand/.well-known/openid-configuration', '/brand/members.svg']) expect((await request.get(path)).status()).toBe(404)
+    // An address like any other here, by the time it is asked for: nobody's.
+    expect(await (await request.get('/brand/../health')).text()).toContain('Nobody goes by this here')
   })
 
   test('says so when someone cancels signing in', async ({ page }) => {

@@ -21,6 +21,8 @@ import { inStanding, STANDING } from './standing.ts'
 export interface Listed {
   /** What their page goes by. */
   id: string
+  /** What their address ends in, where they have one. */
+  username: string | null
   /** What they go by, or null where they gave no name: said in words, never by an address or an ID. */
   name: string | null
   isYou: boolean
@@ -61,6 +63,7 @@ export const PEOPLE_A_PAGE = 1000
 
 const LISTED = {
   id: members.id,
+  username: members.username,
   sub: members.sub,
   nickname: members.nickname,
   name: members.name,
@@ -77,6 +80,7 @@ type Found = Pick<Member, keyof typeof LISTED>
 /** What everybody who sees them is told. */
 const toldOf = (member: Found, { sub }: Looking) => ({
   id: member.id,
+  username: member.username,
   name: calledBy(member),
   isYou: member.sub === sub,
   skills: member.skills,

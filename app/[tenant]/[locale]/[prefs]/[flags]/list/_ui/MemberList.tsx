@@ -15,6 +15,7 @@ import type { Listed, Listing } from '@fairgarden/members/lib/listing'
 import { StatusBadge } from '@fairgarden/members/lib/ui/MembershipFacts'
 import { Note, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { Portrait } from '@fairgarden/members/lib/ui/Portrait'
+import { pageOf } from '@fairgarden/members/lib/username'
 import styles from './member-list.module.css'
 
 /** Over the list: who is in it, and what of them; and that whoever may let people in sees more than the others do. */
@@ -35,14 +36,14 @@ export const ListNote = ({ confirms }: { confirms: boolean }) => (
 /** Somebody in the list, whose page is not asked for ahead of time: there can be a thousand. The name they go by, and what else whoever is looking may see. What they can help with is there where it was looked for. */
 function Row({ person, words }: { person: Listed; words: readonly string[] }) {
   const locale = useLocale()
-  const { id, name, roles, joinedAt, status, isYou } = person
+  const { id, username, name, roles, joinedAt, status, isYou } = person
   // In the organization's words, and in theirs.
   const said = [...roles, ...skillsFound(person, words)]
   const isMore = said.length > 0 || joinedAt !== null
   return (
     <IndexRow thumb={<Portrait name={name} />}>
       <IndexRowTitle render={<p />} className={isMore ? styles.name : `${styles.name} ${styles.alone}`}>
-        <IndexRowTitleLink render={<Link href={`/list/${id}`} prefetch={false} />}>{name === null ? <Locale.NoName /> : <bdi>{name}</bdi>}</IndexRowTitleLink>
+        <IndexRowTitleLink render={<Link href={pageOf({ id, username })} prefetch={false} />}>{name === null ? <Locale.NoName /> : <bdi>{name}</bdi>}</IndexRowTitleLink>
         {isYou ? (
           <span className={`${type.typeCaption} ${styles.you}`}>
             <Locale.You />

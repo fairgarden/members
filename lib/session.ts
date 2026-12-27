@@ -38,6 +38,8 @@ export interface Flow {
   asks?: 'shown'
   /** The language of the page they left for that, to come back to. */
   locale?: string
+  /** The address on the tag of whoever they say they met, where saying so is what they sign in for. Said once this sign-in is over, and by no other: whoever signs in next in the same browser never said it. */
+  met?: string
 }
 
 const seal = (payload: JWTPayload, expires: string) =>
@@ -87,9 +89,9 @@ export const LONGEST_COOKIE = 3800
  * names of 200 letters are most of a cookie by themselves in some scripts, and
  * the ID token says both again. What goes first is what can be done without.
  */
-export const sealSession = async ({ idToken, name, nickname, shownEmail, shownPhone, ...least }: Session, { isMember }: { isMember: boolean }): Promise<string> => {
+export const sealSession = async ({ idToken, name, nickname, username, shownEmail, shownPhone, ...least }: Session, { isMember }: { isMember: boolean }): Promise<string> => {
   // A member's row has these. For anybody else they are what joining would start it with.
-  const known = isMember ? { name: null } : { name, nickname, shownEmail, shownPhone }
+  const known = isMember ? { name: null } : { name, nickname, username, shownEmail, shownPhone }
   let sealed = ''
   for (const payload of [{ ...least, ...known, idToken }, { ...least, ...known }, { ...least, name: null }]) {
     sealed = await seal(payload, `${SESSION_HOURS}h`)

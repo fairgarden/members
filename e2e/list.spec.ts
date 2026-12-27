@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
-import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
+import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import pg from 'pg'
-import { arrived, join, MOCK_ID, share, signIn, uniqueEmail } from './people'
+import { arrived, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 
 const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -207,10 +207,10 @@ test.describe('the member list', () => {
     await arrived(confirmer)
     await expect(confirmer.getByText('This membership is on hold.', { exact: false })).toBeVisible()
 
-    // To any other member there is no such page, as where there never was one.
+    // To any other member there is nobody at that page, as where there never was one.
     const other = await somebody(browser, member)
     for (const nowhere of [new URL(confirmer.url()).pathname, '/list/nobody']) {
-      expect((await other.goto(nowhere))?.status()).toBe(404)
+      await other.goto(nowhere)
       await expect(other.getByRole('heading', { name: "There's no page here" })).toBeVisible()
       await expect(other.getByText(nameOf(lapsed))).toHaveCount(0)
     }

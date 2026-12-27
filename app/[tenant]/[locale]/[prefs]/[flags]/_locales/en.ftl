@@ -461,3 +461,120 @@ theme = Theme
 theme-system = Auto
 theme-light = Light
 theme-dark = Dark
+
+## Name tags, friends, and whom somebody new here met: what the sidebar and a member's first page say of them
+
+# In the sidebar, and over their pages.
+friends = Friends
+friends-lede = Members you work with, easy to find again. Only the two of you know.
+name-tag = Your name tag
+name-tag-lede = Whoever scans its code comes to your page. To bring somebody in, hold it up or send them the address.
+# On a member's first page: somebody who wants to join says that the two met, and this member is asked. Two buttons answer it.
+# Variables:
+#   $name (String) - What that person goes by.
+did-you-meet = Did you meet { $name }?
+# The same of somebody who shared no name.
+did-you-meet-somebody = Did you meet somebody who gave no name?
+did-you-meet-note = They want to join, and say that you met. With a yes, you referred them. That can't be taken back.
+we-met = We Met
+we-did-not-meet = We Didn't Meet
+# After a yes, in place of the question. Here and below a name is never last: it may end in a full stop of its own.
+# Variables:
+#   $name (String) - What that person goes by.
+you-referred = You referred { $name } for membership.
+# The same of somebody who shared no name.
+you-referred-somebody = You referred them for membership.
+# After a no, in place of the question.
+you-did-not-meet = Kept: you didn't meet. They aren't told.
+# After an answer to what was taken back since, or answered in another window.
+nothing-to-answer = Nothing waits for an answer here any more.
+# To whoever said so, for as long as there is no yes.
+# Variables:
+#   $name (String) - The member they named.
+not-confirmed-yet = { $name } hasn't confirmed yet that you met.
+# Under it: the name the member is asked by.
+# Variables:
+#   $yours (String) - What the reader is named as.
+named-as = They see { $yours } as your name.
+named-nothing = You gave no name.
+# A button beside it, and what came of it.
+take-back = Take Back
+# Variables:
+#   $name (String) - The member they named.
+taken-back = Taken back. { $name } isn't asked any more.
+# On a member's first page, with the link “Answer them” after it.
+friend-asks = Somebody asks to be friends.
+
+## Two members
+
+# Variables:
+#   $organization (String) - The organization's name.
+guest-lede = { $name } is a member of { $organization }.
+# The same, where the organization's name is not known.
+guest-lede-here = { $name } is a member here.
+# To their name tag, with a large code to hold up to somebody.
+show-your-code = Show Your Code
+log-together = Log Hours Together
+add-friend = Add as a Friend
+not-now = Not Now
+you-are-friends = You're friends.
+you-asked = You asked { $name } to be friends.
+asks-you = { $name } asks to be friends.
+end-friendship = End Friendship
+
+## Somebody's page, from the list or at the address on their name tag
+
+about = About
+add-to-profile = Add to Your Profile
+can-help-with = Can help with
+change-profile = Change Your Profile
+# Where there is only their name.
+nothing-yet = This member hasn't added anything else yet.
+their-notice-day = Ask on the day
+notice-needed = Notice needed
+their-notice-week = About a week
+their-notice-weeks = Three weeks or more
+# A part of the page for whoever may let people in: how the membership stands, and what the others are not shown.
+only-confirmers = Only for people who can let new members in
+only-confirmers-note = Other members don't see this part.
+takes-part = Likes to take part
+theirs-on-hold = This membership is on hold. Only people who can let new members in see this page.
+their-way-computer = On a computer
+their-way-paper = On paper
+their-way-phone = On a phone
+their-way-talking = By talking it over
+# On their own page.
+yours = This is your page, as the member list shows it.
+yours-only-name = The member list shows only this name.
+
+## The page at a name tag's address, for anybody who is no member
+
+# A button. They then sign in or sign up.
+i-met = I Met { $name }
+# Under the button, for somebody who is not signed in.
+# Variables:
+#   $name (String) - The member whose tag it is.
+i-met-note = To join, say who brought you. You sign in or sign up next. { $name } is then asked to confirm that you met, and sees the name you go by here: your preferred name, or your legal name if you have none.
+# The same for somebody who is. One of the next two follows it.
+# Variables:
+#   $name (String) - The member whose tag it is.
+i-met-note-signed-in = To join, say who brought you. { $name } is asked to confirm that you met.
+# Variables:
+#   $name (String) - The member whose tag it is.
+#   $yours (String) - What the reader goes by here.
+they-see-name = { $name } will see { $yours } as your name.
+# Variables:
+#   $name (String) - The member whose tag it is.
+they-see-no-name = { $name } will see that you gave no name.
+# After it, where the reader has no preferred name. The links “Go to Your Account” and “Check Again” follow.
+that-is-legal-name = That's the legal name in your account. To go by another here, add a preferred name there, then check again.
+# Beside it, a link to sign in.
+already-member = Sign In as a Member
+# In place of the button.
+too-many = Three members haven't confirmed yet that you met. Once one of them does, or you take one back, you can name another.
+enough-named = You have named ten members in the last 60 days. You can name another once the first of those is 60 days ago.
+how-to-join = See How to Join
+# For an address that leads to nobody.
+nobody = Nobody goes by this here
+nobody-note = Check the address, or ask whoever gave it to you.
+go-to-members = Go to Members

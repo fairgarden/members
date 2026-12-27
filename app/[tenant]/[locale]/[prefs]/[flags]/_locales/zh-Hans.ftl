@@ -280,3 +280,76 @@ you-advise-lede = 您可以阅读会员能看到的内容并撰写草案。草�
 you-keep-list = 在有权接纳会员的人登录之前，您可以更正这份名单。
 stop-advising = 不再担任顾问
 stop-advising-note = 如果想成为会员，请先停止担任顾问，再申请加入。
+
+## Name tags, friends, and whom somebody new here met: what the sidebar and a member's first page say of them
+
+friends = 朋友
+friends-lede = 和您一起工作的会员，方便再次找到。只有你们两人知道。
+name-tag = 您的名牌
+name-tag-lede = 扫描它的二维码，就会来到您的页面。要带人加入，请出示二维码，或把地址发给对方。
+did-you-meet = 您见过 { $name } 吗？
+did-you-meet-somebody = 您见过一位没有留下姓名的人吗？
+did-you-meet-note = 对方想加入，并说你们见过面。如果您回答见过，就算作您的推荐，之后无法撤销。
+we-met = 我们见过
+we-did-not-meet = 我们没见过
+you-referred = 您已推荐 { $name } 加入。
+you-referred-somebody = 您推荐了对方。
+you-did-not-meet = 已保存：你们没见过。不会告知对方。
+nothing-to-answer = 这里已经没有等待答复的内容。
+not-confirmed-yet = { $name } 还没有确认你们见过面。
+named-as = { $yours } 是对方看到的您的名字。
+named-nothing = 您没有留下名字。
+take-back = 撤回
+taken-back = 已撤回。{ $name } 不会再被询问。
+friend-asks = 有人想和您成为朋友。
+
+## Two members
+
+guest-lede = { $name } 是 { $organization } 的会员。
+guest-lede-here = { $name } 是这里的会员。
+show-your-code = 出示您的二维码
+log-together = 一起记录时间
+add-friend = 加为朋友
+not-now = 暂时不要
+you-are-friends = 你们是朋友。
+you-asked = 您已请 { $name } 成为朋友。
+asks-you = { $name } 想和您成为朋友。
+end-friendship = 结束朋友关系
+
+## Somebody's page, from the list or at the address on their name tag
+
+about = 简介
+add-to-profile = 补充个人资料
+can-help-with = 能帮忙的事情
+change-profile = 修改个人资料
+nothing-yet = 此会员还没有添加其他内容。
+their-notice-day = 当天问就可以
+notice-needed = 需要提前多久
+their-notice-week = 大约一周
+their-notice-weeks = 三周或更久
+only-confirmers = 仅供可以接纳新会员的人查看
+only-confirmers-note = 其他会员看不到这一部分。
+takes-part = 喜欢的参与方式
+theirs-on-hold = 此会员资格目前无效。只有可以接纳新会员的人能看到此页面。
+their-way-computer = 用电脑
+their-way-paper = 用纸笔
+their-way-phone = 用手机
+their-way-talking = 交谈
+yours = 这是您的页面，会员名单显示的就是这样。
+yours-only-name = 会员名单只显示这个名字。
+
+## The page at a name tag's address, for anybody who is no member
+
+i-met = 我见过 { $name }
+i-met-note = 要加入，请说明是谁带您来的。接下来您需要登录或注册。然后我们会请 { $name } 确认你们见过面，对方会看到您在这里使用的名字：您的首选名字；如果没有，则是您的法定姓名。
+i-met-note-signed-in = 要加入，请说明是谁带您来的。我们会请 { $name } 确认你们见过面。
+they-see-name = { $name } 会看到 { $yours } 这个名字。
+they-see-no-name = { $name } 会看到您没有留下名字。
+that-is-legal-name = 这是您账户中的法定姓名。如果想在这里使用别的名字，请在账户中添加首选名字，然后重新检查。
+already-member = 以会员身份登录
+too-many = 有三位会员还没有确认见过您。其中一位确认后，或者您撤回一位后，您可以再说一位。
+enough-named = 过去 60 天内您已经说了十位会员。从第一位算起满 60 天后，您可以再说一位。
+how-to-join = 查看如何加入
+nobody = 这里没有人使用这个地址
+nobody-note = 请检查地址，或询问给您地址的人。
+go-to-members = 前往会员中心

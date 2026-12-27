@@ -36,6 +36,25 @@
   display: none;
 }
 
+/* The box takes what the link beside it leaves. */
+.withMore {
+  display: flex;
+  align-items: start;
+  gap: var(--size-px-3);
+}
+
+.withMore > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* On the line of the box's own words. */
+.more {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--fgd-size-hit);
+}
+
 .beside {
   column-gap: var(--size-px-5);
 }
@@ -55,6 +74,11 @@
 @container (width >= 480px) {
   .paired > * {
     flex: 0 1 calc((100% - var(--size-px-2-5)) / 2);
+  }
+
+  /* Its link is nearer to it than to the box after it. */
+  .paired > .withMore {
+    padding-inline-end: var(--size-px-7);
   }
 }
 

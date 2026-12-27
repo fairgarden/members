@@ -1,4 +1,4 @@
-import { lt, sql } from 'drizzle-orm'
+import { and, isNull, lt, sql } from 'drizzle-orm'
 import {
   asksIn,
   bundleForAnyone,
@@ -22,9 +22,10 @@ import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { ASKED_DAYS, type Minutes } from './hours-written.ts'
+import { forgetMeetingsOf, forgetOldMeetings } from './meetings.ts'
 import type { Member } from './members.ts'
 import { policies, procedureUrl, receivingAt } from './policy-deliveries.ts'
-import { answers, applications, formDrafts, hoursAsked, hoursDeleted, policyDecisions, policyRevisions } from './schema.ts'
+import { answers, applications, formDrafts, friends, hoursAsked, hoursDeleted, policyDecisions, policyRevisions } from './schema.ts'
 import { sharesOf, type Asking, type ShareAsk } from './shares.ts'
 import type { Site } from './site.ts'
 import { inStanding } from './standing.ts'
@@ -152,10 +153,13 @@ const sweeping: DecisionLogger = async () => {
   const { retentionDays } = getConfig().policyLog
   const database = await db()
   await database.delete(policyDecisions).where(lt(policyDecisions.decidedAt, sql`now() - ${retentionDays} * interval '1 day'`))
-  await database.delete(applications).where(lt(applications.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
+  const gone = await database.delete(applications).where(lt(applications.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`)).returning({ tenant: applications.tenant, sub: applications.sub })
+  for (const { tenant, sub } of gone) await forgetMeetingsOf(tenant, sub, database)
   await database.delete(answers).where(lt(answers.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
   await database.delete(hoursAsked).where(lt(hoursAsked.createdAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`))
   await database.delete(hoursDeleted).where(lt(hoursDeleted.deletedAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`))
+  await forgetOldMeetings(database, APPLICATION_DAYS)
+  await database.delete(friends).where(and(isNull(friends.since), lt(friends.createdAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`)))
   await database.delete(formDrafts).where(lt(formDrafts.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
 }
 

@@ -10,6 +10,7 @@ import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { APPLICANTS_A_PAGE, applicationsOf, countApplications, findApplication, findMember, nameOf } from '@fairgarden/members/lib/members'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
+import { askedIn } from '@fairgarden/members/lib/unread'
 import { LocaleApplicants } from './_locales'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Everybody waiting to join, for whoever the organization's documents leave it to, or an officer. */
 export default async function ApplicantsPage({ params, searchParams }: PageProps & { searchParams: Promise<{ welcomed?: string; declined?: string; page?: string }> }) {
   const { site } = await confirmerOf(params, '/applicants')
-  const { welcomed, declined, page: at } = await searchParams
+  const search = await searchParams
+  const [welcomed, declined, at] = [askedIn(search.welcomed), askedIn(search.declined), search.page]
   const page = at && /^[1-9]\d{0,3}$/.test(at) ? Number(at) : 1
   // By who they are, and not by what a link says they are called.
   const [newcomer, turnedDown, all] = await Promise.all([

@@ -299,3 +299,76 @@ you-advise-lede = Sie lesen, was Mitglieder lesen, und schreiben Entwürfe. Was 
 you-keep-list = Sie können diese Liste berichtigen, bis sich jemand angemeldet hat, der Mitglieder aufnehmen darf.
 stop-advising = Beratung beenden
 stop-advising-note = Wenn Sie Mitglied werden möchten, beenden Sie zuerst die Beratung und fragen Sie dann einen Beitritt an.
+
+## Name tags, friends, and whom somebody new here met: what the sidebar and a member's first page say of them
+
+friends = Freundschaften
+friends-lede = Mitglieder, mit denen Sie zusammen arbeiten, leicht wiederzufinden. Das wissen nur Sie beide.
+name-tag = Ihr Namensschild
+name-tag-lede = Wer den Code scannt, kommt auf Ihre Seite. Um jemanden mitzubringen, zeigen Sie den Code oder schicken Sie die Adresse.
+did-you-meet = Haben Sie { $name } getroffen?
+did-you-meet-somebody = Haben Sie eine Person getroffen, die keinen Namen angegeben hat?
+did-you-meet-note = Diese Person möchte beitreten und sagt, dass Sie sich getroffen haben. Mit einem Ja empfehlen Sie sie. Das lässt sich nicht rückgängig machen.
+we-met = Wir haben uns getroffen
+we-did-not-meet = Wir haben uns nicht getroffen
+you-referred = Sie haben { $name } empfohlen.
+you-referred-somebody = Sie haben diese Person empfohlen.
+you-did-not-meet = Gespeichert: Sie haben sich nicht getroffen. Die Person erfährt es nicht.
+nothing-to-answer = Hier wartet nichts mehr auf eine Antwort.
+not-confirmed-yet = { $name } hat noch nicht bestätigt, dass Sie sich getroffen haben.
+named-as = { $yours } ist der dort genannte Name.
+named-nothing = Sie haben keinen Namen angegeben.
+take-back = Zurücknehmen
+taken-back = Zurückgenommen. { $name } wird nicht mehr gefragt.
+friend-asks = Jemand möchte mit Ihnen befreundet sein.
+
+## Two members
+
+guest-lede = { $name } ist Mitglied bei { $organization }.
+guest-lede-here = { $name } ist hier Mitglied.
+show-your-code = Code zeigen
+log-together = Gemeinsame Stunden eintragen
+add-friend = Freundschaft anfragen
+not-now = Jetzt nicht
+you-are-friends = Sie sind befreundet.
+you-asked = Sie haben { $name } gefragt, ob Sie befreundet sein wollen.
+asks-you = { $name } möchte mit Ihnen befreundet sein.
+end-friendship = Freundschaft beenden
+
+## Somebody's page, from the list or at the address on their name tag
+
+about = Über die Person
+add-to-profile = Profil ergänzen
+can-help-with = Kann helfen bei
+change-profile = Profil ändern
+nothing-yet = Dieses Mitglied hat noch nichts weiter eingetragen.
+their-notice-day = Am selben Tag fragen
+notice-needed = Vorlaufzeit
+their-notice-week = Etwa eine Woche
+their-notice-weeks = Drei Wochen oder mehr
+only-confirmers = Nur für Personen, die neue Mitglieder aufnehmen können
+only-confirmers-note = Andere Mitglieder sehen diesen Teil nicht.
+takes-part = Macht gern mit
+theirs-on-hold = Diese Mitgliedschaft ruht. Diese Seite sehen nur Personen, die neue Mitglieder aufnehmen können.
+their-way-computer = Am Computer
+their-way-paper = Auf Papier
+their-way-phone = Am Telefon
+their-way-talking = Im Gespräch
+yours = Das ist Ihre Seite, so wie die Mitgliederliste sie zeigt.
+yours-only-name = Die Mitgliederliste zeigt nur diesen Namen.
+
+## The page at a name tag's address, for anybody who is no member
+
+i-met = Ich habe { $name } getroffen
+i-met-note = Um beizutreten, sagen Sie, wer Sie mitgebracht hat. Als Nächstes melden Sie sich an oder registrieren sich. Danach wird { $name } gebeten zu bestätigen, dass Sie sich getroffen haben, und sieht den Namen, den Sie hier verwenden: Ihren bevorzugten Namen oder, wenn Sie keinen haben, Ihren amtlichen.
+i-met-note-signed-in = Um beizutreten, sagen Sie, wer Sie mitgebracht hat. { $name } wird gebeten zu bestätigen, dass Sie sich getroffen haben.
+they-see-name = { $name } sieht { $yours } als Ihren Namen.
+they-see-no-name = { $name } sieht, dass Sie keinen Namen angegeben haben.
+that-is-legal-name = Das ist der amtliche Name in Ihrem Konto. Wenn Sie hier einen anderen verwenden möchten, tragen Sie dort einen bevorzugten Namen ein, und prüfen Sie erneut.
+already-member = Als Mitglied anmelden
+too-many = Drei Mitglieder haben noch nicht bestätigt, dass Sie sich getroffen haben. Sobald eines es tut oder Sie eine Anfrage zurücknehmen, können Sie ein weiteres nennen.
+enough-named = Sie haben in den letzten 60 Tagen zehn Mitglieder genannt. Ein weiteres können Sie nennen, sobald das erste 60 Tage her ist.
+how-to-join = So treten Sie bei
+nobody = Unter dieser Adresse ist hier niemand
+nobody-note = Prüfen Sie die Adresse, oder fragen Sie die Person, von der Sie sie haben.
+go-to-members = Zu den Mitgliedern

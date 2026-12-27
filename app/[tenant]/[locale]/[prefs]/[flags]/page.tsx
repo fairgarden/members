@@ -5,11 +5,14 @@ import { standingOf, type EmailNeed } from '@fairgarden/members/lib/admission'
 import { advisingNow } from '@fairgarden/members/lib/advisors'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import type { Gender } from '@fairgarden/members/lib/gender'
+import { isAskedByFriend } from '@fairgarden/members/lib/friends'
 import { countAsked, minutesOfYear } from '@fairgarden/members/lib/hours'
 import { dayNow, lengthIn, yearOf } from '@fairgarden/members/lib/hours-written'
-import { idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
+import { href, idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import { Link } from '@fairgarden/members/lib/link'
+import { listAccess } from '@fairgarden/members/lib/list-access'
+import { claimedOf, metBy } from '@fairgarden/members/lib/meetings'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { countApplications, nameOf } from '@fairgarden/members/lib/members'
 import { seenName } from '@fairgarden/members/lib/names'
@@ -20,18 +23,22 @@ import { isKeptByAdvisor } from '@fairgarden/members/lib/roll-keeper'
 import type { Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
 import { inStanding } from '@fairgarden/members/lib/standing'
+import { FriendAsks } from '@fairgarden/members/lib/ui/FriendAsks'
 import { HoursLine } from '@fairgarden/members/lib/ui/HoursLine'
 import { LanguageSwitch } from '@fairgarden/members/lib/ui/LanguageSwitch'
 import { MembershipFacts } from '@fairgarden/members/lib/ui/MembershipFacts'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { PolicyNote } from '@fairgarden/members/lib/ui/PolicyNote'
 import { Requirements } from '@fairgarden/members/lib/ui/Requirements'
+import { askedIn } from '@fairgarden/members/lib/unread'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 import { Locale } from './_locales'
 import { join, stopAdvising, withdraw } from './actions'
 import { SentNotice } from './roll/_ui/InvitationNotices'
 import { NotHereYet } from './roll/_ui/NotHereYet'
 import { NotOpen, SetUp } from './roll/_ui/SetUp'
+import { sayWhetherMet, takeBack } from './tag/actions'
+import { DidYouMeet, NotConfirmedYet } from './tag/_ui/Meetings'
 
 /** What `?error=` says, by its code. */
 const ERRORS: Record<string, ReactNode> = {
@@ -94,7 +101,7 @@ async function JoinPage({
   const who = session.email ?? session.name
   const requirements = allowed ? [] : (admission?.requirements ?? [])
   // Somebody has to confirm what is left, so who that is is worth knowing.
-  const [status, confirmer] = await Promise.all([allowed ? startingStatus(site) : undefined, canAsk ? whoConfirms(site) : undefined])
+  const [status, confirmer, met] = await Promise.all([allowed ? startingStatus(site) : undefined, canAsk ? whoConfirms(site) : undefined, metBy(site.tenant, session.sub)])
   // With a link they did not have when they asked.
   const bringsReferral = Boolean(application && !application.referredBy && referrer)
 
@@ -128,6 +135,7 @@ async function JoinPage({
           )}
         </Note>
       ) : null}
+      <NotConfirmedYet met={met} action={takeBack.bind(null, place)} again={href('/', place)} />
       {email ? (
         <Stack tight>
           <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.JoinBlockedLede />}>
@@ -266,7 +274,8 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   const gender = prefs.gender ?? 'other'
   const place: Place = { tenant, locale }
   const { site, session, member, advisor, settingUp } = await viewerOf(tenant)
-  const search = await searchParams
+  const { referral, ...others } = await searchParams
+  const search = { ...others, referral: askedIn(referral) }
 
   if (!session) {
     const returnTo = search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/'
@@ -297,11 +306,14 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   if (advisor) return <AdvisorPage site={site} place={place} name={advisor.name} search={search} gender={gender} who={session.email ?? session.name} />
   if (!member) return <JoinPage site={site} place={place} session={session} search={search} gender={gender} />
 
-  const [advising, confirms, minutes, asked] = await Promise.all([
+  const [advising, confirms, minutes, asked, claimed, met, isFriendAsking] = await Promise.all([
     advisingNow(site.tenant),
     isConfirmer(tenant),
     minutesOfYear(site.tenant, member.sub, yearOf(dayNow())),
     inStanding(member) ? countAsked(site.tenant, member.sub) : 0,
+    inStanding(member) ? claimedOf(site.tenant, member.sub) : [],
+    metBy(site.tenant, member.sub),
+    inStanding(member) && (await listAccess(tenant)).isOpen ? isAskedByFriend(site.tenant, member.sub) : false,
   ])
   const [waiting, away] = confirms ? await Promise.all([countApplications(site.tenant), notHereYet(site.tenant)]) : [0, []]
 
@@ -314,6 +326,10 @@ export default async function Home({ params, searchParams }: PageProps & { searc
         <Locale.MembershipNote />
       </Note>
       <HoursLine sum={<Locale.HoursThisYear length={lengthIn(locale, minutes)} />} isAsked={asked > 0} />
+      {/* These three have a place in what stands in for this page too: they are there from the start, and move nothing as they come. */}
+      <DidYouMeet claimed={claimed} action={sayWhetherMet.bind(null, place)} again={href('/', place)} />
+      {isFriendAsking ? <FriendAsks /> : null}
+      <NotConfirmedYet met={met} action={takeBack.bind(null, place)} again={href('/', place)} />
       {waiting > 0 ? (
         <Section title={<Locale.Applicants />}>
           <p>

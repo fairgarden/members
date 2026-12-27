@@ -1,0 +1,20 @@
+/* Whom somebody said they met, one under the other. */
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waiting > li {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--size-px-2-5);
+}
+
+.waiting p {
+  margin: 0;
+}

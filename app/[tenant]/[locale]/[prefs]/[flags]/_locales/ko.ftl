@@ -280,3 +280,76 @@ you-advise-lede = 회원이 읽는 내용을 읽고 초안을 쓸 수 있습니�
 you-keep-list = 회원을 받을 수 있는 분이 로그인할 때까지 이 명단을 고칠 수 있습니다.
 stop-advising = 자문 그만두기
 stop-advising-note = 회원이 되려면 먼저 자문을 그만둔 뒤 가입을 신청해 주세요.
+
+## Name tags, friends, and whom somebody new here met: what the sidebar and a member's first page say of them
+
+friends = 친구
+friends-lede = 함께 일하는 회원을 쉽게 다시 찾을 수 있습니다. 두 분만 압니다.
+name-tag = 내 이름표
+name-tag-lede = 코드를 스캔하면 내 페이지로 연결됩니다. 새로운 분을 데려오려면 코드를 보여 주거나 주소를 보내세요.
+did-you-meet = { $name } 님을 만나셨나요?
+did-you-meet-somebody = 이름을 밝히지 않은 분을 만나셨나요?
+did-you-meet-note = 가입하려는 분이 서로 만났다고 말합니다. 만났다고 답하면 회원님의 추천으로 인정되며, 되돌릴 수 없습니다.
+we-met = 만났습니다
+we-did-not-meet = 만나지 않았습니다
+you-referred = { $name } 님을 추천하셨습니다.
+you-referred-somebody = 이분을 추천하셨습니다.
+you-did-not-meet = 저장했습니다. 만나지 않은 것으로 기록되며, 상대방에게 알리지 않습니다.
+nothing-to-answer = 여기에는 더 이상 답을 기다리는 것이 없습니다.
+not-confirmed-yet = { $name } 님이 아직 만났다고 확인하지 않았습니다.
+named-as = { $yours }(이)라는 이름으로 전달되었습니다.
+named-nothing = 이름을 밝히지 않으셨습니다.
+take-back = 철회하기
+taken-back = 철회했습니다. 더 이상 { $name } 님에게 묻지 않습니다.
+friend-asks = 친구가 되고 싶어 하는 사람이 있습니다.
+
+## Two members
+
+guest-lede = { $name } 님은 { $organization }의 회원입니다.
+guest-lede-here = { $name } 님은 이곳의 회원입니다.
+show-your-code = 내 코드 보여 주기
+log-together = 함께한 시간 기록하기
+add-friend = 친구로 추가
+not-now = 나중에
+you-are-friends = 서로 친구입니다.
+you-asked = { $name } 님에게 친구가 되자고 했습니다.
+asks-you = { $name } 님이 친구가 되고 싶어 합니다.
+end-friendship = 친구 관계 끝내기
+
+## Somebody's page, from the list or at the address on their name tag
+
+about = 소개
+add-to-profile = 프로필에 추가하기
+can-help-with = 도울 수 있는 일
+change-profile = 내 프로필 바꾸기
+nothing-yet = 이 회원은 아직 다른 내용을 추가하지 않았습니다.
+their-notice-day = 당일에 물어보세요
+notice-needed = 미리 알려야 하는 기간
+their-notice-week = 1주 정도
+their-notice-weeks = 3주 이상
+only-confirmers = 새 회원을 받을 수 있는 사람만 보는 내용
+only-confirmers-note = 다른 회원은 이 부분을 볼 수 없습니다.
+takes-part = 선호하는 참여 방법
+theirs-on-hold = 보류된 회원 자격입니다. 새 회원을 받을 수 있는 사람만 이 페이지를 봅니다.
+their-way-computer = 컴퓨터로
+their-way-paper = 종이로
+their-way-phone = 전화로
+their-way-talking = 대화로
+yours = 회원 명단에 표시되는 회원님의 페이지입니다.
+yours-only-name = 회원 명단에는 이 이름만 표시됩니다.
+
+## The page at a name tag's address, for anybody who is no member
+
+i-met = { $name } 님을 만났습니다
+i-met-note = 가입하려면 누가 데려왔는지 알려 주세요. 다음으로 로그인하거나 계정을 만듭니다. 그러면 { $name } 님에게 서로 만났는지 확인을 요청하며, 여기에서 쓰는 이름이 함께 보입니다. 선호하는 이름이 없으면 법적 이름이 보입니다.
+i-met-note-signed-in = 가입하려면 누가 데려왔는지 알려 주세요. { $name } 님에게 서로 만났는지 확인을 요청합니다.
+they-see-name = { $name } 님에게 { $yours }(이)라는 이름이 보입니다.
+they-see-no-name = { $name } 님에게는 이름을 밝히지 않은 것으로 보입니다.
+that-is-legal-name = 계정에 있는 법적 이름입니다. 여기에서 다른 이름을 쓰려면 계정에 선호하는 이름을 추가한 다음 다시 확인하세요.
+already-member = 회원으로 로그인
+too-many = 회원 세 분이 아직 만났다고 확인하지 않았습니다. 한 분이 확인하거나 하나를 철회하면 다른 분을 말할 수 있습니다.
+enough-named = 지난 60일 동안 회원 열 분을 말씀하셨습니다. 첫 번째부터 60일이 지나면 다른 분을 말할 수 있습니다.
+how-to-join = 가입 방법 보기
+nobody = 이 주소를 쓰는 사람이 없습니다
+nobody-note = 주소를 확인하거나 주소를 준 분에게 물어보세요.
+go-to-members = 회원 서비스로 이동

@@ -2,12 +2,14 @@ import { randomBytes } from 'node:crypto'
 import { and, asc, count, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm'
 import { noLongerAdvises } from './advisors.ts'
 import { db, type Transaction } from './db.ts'
+import { confirmedBy, keepWithMember, renameMeetings, takeBackMeetings } from './meetings.ts'
 import { seenName } from './names.ts'
 import type { AdmittedStatus } from './policy.ts'
 import type { Profile } from './profile.ts'
 import { answers, applications, members, referrals, type ConfirmedFact } from './schema.ts'
 import type { Shared } from './shared.ts'
-import { STANDING } from './standing.ts'
+import { STANDING, whoCounts } from './standing.ts'
+import { keepUsername } from './usernames.ts'
 
 export type Member = typeof members.$inferSelect
 export type Referral = typeof referrals.$inferSelect
@@ -33,18 +35,22 @@ export const nameOf = ({ nickname, name, email }: Member): string | null => seen
 export const refreshMember = async (
   tenant: string,
   sub: string,
-  { email, name, nickname, shownEmail = null, shownPhone = null }: { email?: string | null; name: string | null } & Shared
+  { email, name, nickname, username, shownEmail = null, shownPhone = null }: { email?: string | null; name: string | null } & Shared
 ): Promise<Member | undefined> => {
-  const database = await db()
   const told = { ...(email ? { email } : {}), name, updatedAt: sql`now()` }
-  const [member] = await database
-    .update(members)
-    // Undefined, as an id service says that has yet to know of one, leaves the nickname they had.
-    .set({ ...told, nickname, shownEmail, shownPhone })
-    .where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
-    .returning()
-  if (!member) await database.update(applications).set(told).where(and(eq(applications.tenant, tenant), eq(applications.sub, sub)))
-  return member
+  // All of it or nothing: a name beside a username made from another is told to anybody who asks for that.
+  return (await db()).transaction(async (tx) => {
+    const [member] = await tx
+      .update(members)
+      // Undefined, as an id service says that has yet to know of one, leaves the nickname they had.
+      .set({ ...told, nickname, shownEmail, shownPhone })
+      .where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
+      .returning()
+    if (member) await keepUsername(tenant, sub, username, tx)
+    else await tx.update(applications).set(told).where(and(eq(applications.tenant, tenant), eq(applications.sub, sub)))
+    await renameMeetings(tenant, sub, { name, nickname: nickname ?? null }, tx)
+    return member
+  })
 }
 
 /** Keep what a member lets the others see of how to reach them, and change nothing else of them. */
@@ -74,6 +80,14 @@ const useReferral = async (tx: Transaction, tenant: string, code: string, sub: s
     .returning()
   if (!used) throw new ReferralUnavailableError()
   return used.referrer
+}
+
+/** Who referred somebody who joins, or asks to: with the link they come with, with one they asked with before, or by confirming that the two met. */
+const referrerOf = async (tx: Transaction, tenant: string, sub: string, link: string | undefined, before: string | null | undefined): Promise<string | null> => {
+  const known = [link, before].filter((by) => typeof by === 'string')
+  const found = known.length > 0 ? await tx.select().from(members).where(and(eq(members.tenant, tenant), inArray(members.sub, known))) : []
+  const [linked, asked] = [link, before].map((by) => found.find((member) => member.sub === by))
+  return whoCounts(linked, asked, await confirmedBy(tenant, sub, tx))?.sub ?? link ?? before ?? null
 }
 
 /** Somebody who joins from their own session has what they shared at once; whom somebody else lets in, once they next sign in. */
@@ -109,11 +123,13 @@ export const admitMember = async (tenant: string, joining: Joining, { asked = fa
   const database = await db()
   try {
     return await database.transaction(async (tx) => {
-      const { sub, email, name, status, nickname, shownEmail, shownPhone } = joining
-      const referredBy = joining.referral ? await useReferral(tx, tenant, joining.referral, sub) : (joining.referredBy ?? null)
+      const { sub, email, name, status, nickname, username, shownEmail, shownPhone } = joining
+      const referredBy = await referrerOf(tx, tenant, sub, joining.referral && (await useReferral(tx, tenant, joining.referral, sub)), joining.referredBy)
       const [member] = await tx.insert(members).values({ tenant, sub, email, name, nickname, shownEmail, shownPhone, status, referredBy }).onConflictDoNothing().returning()
       // Undoes claiming the referral.
       if (!member) throw new AlreadyMember()
+      await keepUsername(tenant, sub, username, tx)
+      await keepWithMember(tenant, sub, tx)
       const waiting = await tx.delete(applications).where(theirs(tenant, sub)).returning({ declinedAt: applications.declinedAt })
       if (asked && !waiting.some(({ declinedAt }) => declinedAt === null)) throw new NoLongerAskingError()
       await noLongerAdvises(tenant, sub, tx)
@@ -135,8 +151,9 @@ export const applyToJoin = async (
   { sub, email, name, referral }: { sub: string; email: string; name: string | null; referral?: string }
 ): Promise<Application> =>
   (await db()).transaction(async (tx) => {
-    const referredBy = referral ? await useReferral(tx, tenant, referral, sub) : null
-    const told = { email, name, ...(referredBy ? { referredBy } : {}) }
+    const link = referral && (await useReferral(tx, tenant, referral, sub))
+    const [before] = await tx.select({ referredBy: applications.referredBy }).from(applications).where(theirs(tenant, sub)).for('update')
+    const told = { email, name, referredBy: await referrerOf(tx, tenant, sub, link, before?.referredBy) }
     const [application] = await tx
       .insert(applications)
       .values({ tenant, sub, ...told })
@@ -190,11 +207,12 @@ export const declineApplication = async (tenant: string, sub: string): Promise<b
     return true
   })
 
-/** They take it back, and nothing of it is kept: what they answered neither. */
+/** They take it back, and nothing of it is kept: what they answered neither. Of whom they said they met, only that it was said: see `meetings.ts`. */
 export const withdrawApplication = async (tenant: string, sub: string): Promise<void> => {
   await (await db()).transaction(async (tx) => {
     await tx.delete(applications).where(theirs(tenant, sub))
     await tx.delete(answers).where(and(eq(answers.tenant, tenant), eq(answers.sub, sub)))
+    await takeBackMeetings(tenant, sub, tx)
   })
 }
 

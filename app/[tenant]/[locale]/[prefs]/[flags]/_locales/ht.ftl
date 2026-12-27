@@ -282,3 +282,76 @@ you-advise-lede = Ou li sa manm yo li epi ou ekri bouyon. Se manm yo ki deside s
 you-keep-list = Ou ka korije lis sa a jiskaske yon moun ki ka aksepte manm konekte.
 stop-advising = Sispann bay konsèy
 stop-advising-note = Pou w vin manm, sispann bay konsèy anvan, epi mande pou w vin manm.
+
+## Name tags, friends, and whom somebody new here met: what the sidebar and a member's first page say of them
+
+friends = Zanmi
+friends-lede = Manm ou travay avèk yo, pou w ka jwenn yo fasil ankò. Se nou de sèlman ki konnen.
+name-tag = Badj ou
+name-tag-lede = Moun ki eskane kòd la rive sou paj ou. Pou mennen yon moun, montre l kòd la oswa voye adrès la ba li.
+did-you-meet = Èske w te rankontre { $name }?
+did-you-meet-somebody = Èske w te rankontre yon moun ki pa bay non?
+did-you-meet-note = Moun sa a vle vin manm, epi li di nou te rankontre. Si ou di wi, sa konte kòm rekòmandasyon ou. Ou pa ka defèt sa.
+we-met = Nou Te Rankontre
+we-did-not-meet = Nou Pa T Rankontre
+you-referred = Ou rekòmande { $name } kòm manm.
+you-referred-somebody = Ou rekòmande moun sa a.
+you-did-not-meet = Anrejistre: nou pa t rankontre. Yo pa di moun nan sa.
+nothing-to-answer = Pa gen anyen ankò ki ap tann repons isit la.
+not-confirmed-yet = { $name } poko konfime nou te rankontre.
+named-as = { $yours } se non yo bay pou ou.
+named-nothing = Ou pa bay non.
+take-back = Retire
+taken-back = Li retire. Yo p ap mande { $name } ankò.
+friend-asks = Yon moun mande pou nou vin zanmi.
+
+## Two members
+
+guest-lede = { $name } se manm { $organization }.
+guest-lede-here = { $name } se manm isit la.
+show-your-code = Montre Kòd Ou
+log-together = Anrejistre Lè Ansanm
+add-friend = Mande pou Zanmi
+not-now = Pa Kounye a
+you-are-friends = Nou se zanmi.
+you-asked = Ou te mande { $name } pou nou vin zanmi.
+asks-you = { $name } mande pou nou vin zanmi.
+end-friendship = Fini Zanmitay la
+
+## Somebody's page, from the list or at the address on their name tag
+
+about = Prezantasyon
+add-to-profile = Ajoute nan pwofil ou
+can-help-with = Ka ede ak
+change-profile = Chanje pwofil ou
+nothing-yet = Manm sa a poko ajoute anyen ankò.
+their-notice-day = Mande menm jou a
+notice-needed = Konbyen tan davans
+their-notice-week = Anviwon yon semèn
+their-notice-weeks = Twa semèn oswa plis
+only-confirmers = Sèlman pou moun ki ka asepte nouvo manm
+only-confirmers-note = Lòt manm yo pa wè pati sa a.
+takes-part = Jan yo renmen patisipe
+theirs-on-hold = Estati manm sa a an poz. Se sèlman moun ki ka asepte nouvo manm ki wè paj sa a.
+their-way-computer = Sou yon òdinatè
+their-way-paper = Sou papye
+their-way-phone = Sou yon telefòn
+their-way-talking = Nan pale
+yours = Sa a se paj ou, jan lis manm yo montre l.
+yours-only-name = Lis manm yo montre non sa a sèlman.
+
+## The page at a name tag's address, for anybody who is no member
+
+i-met = Mwen Te Rankontre { $name }
+i-met-note = Pou w vin manm, di kiyès ki mennen w. Apre sa w ap konekte oswa kreye yon kont. Answit y ap mande { $name } pou l konfime nou te rankontre, epi l ap wè non ou sèvi isit la: non ou prefere a, oswa non legal ou si ou pa gen youn.
+i-met-note-signed-in = Pou w vin manm, di kiyès ki mennen w. Y ap mande { $name } pou l konfime nou te rankontre.
+they-see-name = { $name } ap wè { $yours } kòm non ou.
+they-see-no-name = { $name } ap wè ou pa bay non.
+that-is-legal-name = Sa a se non legal ki nan kont ou. Pou w sèvi ak yon lòt non isit la, ajoute yon non ou prefere ladan l, epi tcheke ankò.
+already-member = Konekte Kòm Manm
+too-many = Twa manm poko konfime nou te rankontre. Lè youn nan yo fè l, oswa si ou retire youn, w ap ka nonmen yon lòt.
+enough-named = Ou nonmen dis manm nan 60 dènye jou yo. W ap ka nonmen yon lòt lè premye a gen 60 jou.
+how-to-join = Gade Kijan pou w Vin Manm
+nobody = Pa gen moun ki nan adrès sa a isit la
+nobody-note = Verifye adrès la, oswa mande moun ki te ba w li a.
+go-to-members = Ale nan Manm

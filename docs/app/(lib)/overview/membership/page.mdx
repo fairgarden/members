@@ -98,6 +98,29 @@ Nobody else sees anybody's hours, and no other service is told of them. While a 
 is on hold, its hours are there to read and nothing can be added. They are deleted with the
 member.
 
+## Name tags
+
+A member whose id service gives them a username (`preferred_username`, with `profile`) has an
+address here: `members.acme.org/maya-o`, or `acme.org/members/maya-o` where members is mounted.
+It is on their name tag, as a QR code and for a chip, and what it shows goes by who looks:
+
+- **Themselves**: their page, with the way to log hours, and to their code.
+- **Another member** who may see the list: that person's page, with “Log Hours Together” and
+  “Add as a Friend”. `/list/<id>` leads on to it.
+- **Anybody else**: the name they go by, the organization's name, and “I Met Maya O.” Nothing
+  more, and no search engine keeps it. For nobody, for somebody on hold, and for the name of a
+  page here it says the same: nobody goes by this. Its status is 200, since Next's page for a 404
+  is empty without JavaScript. Whoever has chosen no language reads it in their browser's.
+
+A username changes as their name does, at the next sign-in. The ones before it still lead to them.
+
+`/tag` is a member's own: the code, large, to hold up to somebody, the address to copy, since when
+they are a member, and what somebody they bring in sees there. The tag to wear is not made here.
+That is for whoever checks people's details, in the id service.
+
+**Friends** (`/friends`) are found again there, and come first in “Who was with you?”. One asks and
+the other says yes, and either ends it. Only the two know of it, and nobody is told of a no.
+
 ## Referrals
 
 A member can make referral links on their page, to give people they vouch
@@ -111,6 +134,17 @@ used to ask to join is used up by it, and goes on counting for whoever asked.
 A referral from an `active` member is told to the policy, as the fact
 `vouched-by-member`. Whether it counts for anything is the policy's to say. One from a
 `probationary` member is not told, and somebody can still confirm it.
+
+Somebody new can say whom they met as well, from the address on that member's name tag. The member
+is asked on their first page, by the name the newcomer goes by here: the one they prefer, or their
+legal name where they have none, which the newcomer is told before. A yes counts as a link they gave
+would. An `active` member's referral stays before one from a `probationary` member, whichever way
+each came.
+
+A no is not told, and it lapses after 60 days, as no answer does. At most three can be waiting at a
+time, and at most ten members can be named in 60 days. What waits can be taken back: the member is no
+longer asked, and the newcomer's name is deleted from it. That it was said is kept for its 60 days,
+so nobody who said no is asked again.
 
 ## The first members
 

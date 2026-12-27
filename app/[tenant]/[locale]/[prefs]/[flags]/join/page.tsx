@@ -12,6 +12,7 @@ import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { applicationForm, unansweredIn } from '@fairgarden/members/lib/policy'
 import { ApplicationFields } from '@fairgarden/members/lib/ui/ApplicationFields'
 import { Note, Page, Stack } from '@fairgarden/members/lib/ui/Page'
+import { askedIn } from '@fairgarden/members/lib/unread'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 import { handIn } from '../actions'
 import { LocaleJoin } from './_locales'
@@ -29,7 +30,7 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
   const { tenant, locale } = await params
   const place = { tenant, locale }
   const { referral, left: handedInWithout } = await searchParams
-  const code = typeof referral === 'string' ? referral : undefined
+  const code = askedIn(referral)
   const { site, session, member, advisor, settingUp } = await viewerOf(tenant)
   const page = `/join${code ? `?${new URLSearchParams({ referral: code })}` : ''}`
   if (!session) redirect(signInHref(place, page))

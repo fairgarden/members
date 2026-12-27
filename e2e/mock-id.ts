@@ -12,6 +12,7 @@ import { mockProcedure } from './mock-procedure.ts'
  * service does and sends it to members, returning what members answered; and
  * `GET /test/asked/<client ID>`, the scopes it last asked for; and `POST
  * /test/shares`, the name somebody prefers, from their next sign-in on, and
+ * whether they have a username of it, and
  * what they would tick when they are asked what Members may show. It takes an
  * invitation as the id service does, and `GET /test/invited` is who was; `GET
  * /test/told` is who procedure was told to have sign in again.
@@ -49,8 +50,28 @@ interface Shown {
 interface Shares extends Shown {
   /** The name they prefer. */
   nickname?: string
+  /** Whether they have a username. An account from before there were any has none until its owner is next there, and neither has somebody whose name is taken. */
+  username?: boolean
 }
 const shares = new Map<string, Shares>()
+
+/** Everybody who has ever had a username, by it: it is never anybody else's again. */
+const usernames = new Map<string, string>()
+/** The one somebody has now, made from the name they prefer: never typed, and not told of the earlier ones, nor of why there is none. */
+const usernameOf = (sub: string): string | undefined => {
+  const { nickname, username: has } = shares.get(sub) ?? {}
+  if (!nickname || !has) return undefined
+  const made = nickname
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .normalize('NFC')
+    .replace(/['’.]/g, '')
+    .trim()
+    .replace(/[^\p{L}\p{M}]+/gu, '-')
+  if (!usernames.has(made)) usernames.set(made, sub)
+  return usernames.get(made) === sub ? made : undefined
+}
 /** What they have allowed: only ever asked in the request of its own, for these two scopes alone, and kept from then on for each sign-in to bring. */
 const allowed = new Map<string, Shown>()
 const SHOWN = 'email_shown phone_shown'
@@ -79,7 +100,7 @@ const provider = new Provider(ISSUER, {
   claims: {
     openid: ['sub', 'organizer'],
     email: ['email', 'email_verified'],
-    profile: ['name', 'nickname', 'locale', 'gender', 'pronouns'],
+    profile: ['name', 'nickname', 'preferred_username', 'locale', 'gender', 'pronouns'],
     // To show to the other people who use the service, which the ones above do not say.
     email_shown: ['email_shown'],
     phone_shown: ['phone_number_shown'],
@@ -108,6 +129,7 @@ const provider = new Provider(ISSUER, {
           // The name they go by: what they prefer, or else their legal one.
           name: shares.get(sub)?.nickname ?? `Member ${sub.split('@')[0]}`,
           nickname: shares.get(sub)?.nickname,
+          preferred_username: usernameOf(sub),
           ...allowed.get(sub),
           ...(sub.includes('organizer') && !invited.some(({ url }) => url === at) ? { organizer: true } : {}),
           ...(sub.includes('haitian') ? { locale: 'ht', gender: 'female' } : {}),

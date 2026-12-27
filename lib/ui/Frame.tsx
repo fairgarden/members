@@ -10,15 +10,18 @@ import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import type { Brand } from '@fairgarden/members/lib/brand'
 import { Link, useHref } from '@fairgarden/members/lib/link'
+import { inStanding } from '@fairgarden/members/lib/standing'
 import { useThemeOnPage } from '@fairgarden/members/lib/theme'
 import { AccountMenu, type AccountLinks } from './AccountMenu'
 import { BrandMark } from './BrandMark'
 import { MovingContext } from './moving'
-import { hasSkeleton, PageSkeleton, type KnownMember } from './PageSkeleton'
+import { hasSkeleton, isPersons, PageSkeleton, type KnownMember } from './PageSkeleton'
 
-/** The sidebar: a member's pages, their volunteer hours among them, the list of them for whoever may see it, the applicants' and the advisors' for whoever may let people in, and what they are asked for whoever looks after that. */
-const useNavigation = ({ lists, confirms, administers }: { lists: boolean; confirms: boolean; administers: boolean }): SidebarNavItem[] => {
+/** The sidebar: a member's pages, their volunteer hours among them, the list of them and their friends for whoever may see it, their name tag, the applicants' and the advisors' for whoever may let people in, and what they are asked for whoever looks after that. */
+const useNavigation = ({ lists, isOnHold, confirms, administers }: { lists: boolean; isOnHold: boolean; confirms: boolean; administers: boolean }): SidebarNavItem[] => {
   const list = { title: useText(Locale.MemberList), href: '/list' }
+  const friends = { title: useText(Locale.Friends), href: '/friends' }
+  const nameTag = { title: useText(Locale.NameTag), href: '/tag' }
   const applicants = { title: useText(Locale.Applicants), href: '/applicants' }
   const advisors = { title: useText(Locale.Advisors), href: '/advisors' }
   const applicationForm = { title: useText(Locale.ApplicationForm), href: '/application-form' }
@@ -30,6 +33,8 @@ const useNavigation = ({ lists, confirms, administers }: { lists: boolean; confi
         ...(lists ? [list] : []),
         { title: useText(Locale.YourProfile), href: '/profile' },
         { title: useText(Locale.VolunteerHours), href: '/hours' },
+        ...(lists ? [friends] : []),
+        ...(isOnHold ? [] : [nameTag]),
         { title: useText(Locale.ReferSomeone), href: '/referrals' },
         ...(confirms ? [applicants, advisors] : []),
         ...(administers ? [applicationForm] : []),
@@ -63,12 +68,12 @@ export function Frame({
   // From the route, not the address: a rewrite makes those two, and only the
   // browser knows the second.
   const page = `/${(useSelectedLayoutSegments() ?? []).join('/')}`
-  const navigation = useNavigation({ lists: member?.seesList === true, confirms: member?.confirms === true, administers })
+  const navigation = useNavigation({ lists: member?.seesList === true, isOnHold: member !== null && !inStanding(member), confirms: member?.confirms === true, administers })
   useThemeOnPage()
   const listed = navigation.flatMap(({ items }) => items ?? []).map(({ href }) => href)
   // A page under one of them, as an applicant's is, is at the one it is under. What none of them lists is found from the
   // first; and their own page in the list, for somebody who does not see that, from their profile.
-  const listedFor = (path: string) => listed.find((href) => href && href !== '/' && (path === href || path.startsWith(`${href}/`))) ?? (path.startsWith('/list/') ? '/profile' : '/')
+  const listedFor = (path: string) => listed.find((href) => href && href !== '/' && (path === href || path.startsWith(`${href}/`))) ?? (path.startsWith('/tags') ? '/tag' : isPersons(path) ? (listed.includes('/list') ? '/list' : path.startsWith('/list/') ? '/profile' : '/') : '/')
   // Each page is made for whoever asks, so there is a wait for the server
   // between them. It is spent on the page that was asked for, not the last
   // one. Not in a `loading.tsx`: with one, a page has answered before it can

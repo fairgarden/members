@@ -16,6 +16,7 @@ import { inStanding } from '@fairgarden/members/lib/standing'
 import { AnswerList } from '@fairgarden/members/lib/ui/AnswerList'
 import { FromAccount } from '@fairgarden/members/lib/ui/FromAccount'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
+import { pageOf } from '@fairgarden/members/lib/username'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 import { forgetMyAnswers } from '../actions'
 import { LocaleProfile } from './_locales'
@@ -42,7 +43,7 @@ export default async function ProfilePage({ params }: PageProps) {
     <Page title={<Locale.YourProfile />} lede={!member || inStanding(member) ? <Locale.ProfileLede /> : <Locale.ProfileLedeOnHold />}>
       {member && inStanding(member) ? (
         <Stack row>
-          <Button render={<Link href={`/list/${member.id}`} />} nativeButton={false}>
+          <Button render={<Link href={pageOf(member)} />} nativeButton={false}>
             <Locale.SeeYourPage />
           </Button>
         </Stack>

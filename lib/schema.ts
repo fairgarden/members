@@ -46,6 +46,8 @@ export const members = pgTable(
      */
     shownEmail: text('shown_email'),
     shownPhone: text('shown_phone'),
+    /** What the address on their name tag ends in, which the id service makes from the name they prefer: as of their last sign-in, and null where they have none. The ones before it are in `usernames`. */
+    username: text('username'),
     /**
      * No longer read or written: the id service keeps how to address someone.
      * Still here for the release before this one, which reads it and may be
@@ -106,6 +108,110 @@ export const referrals = pgTable(
       foreignColumns: [members.tenant, members.sub],
     }).onDelete('cascade'),
     index('members_referrals_referrer').on(table.tenant, table.referrer, table.createdAt.desc()),
+  ]
+)
+
+/**
+ * Every username this service was told a member goes by, the one in use among
+ * them: a tag that was made before their name changed still leads to them.
+ * The id service never gives one to anybody else.
+ */
+export const usernames = pgTable(
+  'members_usernames',
+  {
+    tenant: tenant(),
+    /** As an address is read, however it was typed: see `username.ts`. */
+    username: text('username').notNull(),
+    sub: text('sub').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.username] }),
+    foreignKey({
+      name: 'members_usernames_member_fk',
+      columns: [table.tenant, table.sub],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    index('members_usernames_member').on(table.tenant, table.sub),
+  ]
+)
+
+/**
+ * Members whom somebody who is new here says they met, from the address on a
+ * name tag. The member is asked, and a yes is their referral. Which answer it
+ * was is only ever told where it was yes. One that is not confirmed counts for
+ * nothing, and is forgotten after 60 days: not before, even where it was taken
+ * back, or the same member could be asked again and again.
+ */
+export const meetings = pgTable(
+  'members_meetings',
+  {
+    tenant: tenant(),
+    id: uuid('id').notNull().defaultRandom(),
+    /** Whoever says so, by their `sub`: no member yet as they did. */
+    sub: text('sub').notNull(),
+    /** What they go by, as of their last sign-in; nothing once it is taken back. */
+    name: text('name'),
+    /** The member they name. */
+    member: text('member').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    answeredAt: timestamp('answered_at', { withTimezone: true }),
+    /** Set with a yes. */
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    /** They said it no more: nobody is asked, and it counts for nothing. */
+    takenBackAt: timestamp('taken_back_at', { withTimezone: true }),
+    /** Their `sub` again, once they are a member themselves: it goes with their membership. */
+    joinedAs: text('joined_as'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    uniqueIndex('members_meetings_pair').on(table.tenant, table.sub, table.member),
+    foreignKey({
+      name: 'members_meetings_member_fk',
+      columns: [table.tenant, table.member],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'members_meetings_joined_as_fk',
+      columns: [table.tenant, table.joinedAs],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    index('members_meetings_member').on(table.tenant, table.member, table.createdAt),
+    // For forgetting the ones from long ago, whichever tenant they belong to.
+    index('members_meetings_created_at').on(table.createdAt),
+  ]
+)
+
+/**
+ * Members who work together and say so, for the two of them alone: one asks,
+ * and the other says yes. Ended, it is gone. A no is never told, and is
+ * forgotten with the question, after 60 days.
+ */
+export const friends = pgTable(
+  'members_friends',
+  {
+    tenant: tenant(),
+    /** Who asked, by their `sub`. */
+    asker: text('asker').notNull(),
+    asked: text('asked').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    answeredAt: timestamp('answered_at', { withTimezone: true }),
+    /** Set with a yes: they are friends since. */
+    since: timestamp('since', { withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.asker, table.asked] }),
+    foreignKey({
+      name: 'members_friends_asker_fk',
+      columns: [table.tenant, table.asker],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'members_friends_asked_fk',
+      columns: [table.tenant, table.asked],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    index('members_friends_asked').on(table.tenant, table.asked),
+    index('members_friends_created_at').on(table.createdAt),
   ]
 )
 

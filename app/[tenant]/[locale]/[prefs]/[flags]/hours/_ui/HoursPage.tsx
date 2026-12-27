@@ -7,7 +7,6 @@ import { askedOf, digestOf, hoursIn, struckLately, yearAt, yearsOf, type Entry }
 import { clockIn, dayIn, dayNow, lengthIn, minutesOf, monthOf, yearIn, yearOf } from '@fairgarden/members/lib/hours-written'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { listAccess } from '@fairgarden/members/lib/list-access'
-import { listingFor } from '@fairgarden/members/lib/listing'
 import { isAnswer, memberOf, type PageProps } from '@fairgarden/members/lib/member-page'
 import type { Member } from '@fairgarden/members/lib/members'
 import { shareFor } from '@fairgarden/members/lib/policy'
@@ -23,7 +22,8 @@ import { Asked } from './Asked'
 import { Asks } from './Asks'
 import { Entries, Strikes } from './Entries'
 import { columnOf } from './figures'
-import { HoursForm, type Companion } from './HoursForm'
+import { companionsOf } from './companions'
+import { HoursForm } from './HoursForm'
 import styles from './hours.module.css'
 import { Years } from './Years'
 
@@ -32,15 +32,14 @@ const theirsIn = async (site: Site, place: Place, member: Member, locale: string
   const isNow = year === thisYear
   const [entries, confirms, { isOpen }] = await Promise.all([hoursIn(site.tenant, member.sub, year), isConfirmer(place.tenant), listAccess(place.tenant)])
   const [ofYear, ofMonth] = [minutesOf(entries), minutesOf(entries.filter(({ day }) => monthOf(day) === monthOf(dayNow())))]
-  const [asked, struck, ofYearAsks, ofMonthAsks, people] = await Promise.all([
+  const [asked, struck, ofYearAsks, ofMonthAsks, companions] = await Promise.all([
     isNow && inStanding(member) ? askedOf(site.tenant, member.sub) : [],
     isNow ? struckLately(site.tenant, member.sub) : [],
     isNow ? shareFor(site, member, 'year', ofYear) : [],
     isNow ? shareFor(site, member, 'month', ofMonth) : [],
     // Whom they see there, and can name: nobody, where it is closed to them.
-    isNow && isOpen && inStanding(member) ? listingFor(site.tenant, { sub: member.sub, confirms, seesList: true }, locale) : undefined,
+    isNow && isOpen && inStanding(member) ? companionsOf(site.tenant, { sub: member.sub, confirms }, locale) : [],
   ])
-  const companions = (people?.people ?? []).flatMap(({ id, name, isYou }): Companion[] => (isYou || name === null ? [] : [{ id, name }]))
   return { entries, confirms, ofYear, ofMonth, asked, struck, share: { year: ofYearAsks, month: ofMonthAsks }, companions }
 }
 

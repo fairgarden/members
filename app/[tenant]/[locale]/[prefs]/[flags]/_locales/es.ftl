@@ -311,3 +311,76 @@ you-advise-lede = Lee lo que leen los miembros y escribe borradores. Los miembro
 you-keep-list = Puede corregir esta lista hasta que inicie sesión alguien que pueda aceptar a miembros nuevos.
 stop-advising = Dejar de asesorar
 stop-advising-note = Para ser miembro, primero deje de asesorar y después pida unirse.
+
+## Name tags, friends, and whom somebody new here met: what the sidebar and a member's first page say of them
+
+friends = Amistades
+friends-lede = Miembros con quienes trabaja, fáciles de volver a encontrar. Solo lo saben ustedes dos.
+name-tag = Su credencial con nombre
+name-tag-lede = Quien escanee el código llega a su página. Para invitar a alguien, muestre el código o envíe la dirección.
+did-you-meet = ¿Conoció a { $name }?
+did-you-meet-somebody = ¿Conoció a alguien que no dio su nombre?
+did-you-meet-note = Quiere unirse y dice que se conocieron. Si responde que sí, cuenta como su recomendación. Eso no se puede deshacer.
+we-met = Sí, nos conocimos
+we-did-not-meet = No nos conocimos
+you-referred = Usted recomendó a { $name } para ser miembro.
+you-referred-somebody = Usted recomendó a esta persona.
+you-did-not-meet = Guardado: no se conocieron. No se le avisa a esa persona.
+nothing-to-answer = Aquí ya no hay nada pendiente de respuesta.
+not-confirmed-yet = { $name } todavía no ha confirmado que se conocieron.
+named-as = Esa persona ve { $yours } como el nombre de usted.
+named-nothing = Usted no dio ningún nombre.
+take-back = Retirar
+taken-back = Retirado. A { $name } ya no se le pregunta.
+friend-asks = Alguien le pide amistad.
+
+## Two members
+
+guest-lede = { $name } es miembro de { $organization }.
+guest-lede-here = { $name } es miembro aquí.
+show-your-code = Mostrar su código
+log-together = Registrar horas en común
+add-friend = Pedir amistad
+not-now = Ahora no
+you-are-friends = Tienen una amistad.
+you-asked = La solicitud de amistad a { $name } está enviada.
+asks-you = { $name } le pide amistad.
+end-friendship = Terminar la amistad
+
+## Somebody's page, from the list or at the address on their name tag
+
+about = Acerca de
+add-to-profile = Agregar a su perfil
+can-help-with = Puede ayudar con
+change-profile = Cambiar su perfil
+nothing-yet = Este miembro todavía no ha agregado nada más.
+their-notice-day = Pregúntele el mismo día
+notice-needed = Aviso que necesita
+their-notice-week = Alrededor de una semana
+their-notice-weeks = Tres semanas o más
+only-confirmers = Solo para quienes pueden admitir a nuevos miembros
+only-confirmers-note = Los demás miembros no ven esta parte.
+takes-part = Le gusta participar
+theirs-on-hold = Esta membresía está en pausa. Solo ven esta página quienes pueden admitir a nuevos miembros.
+their-way-computer = En una computadora
+their-way-paper = En papel
+their-way-phone = Por teléfono
+their-way-talking = Conversando
+yours = Esta es su página, tal como la muestra la lista de miembros.
+yours-only-name = La lista de miembros solo muestra este nombre.
+
+## The page at a name tag's address, for anybody who is no member
+
+i-met = Conocí a { $name }
+i-met-note = Para unirse, diga quién le trajo. Ahora iniciará sesión o creará una cuenta. Después se pedirá a { $name } que confirme que se conocieron, y verá el nombre que usted usa aquí: su nombre preferido, o su nombre legal si no tiene uno.
+i-met-note-signed-in = Para unirse, diga quién le trajo. Se pedirá a { $name } que confirme que se conocieron.
+they-see-name = { $name } verá { $yours } como el nombre de usted.
+they-see-no-name = { $name } verá que usted no dio ningún nombre.
+that-is-legal-name = Ese es el nombre legal de su cuenta. Para usar otro aquí, agregue allí un nombre preferido y luego revise de nuevo.
+already-member = Entrar como miembro
+too-many = Tres miembros todavía no han confirmado que se conocieron. Cuando llegue una confirmación, o si retira una, podrá nombrar a alguien más.
+enough-named = Ha nombrado a diez miembros en los últimos 60 días. Podrá nombrar a alguien más cuando hayan pasado 60 días desde la primera vez.
+how-to-join = Ver cómo unirse
+nobody = Nadie tiene esta dirección aquí
+nobody-note = Revise la dirección o pregunte a quien se la dio.
+go-to-members = Ir a Miembros

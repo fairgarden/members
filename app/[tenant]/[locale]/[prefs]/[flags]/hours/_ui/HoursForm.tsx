@@ -47,6 +47,9 @@ interface Drawing extends Draft {
   begun?: 'begun' | 'discarded'
 }
 
+/** The same from one drawing to the next. */
+const NOBODY: readonly string[] = []
+
 /** More than are taken in at a glance: with a box to narrow them. */
 const MANY = 8
 
@@ -113,6 +116,7 @@ export function HoursForm({
   values = BLANK,
   drawn = '',
   people = [],
+  withThem = NOBODY,
   year,
   signIn,
   again,
@@ -134,6 +138,8 @@ export function HoursForm({
   values?: Typed
   drawn?: string
   people?: readonly Companion[]
+  /** Whoever of them is picked to begin with. */
+  withThem?: readonly string[]
   /** The year the page shows: one logged in another is somewhere else. */
   year?: number
   signIn: string
@@ -146,7 +152,7 @@ export function HoursForm({
   const key = `${whose} ${name}`
 
   const [drawing, setDrawing] = useState<Drawing>(() => {
-    const fresh: Drawing = { whose, typed: values, before: values, with: [], form: formId, drawn, nth: 0 }
+    const fresh: Drawing = { whose, typed: values, before: values, with: [...withThem], form: formId, drawn, nth: 0 }
     // As they sent it, and theirs: whoever has signed in since is somebody else.
     if (came.error) return { ...fresh, whose: came.whose || null, typed: came.typed ?? values, with: came.with ?? [], form: came.form || formId, drawn: came.drawn || drawn }
     const draft = whose === null ? undefined : draftOf<Draft>(key)
@@ -159,7 +165,7 @@ export function HoursForm({
     setDrawing((was) => {
       if (state.error) return { ...was, form: state.form ?? was.form, drawn: state.drawn ?? was.drawn }
       if (is === 'change') return { ...was, before: state.typed ?? was.typed, drawn: state.drawn ?? was.drawn, begun: undefined }
-      return { ...was, typed: BLANK, before: BLANK, with: [], form: state.form ?? was.form, nth: was.nth + 1, begun: undefined }
+      return { ...was, typed: BLANK, before: BLANK, with: [...withThem], form: state.form ?? was.form, nth: was.nth + 1, begun: undefined }
     })
   }
 
@@ -170,9 +176,9 @@ export function HoursForm({
     const [typed, companions] = [typedIn(sending), chosenIn(sending, 'with')]
     // The day that is there by itself is nothing they typed.
     const today = { ...drawing.before, day: drawing.before.day || clockHere().slice(0, 10) }
-    const isBegun = companions.length > 0 || (!isSameTyped(typed, drawing.before) && !isSameTyped(typed, today))
+    const isBegun = [...companions].sort().join() !== [...withThem].sort().join() || (!isSameTyped(typed, drawing.before) && !isSameTyped(typed, today))
     keepDraft(`${drawing.whose} ${name}`, isBegun ? ({ typed, with: companions, form: drawing.form, drawn: drawing.drawn } satisfies Draft) : undefined)
-  }, [drawing, name])
+  }, [drawing, name, withThem])
 
   // Today, by the calendar where they are: what most of them log. Only a browser knows which day that is.
   useLayoutEffect(() => {
@@ -207,7 +213,7 @@ export function HoursForm({
 
   const discard = () => {
     keepDraft(key, undefined)
-    setDrawing((was) => ({ ...was, whose, typed: values, before: values, with: [], form: formId, drawn, nth: was.nth + 1, begun: 'discarded' }))
+    setDrawing((was) => ({ ...was, whose, typed: values, before: values, with: [...withThem], form: formId, drawn, nth: was.nth + 1, begun: 'discarded' }))
   }
 
   const error = isFirst ? (came.error ?? (whose === null ? 'signed-out' : undefined)) : state.error

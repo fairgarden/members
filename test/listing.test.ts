@@ -40,7 +40,7 @@ describe('the member list', () => {
 
   it('says no more of anybody than their name, and what they told or show', async () => {
     const { people } = await listingFor(TENANT, ANA, 'en')
-    const only = { id: expect.any(String), skills: [], roles: [], joinedAt: null, status: null }
+    const only = { id: expect.any(String), username: null, skills: [], roles: [], joinedAt: null, status: null }
     expect(people.slice(0, 4)).toEqual([
       { ...only, name: 'Ana Ruiz', isYou: true },
       { ...only, name: 'Open Oona', isYou: false, roles: ['Treasurer'], joinedAt: expect.any(Date) },
@@ -86,7 +86,7 @@ describe('the member list', () => {
 
   it('hands over nobody’s account or email address', async () => {
     const pages = [await listingFor(TENANT, ANA, 'en'), await listingFor(TENANT, OFFICER, 'en'), await personFor(TENANT, OFFICER, await idOf('sub-nobody'))]
-    expect(Object.keys((await listingFor(TENANT, ANA, 'en')).people[0]).sort()).toEqual(['id', 'isYou', 'joinedAt', 'name', 'roles', 'skills', 'status'])
+    expect(Object.keys((await listingFor(TENANT, ANA, 'en')).people[0]).sort()).toEqual(['id', 'isYou', 'joinedAt', 'name', 'roles', 'skills', 'status', 'username'])
     const handed = JSON.stringify(pages)
     expect(handed).not.toContain('sub-')
     expect(handed).not.toContain('@')

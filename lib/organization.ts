@@ -3,11 +3,13 @@ import { makeAdvisor, noLongerAdvises } from './advisors.ts'
 import { db, type Executor } from './db.ts'
 import { sendInvitation } from './invitations.ts'
 import type { Person } from './member-list.ts'
+import { keepWithMember } from './meetings.ts'
 import type { Member } from './members.ts'
 import { advisors, applications, members, organizations, roll } from './schema.ts'
 import type { Session } from './session.ts'
 import type { Shared } from './shared.ts'
 import type { Site } from './site.ts'
+import { keepUsername } from './usernames.ts'
 
 /**
  * Setting an organization up. Whoever opened its site, which the id service
@@ -174,7 +176,7 @@ export const takeOff = async (tenant: string, id: string): Promise<void> => {
  * day they became one if that is earlier, and no more probation if it has
  * none. A membership that is on hold stays so.
  */
-const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { sub, email, name, nickname, shownEmail, shownPhone }: Pick<Session, 'sub' | 'email' | 'name' | keyof Shared>): Promise<Member> => {
+const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { sub, email, name, nickname, username, shownEmail, shownPhone }: Pick<Session, 'sub' | 'email' | 'name' | keyof Shared>): Promise<Member> => {
   const [made] = await tx
     .insert(members)
     .values({ tenant, sub, email, name, nickname, shownEmail, shownPhone, status, roles, ...(since ? { joinedAt: since } : {}) })
@@ -196,6 +198,8 @@ const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { su
     return after
   }
   const member = made ?? (await already())
+  if (made) await keepUsername(tenant, sub, username, tx)
+  await keepWithMember(tenant, sub, tx)
   await tx.delete(applications).where(and(eq(applications.tenant, tenant), eq(applications.sub, sub)))
   await noLongerAdvises(tenant, sub, tx)
   return member
