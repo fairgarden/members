@@ -1,5 +1,6 @@
 import { bigint, boolean, foreignKey, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { AnswerKind, FormPart } from '@fairgarden/policy/drafting'
+import type { Notice, Way } from './profile.ts'
 import { deliveredPolicyTable, revisionTable } from '@fairgarden/policy/drizzle'
 
 /**
@@ -26,6 +27,8 @@ export const members = pgTable(
   {
     tenant: tenant(),
     sub: text('sub').notNull(),
+    /** What their page here goes by: random, and says nothing of their account, as `sub` would. */
+    id: uuid('id').notNull().defaultRandom(),
     /**
      * As of their last sign-in, for showing; the id service owns it. Joining
      * takes a verified one, so every member has it but one an organization's
@@ -33,7 +36,15 @@ export const members = pgTable(
      */
     email: text('email'),
     name: text('name'),
+    /** The name they prefer, which the id service keeps: null where they have none, or no longer share it. What they typed here before that is replaced as they next sign in. */
     nickname: text('nickname'),
+    /**
+     * Their address and their number, where they told the id service that
+     * other members may be shown it. As of their last sign-in, and gone with
+     * the first one at which they no longer share it.
+     */
+    shownEmail: text('shown_email'),
+    shownPhone: text('shown_phone'),
     /**
      * No longer read or written: the id service keeps how to address someone.
      * Still here for the release before this one, which reads it and may be
@@ -41,6 +52,19 @@ export const members = pgTable(
      */
     pronouns: text('pronouns'),
     bio: text('bio'),
+    /** What they can help with, each in their own words: "Carpentry". */
+    skills: jsonb('skills').$type<string[]>().notNull().default([]),
+    /** How long before they are to help out they need to know: weeks, about a week, or only that day. */
+    notice: text('notice').$type<Notice>(),
+    /** How they like to take part, any of them. */
+    ways: jsonb('ways').$type<Way[]>().notNull().default([]),
+    /**
+     * What other members see of their membership beside their name, each only
+     * once they say so: what they are to the organization, and when they
+     * became a member.
+     */
+    showsRoles: boolean('shows_roles').notNull().default(false),
+    showsSince: boolean('shows_since').notNull().default(false),
     /**
      * What the organization's documents say a newcomer is, then whatever the
      * organization sets; never the member.
@@ -52,7 +76,7 @@ export const members = pgTable(
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [primaryKey({ columns: [table.tenant, table.sub] })]
+  (table) => [primaryKey({ columns: [table.tenant, table.sub] }), uniqueIndex('members_members_id').on(table.tenant, table.id)]
 )
 
 /**

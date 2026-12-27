@@ -1,0 +1,12 @@
+.tellings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-5);
+  margin: 0;
+}
+
+.tellings dd {
+  margin: 0;
+  padding-block-start: var(--size-px-2);
+  overflow-wrap: anywhere;
+}

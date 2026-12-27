@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { applicantOf, factsIn, standingOf } from '@fairgarden/members/lib/admission'
 import { findAdvisor, noLongerAdvises } from '@fairgarden/members/lib/advisors'
 import { answersIn, forgetAnswers, keepAnswers, valuesOf } from '@fairgarden/members/lib/answers'
-import { inStanding } from '@fairgarden/members/lib/confirmer'
+import { inStanding } from '@fairgarden/members/lib/standing'
 import { href, type Place } from '@fairgarden/members/lib/href'
 import {
   admitMember,
@@ -18,7 +18,6 @@ import {
   NoLongerAskingError,
   ReferralUnavailableError,
   type Joining,
-  updateProfile,
   withdrawApplication,
 } from '@fairgarden/members/lib/members'
 import { isBeingSetUp, organizationOf } from '@fairgarden/members/lib/organization'
@@ -39,19 +38,6 @@ import { memberHere } from '@fairgarden/members/lib/viewer'
 const clean = (value: unknown, max: number): string | null => {
   const text = String(value ?? '').trim()
   return text ? text.slice(0, max) : null
-}
-
-/** Save what a member tells the community about themselves. What went wrong is the form's to say, in the page's language. */
-export async function saveProfile(place: Place, values: Record<string, unknown>): Promise<{ error?: 'session-ended' }> {
-  const site = await siteOf(place.tenant)
-  const session = await currentSession(site)
-  if (!session) return { error: 'session-ended' }
-  await updateProfile(site.tenant, session.sub, {
-    nickname: clean(values.nickname, 60),
-    bio: clean(values.bio, 1000),
-  })
-  revalidatePath(href('/profile', place))
-  return {}
 }
 
 /** Make somebody a member. One who has advised the organization is known to its other services for that, until they sign in there again. */

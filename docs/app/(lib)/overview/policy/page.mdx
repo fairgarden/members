@@ -19,6 +19,7 @@ called:
 | `confirming` | May somebody with these roles confirm what an applicant has done? | An `officer` may |
 | `starting-status` | Is a newcomer `active` or `probationary`? | `active` |
 | `application` | What is somebody [asked before they join](/overview/application), and which of it still needs an answer? | Nothing is asked |
+| `member-list` | May this member see the [list of members](/overview/membership#the-member-list)? | Every member may |
 | `founding-members` | Who are the first members, where the organization is [only starting](/overview/setting-up)? | Not said |
 
 Procedure answers `confirming` by itself, from who the documents say looks applicants over,
@@ -55,6 +56,27 @@ what has to be so, under `custom.policy.requirements`. Those are the questions o
 applicant's page and the list the applicant sees. Procedure writes them. `purpose` is
 `Join` when they press the button, and `Confirm` when somebody has confirmed something. It
 is `Preview` for a page, which decides nothing and is not recorded.
+
+### `member-list`
+
+It is asked of members in good standing, and of nobody else: the documents can show the
+list to fewer of them, and to nobody who is not one. It is told `roles`, and
+`on-probation`:
+
+```json
+{
+  "tenant": "example.org",
+  "user": { "name": "d4618cea-…" },
+  "purpose": "Preview",
+  "facts": { "roles": ["Treasurer"], "on-probation": false }
+}
+```
+
+Somebody it says no to is shown its `reasons`, in the documents' words. Where it names
+anything `missing`, or cannot be read, the answer is no. Whoever may let people in sees the
+list whatever it says, and everybody sees their own page.
+
+### An example
 
 `examples/admission` is what such documents look like:
 

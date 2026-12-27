@@ -10,6 +10,7 @@ import { indicators } from '@fairgarden/members/lib/indicators'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { countApplications, nameOf } from '@fairgarden/members/lib/members'
+import { seenName } from '@fairgarden/members/lib/names'
 import { notHereYet } from '@fairgarden/members/lib/organization'
 import { startingStatus, whoConfirms } from '@fairgarden/members/lib/policy'
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
@@ -36,6 +37,8 @@ const ERRORS: Record<string, ReactNode> = {
   referral_unavailable: <Locale.ErrorReferralUnavailable />,
   unavailable: <Locale.JoiningUnavailable />,
   kept_for_later: <Locale.ErrorKeptForLater />,
+  session_ended: <Locale.ShowingUnfinished />,
+  unreachable: <Locale.AccountUnreachable />,
 }
 
 /** What members itself asks before someone joins, in the page's language; the organization's own requirements are in its words. */
@@ -55,7 +58,7 @@ function ErrorAlert({ error }: { error?: string }) {
     <Alert
       status="warning"
       statusLabel={<Locale.StatusWarning />}
-      title={<Locale.ErrorTitle />}
+      title={error === 'session_ended' ? <Locale.YouAreSignedOut /> : <Locale.ErrorTitle />}
     >
       {ERRORS[error] ?? <Locale.ErrorUnknown />}
     </Alert>
@@ -111,11 +114,11 @@ async function JoinPage({
         </Alert>
       ) : null}
       {referralUnavailable && !search.error ? <ErrorAlert error="referral_unavailable" /> : null}
-      {/* Only what the referrer tells the community: their name is theirs, and links get passed on. */}
+      {/* Only the name the referrer prefers, where they have one: the other can be their legal name, and links get passed on. */}
       {referrer ? (
         <Note>
-          {referrer.nickname ? (
-            <Locale.ReferredBy name={referrer.nickname} />
+          {seenName(referrer.nickname) ? (
+            <Locale.ReferredBy name={seenName(referrer.nickname)!} />
           ) : (
             <Locale.ReferredBySomeone />
           )}

@@ -1,38 +1,16 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { arrived, join, MOCK_ID, share, signIn, uniqueEmail } from './people'
 
-const MOCK_ID = 'http://localhost:3121'
 const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
-
-let count = 0
-/** The mock id service reads `unverified` and `haitian` in a login; see mock-id.ts. */
-const uniqueEmail = (label: string) => `${label}-${Date.now().toString(36)}-${process.pid}-${(count += 1)}@example.com`
-
-/** Sign in through the mock id service's development screens, starting at `start`. */
-const signIn = async (page: Page, email: string, start = '/', back: string | RegExp = start) => {
-  await page.goto(start)
-  await page.getByRole('link', { name: 'Sign In' }).click()
-  await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
-  await page.getByPlaceholder('Enter any login').fill(email)
-  await page.getByPlaceholder('and password').fill('anything')
-  await page.getByRole('button', { name: 'Sign-in' }).click()
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page).toHaveURL(back)
-}
-
-/** Ask to join, as someone signed in who may. */
-const join = async (page: Page) => {
-  await expect(page.getByRole('heading', { name: 'Become a member' })).toBeVisible()
-  await page.getByRole('button', { name: 'Join' }).click()
-  await expect(page.getByRole('heading', { name: 'Membership' })).toBeVisible()
-}
 
 /** One of a member's pages, by its name in the sidebar. */
 const open = async (page: Page, name: string) => {
   await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name, exact: true }).click()
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+  await arrived(page)
 }
 
 /** A member's newest referral link. */
@@ -76,10 +54,10 @@ test.describe('the members service', () => {
 
   test('keeps the profile a member fills in, and shares only part of it', async ({ page }) => {
     const email = uniqueEmail('profile')
+    await share(page, email, { nickname: 'Sprout' })
     await signIn(page, email)
     await join(page)
     await open(page, 'Your profile')
-    await page.getByLabel('Nickname').fill('Sprout')
     await page.getByLabel('About You').fill('Grows tomatoes.')
     await page.getByRole('button', { name: 'Save Profile' }).click()
     await expect(page.getByRole('region', { name: 'Notifications' }).getByText('Saved.')).toBeVisible()
@@ -89,13 +67,13 @@ test.describe('the members service', () => {
     await open(page, 'Membership')
     await expect(page.getByText('Sprout')).toBeVisible()
 
-    // What the id service is told, when the member shares their membership.
+    // What the id service is told, when the member shares their membership: no name, which is its own to give.
     const { status, uid, body } = await review(page, email)
     expect(status).toBe(200)
     expect(body.response).toEqual({
       uid,
       claims: {
-        membership: { status: 'active', since: expect.any(String), roles: [], nickname: 'Sprout' },
+        membership: { status: 'active', since: expect.any(String), roles: [] },
       },
     })
   })
@@ -137,7 +115,7 @@ test.describe('the members service', () => {
     await signIn(page, uniqueEmail('looks'))
     await join(page)
     await open(page, 'Your profile')
-    await page.getByLabel('Nickname').fill('Half typed')
+    await page.getByLabel('About You').fill('Half typed')
     const html = page.locator('html')
     await expect(html).not.toHaveAttribute('data-theme')
 
@@ -152,7 +130,7 @@ test.describe('the members service', () => {
     await account.getByRole('button', { name: 'Dark' }).click()
     await expect(html).toHaveAttribute('data-theme', 'dark')
     await expect(account.getByRole('button', { name: 'Dark' })).toBeFocused()
-    await expect(page.getByLabel('Nickname')).toHaveValue('Half typed')
+    await expect(page.getByLabel('About You')).toHaveValue('Half typed')
     expect((await context.cookies()).find(({ name }) => name === 'theme')?.value).toBe('dark')
 
     // Every page after it, the ones the browser has from before it too.
@@ -292,13 +270,16 @@ test.describe('the members service', () => {
       await page.setViewportSize({ width, height: 900 })
 
       // Every part of it. A Select's own copy of its value is hidden, and Membership's button is a link once it is there.
+      // The page being left is still there, out of reach, under what stands in for the next.
       const places = () =>
         page
           .getByRole('main')
-          .locator('h1, h1 + p, h2, p, dt, label, legend, button, section a, input:not([aria-hidden=true]), textarea')
-          .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)))
+          .locator('h1, h1 + p, h2, p, dt, label, legend, button, div > a, input:not([aria-hidden=true], [type=hidden]), textarea')
+          .evaluateAll((elements) =>
+            elements.filter((element) => element.closest('[aria-busy]') || !element.closest('[inert]')).map((element) => Math.round(element.getBoundingClientRect().top))
+          )
 
-      for (const name of ['Your profile', 'Refer someone', 'Membership']) {
+      for (const name of ['Your profile', 'Member list', 'Refer someone', 'Membership']) {
         let letGo = () => {}
         const held = new Promise<void>((resolve) => (letGo = resolve))
         await page.route(
@@ -321,7 +302,10 @@ test.describe('the members service', () => {
         letGo()
         await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
         await expect(page).toHaveTitle(name === 'Membership' ? 'Test Garden Members' : `${name} · Test Garden Members`)
-        expect(await places(), name).toEqual(before)
+        const after = await places()
+        // Under a profile comes what the id service can say of them. Who is in the list is not known before, nor whose name takes two lines, or has something under it: so down to where the first of them is.
+        const known = name === 'Member list' ? 7 : before.length
+        expect(after.slice(0, name === 'Refer someone' || name === 'Membership' ? undefined : known), name).toEqual(before.slice(0, known))
         await page.unrouteAll({ behavior: 'wait' })
       }
     })
@@ -373,7 +357,7 @@ test.describe('the members service', () => {
     )
     await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Your profile' }).click()
     const main = page.getByRole('main')
-    await expect(main.getByText('Nickname')).toBeVisible()
+    await expect(main.getByText(/^About You/)).toBeVisible()
     await expect(main.getByRole('textbox')).toHaveCount(0)
     await expect(main.getByRole('button')).toHaveCount(0)
     letGo()
@@ -442,17 +426,15 @@ test.describe('the members service', () => {
   })
 
   test("lets members refer others, each link once", async ({ page, browser }) => {
-    await signIn(page, uniqueEmail('referrer'))
+    const email = uniqueEmail('referrer')
+    await share(page, email, { nickname: 'Bramble' })
+    await signIn(page, email)
     await join(page)
-    await open(page, 'Your profile')
-    await page.getByLabel('Nickname').fill('Bramble')
-    await page.getByRole('button', { name: 'Save Profile' }).click()
-    await expect(page.getByRole('region', { name: 'Notifications' }).getByText('Saved.')).toBeVisible()
     const link = await referralLink(page)
 
     const applicant = await (await browser.newContext()).newPage()
     await signIn(applicant, uniqueEmail('referred'), `${link.pathname}${link.search}`)
-    // Only what the referrer tells the community about themselves.
+    // Only the name the referrer prefers.
     await expect(applicant.getByText('Bramble referred you.')).toBeVisible()
     await join(applicant)
 
@@ -516,7 +498,7 @@ test.describe("an organization's documents on joining", () => {
     await page.getByRole('link', { name: 'Sign In' }).click()
     // Asked of the id service by members itself: the browser carries only a reference to it.
     expect([...new URL((await left).url()).searchParams.keys()].sort()).toEqual(['client_id', 'request_uri'])
-    expect(await (await request.get(`${MOCK_ID}/test/asked/club`)).text()).toBe('openid email profile')
+    expect(await (await request.get(`${MOCK_ID}/test/asked/club`)).text()).toBe('openid email profile email_shown phone_shown')
   })
 
   test('say everything joining takes, to somebody who cannot ask yet too', async ({ page }) => {
@@ -670,6 +652,25 @@ test.describe("an organization's documents on joining", () => {
     await expect(page.getByText('To grow food with my neighbors.')).toHaveCount(0)
     await theirs.reload()
     await expect(theirs).toHaveURL('/applicants')
+  })
+
+  test('have an application that a keyboard alone fills in without JavaScript, and that keeps every answer picked', async ({ browser }) => {
+    const page = await (await browser.newContext({ baseURL: CLUB, javaScriptEnabled: false })).newPage()
+    await signIn(page, uniqueEmail('unscripted'))
+    await fillIn(page)
+    const several = page.getByRole('group', { name: /^What else are you good at\?/ })
+    await several.getByRole('checkbox', { name: 'Office work' }).focus()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('Tab')
+    await expect(several.getByRole('checkbox', { name: 'The accounts' })).toBeFocused()
+    await page.keyboard.press('Space')
+    await page.getByRole('button', { name: 'Hand In Your Application' }).click()
+    await expect(page.getByText(/^You asked to join on /)).toBeVisible()
+    await page.getByRole('link', { name: 'Change My Answers' }).click()
+    for (const name of ['Office work', 'The accounts']) await expect(several.getByRole('checkbox', { name })).toBeChecked()
+    await expect(several.getByRole('checkbox', { name: 'Writing for grants' })).not.toBeChecked()
+    await expect(page.getByRole('checkbox', { name: 'I understand that members come to the meeting each month.' })).toBeChecked()
+    await expect(page.getByRole('radio', { name: 'Gardening' })).toBeChecked()
   })
 
   test('leave it to whoever looks them over to turn somebody down, who is told, and can ask again', async ({ page, browser }) => {

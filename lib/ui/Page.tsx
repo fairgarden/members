@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 import type from '@fairgarden/design/utils/type.module.css'
 import styles from './page.module.css'
 
+/** The parts of a page, one under the other, where it has a top of its own. */
+export const Sheet = ({ children }: { children?: ReactNode }) => <div className={styles.page}>{children}</div>
+
 /**
  * What every page here is made of: its title, and what is under it, straight
  * on the ground. The bar over it, the sidebar and how wide it runs are the
@@ -19,14 +22,14 @@ export function Page({
   children?: ReactNode
 }) {
   return (
-    <div className={styles.page}>
+    <Sheet>
       <header className={styles.header}>
         {eyebrow ? <p className={type.typeEyebrow}>{eyebrow}</p> : null}
         <h1 className={type.typeH2}>{title}</h1>
         {lede ? <p className={type.typeLead}>{lede}</p> : null}
       </header>
       {children}
-    </div>
+    </Sheet>
   )
 }
 

@@ -36,7 +36,8 @@ export type { AskedFact, DisclosedPackage, DocumentPage, Layer } from '@fairgard
  * organization's to say, in its documents: whichever policies there answer
  * the standards below are asked. They decide as they are now, where procedure
  * has delivered them, or else as this service was deployed with them. Where
- * they say nothing of joining, anyone with a verified email address may.
+ * they say nothing of joining, anyone with a verified email address may; and
+ * where they say nothing of the list of members, every member sees it.
  *
  * What of a membership a service is told is this service's own rule: all of
  * it. Whether the service is told of it at all was asked of the documents by
@@ -106,6 +107,8 @@ type MembersDecisions = {
   founders: { input: Asked<Record<never, never>>; result: Statement }
   /** What somebody who wants to join is asked. Whose answers they are is not said, and none is ever recorded: see `erase` below. */
   application: { input: Asked<Values>; result: Form }
+  /** May this member, who is in good standing, see the list of members? */
+  list: { input: Asked<{ roles: string[]; 'on-probation': boolean }> & { user: { name: string }; purpose: Purpose }; result: Permission }
   /** May somebody with these roles change what this service goes by, as that is? */
   administer: { input: Asked<{ roles: string[]; 'which-app': 'members' }> & { user: { name: string }; purpose: Purpose }; result: Permission }
 }
@@ -117,6 +120,7 @@ const STANDARDS = {
   start: 'membership.fairgarden.org/policies/starting-status',
   founders: 'membership.fairgarden.org/policies/founding-members',
   application: 'membership.fairgarden.org/policies/application',
+  list: 'membership.fairgarden.org/policies/member-list',
   administer: 'procedure.fairgarden.org/policies/administering',
 } as const
 
@@ -171,6 +175,7 @@ const builtIn: PolicyOptions<MembersDecisions>['builtIn'] = {
   start: () => ({ outcome: 'active' }),
   founders: () => ({}),
   application: () => ({}),
+  list: () => ({ allow: true, reasons: {} }),
   administer: isOfficer,
 }
 
@@ -299,6 +304,21 @@ export const mayConfirm = async (site: Site, { sub, roles }: { sub: string; role
   if (roles.length === 0) return false
   const result = await deciding(async () => (await policyAt(site)).decide('confirm', { tenant: site.tenant, user: { name: sub }, purpose, facts: { roles } }))
   return result?.allow === true
+}
+
+/** Whether somebody may see the list of members. */
+export interface ListAnswer {
+  isOpen: boolean
+  /** Why not, in the documents' words, and none where they give none. Not there at all where that could not be told, which is no as well. */
+  reasons?: string[]
+}
+
+/** What the documents say of a member in good standing: of nobody else are they asked. See `listAnswerFor`. */
+export const maySeeList = async (site: Site, { sub, roles, status }: { sub: string; roles: string[]; status: string }): Promise<ListAnswer> => {
+  const result = await deciding(async () => (await policyAt(site)).decide('list', { tenant: site.tenant, user: { name: sub }, purpose: 'Preview', facts: { roles, 'on-probation': status === 'probationary' } }))
+  // They ask for something that this service cannot tell: whatever they say without it is a guess.
+  if (!result || (result.missing ?? []).length > 0) return { isOpen: false }
+  return result.allow === true ? { isOpen: true } : { isOpen: false, reasons: Object.values(result.reasons ?? {}) }
 }
 
 /** Whether somebody with these roles may change what this service goes by, from here: to a draft, which is agreed to as any other. */

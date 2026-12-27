@@ -38,10 +38,12 @@ sign-in = Zaloguj się
 
 error-title = Nie udało się.
 error-access-denied = Logowanie zostało anulowane.
-error-expired = Logowanie trwało zbyt długo. Spróbuj ponownie.
+error-expired = Trwało to zbyt długo albo zakończyło się w innej karcie. Zacznij od nowa.
 error-sign-in-failed = Nie udało się zalogować. Spróbuj ponownie.
 error-referral-unavailable = Ten link z zaproszeniem został już użyty albo wygasł. Poproś o nowy.
 error-kept-for-later = To, co zostało wpisane, jest zapisane. Teraz nie można dołączyć: złóż wniosek ponownie później.
+you-are-signed-out = Twoja sesja się skończyła.
+account-unreachable = Nie można teraz połączyć się z Twoim kontem. Spróbuj ponownie za chwilę.
 error-unknown = Coś poszło nie tak. Spróbuj ponownie.
 
 ## Becoming a member
@@ -88,18 +90,94 @@ membership-status = Status
 member-since = Początek członkostwa
 member-roles = Role
 joined-on = { DATETIME($joined, dateStyle: "long") }
-membership-note = Usługi, którym udostępniasz informacje o członkostwie, widzą to i Twój pseudonim.
+membership-note = Usługi, którym udostępniasz informacje o członkostwie, widzą to.
 
 ## Their profile
 
 your-profile = Twój profil
-nickname = Pseudonim
 about-you = O Tobie
-about-you-note = Widzą to inni członkowie.
 save-profile = Zapisz profil
 saved = Zapisano.
 save-failed = Nie udało się zapisać.
-session-ended = Twoja sesja się skończyła. Zaloguj się ponownie.
+profile-lede = Lista członków pokazuje, jak się przedstawiasz. Resztę pokazuje tylko wtedy, gdy ją tu dodasz albo udostępnisz ze swojego konta.
+profile-lede-on-hold = Dopóki Twoje członkostwo jest wstrzymane, Twój profil widzą tylko osoby, które mogą przyjmować nowych członków.
+see-your-page = Zobacz, co widzą inni
+skills = W czym możesz pomóc?
+skills-note = Jedno po drugim, po przecinku: Stolarstwo, pisanie wniosków o dotacje
+notice = Z jakim wyprzedzeniem trzeba Cię poprosić o pomoc?
+notice-weeks = Trzy tygodnie lub więcej
+notice-week = Około tygodnia
+notice-day = Zapytajcie mnie tego samego dnia
+notice-unsaid = Wolę nie mówić
+ways = Jak lubisz brać udział?
+way-computer = Na komputerze
+way-phone = Na moim telefonie
+way-paper = Na papierze
+way-paper-note = Wolisz czytać i pisać na papierze niż na ekranie.
+way-talking = W rozmowie
+way-talking-note = Wolisz coś omówić, niż to zapisać.
+shows = Co jeszcze lista członków ma pokazywać obok Twojego imienia i nazwiska?
+shows-note = Osoby, które mogą przyjmować nowych członków, zawsze widzą Twoje funkcje, datę przyjęcia i stan Twojego członkostwa.
+shows-roles = Moje funkcje
+shows-since = Od kiedy należę
+signed-out = Twoja sesja się skończyła. Zaloguj się ponownie w nowej karcie, a potem wróć tutaj i zapisz. Wpisany tekst nadal tu jest.
+sign-in-new-tab = Zaloguj się w nowej karcie
+not-sent = Nie udało się wysłać. Sprawdź połączenie i zapisz jeszcze raz. Wpisany tekst nadal tu jest.
+outdated = Ta strona zmieniła się od czasu jej otwarcia. Skopiuj wpisany tekst, a potem wczytaj stronę ponownie.
+failed = Coś poszło nie tak po naszej stronie. Zapisz jeszcze raz za chwilę. Wpisany tekst nadal tu jest.
+too-long = Pole „{ $box }” jest za długie. Skróć tekst do { $most } znaków.
+still-here = Wpisany tekst nadal tu jest.
+changed-meanwhile = Pole „{ $box }” zmieniono gdzie indziej już po otwarciu tej strony.
+save-again = Aby zachować to, co jest wpisane tutaj, zapisz jeszcze raz.
+someone-else = Tę stronę otworzyła inna osoba, więc nic nie zostało zapisane.
+load-again = Wczytaj stronę ponownie
+not-saved-yet = Jeszcze nie zapisano.
+not-saved-yet-note = To tekst wpisany przed opuszczeniem strony.
+discard-changes = Odrzuć zmiany
+discarded = Zmiany zostały odrzucone.
+from-account = Z Twojego konta
+from-account-note = Twoje konto przechowuje Twoje imię i nazwisko. Aby przedstawiać się inaczej, dodaj tam preferowaną nazwę. Pojawi się tutaj po ponownym zalogowaniu.
+goes-by = Nazwa, którą widzą inni
+email-address = Adres e-mail
+phone-number = Numer telefonu
+shown-on-page = { $what }, widać na Twojej stronie
+shown-later = { $what }, będzie znów widać na Twojej stronie, gdy członkostwo przestanie być wstrzymane
+not-shown = Nie widać na Twojej stronie
+share-contact = Udostępnij dane kontaktowe
+change-contact = Zmień widoczne dane
+nothing-changed = Nic się nie zmieniło.
+showing-failed = Twoje konto nie odpowiedziało tak, jak powinno. Spróbuj ponownie za chwilę.
+page-unchanged = Na tej stronie nic się nie zmieniło.
+showing-someone-else = Zalogowane jest tam inne konto i to dla niego zapisano wybór. Zaloguj się tam na swoje konto i spróbuj ponownie.
+not-changed-yet = Twoja strona jeszcze się nie zmieniła.
+showing-unfinished = Twój wybór jest zapisany na Twoim koncie. Zacznie tu obowiązywać po ponownym zalogowaniu.
+sign-in-again = Zaloguj się ponownie
+member-list = Lista członków
+list-note = Są tu wszyscy członkowie, z imienia i nazwiska. Resztę dodali sami.
+list-note-confirmer = Widzisz też funkcje, datę przyjęcia i stan członkostwa wszystkich osób, bo możesz przyjmować nowych członków. Inni członkowie nie widzą więcej, niż dana osoba pokazuje.
+find = Znajdź członka
+find-note = Według imienia i nazwiska albo pokazanej funkcji lub umiejętności.
+members-listed = { $all ->
+    [one] Jeden członek
+    [few] { $all } członków
+    [many] { $all } członków
+   *[other] { $all } członka
+}
+people-found = { $found ->
+    [0] Nikt nie pasuje.
+    [one] Pasuje jedna osoba.
+    [few] Pasują { $found } osoby.
+    [many] Pasuje { $found } osób.
+   *[other] Pasuje { $found } osoby.
+}
+clear-find = Pokaż wszystkich
+find-one-page = Przeszukiwane są tylko osoby na tej stronie.
+no-name = Nie podano imienia i nazwiska
+you = Ty
+since = Członkostwo od { DATETIME($joined, dateStyle: "long") }
+on-hold = Członkostwa wstrzymane
+on-hold-note = Członkostwa, które wygasły lub są zawieszone. Tę część widzą tylko osoby, które mogą przyjmować nowych członków.
+breadcrumb = Gdzie jest ta strona
 
 ## Referring someone
 

@@ -93,7 +93,7 @@ another service, the id service POSTs a `ClaimsReview` to
 service's JWKS and answers with the `membership` claim:
 
 ```json
-{ "status": "active", "since": "2026-09-24T16:39:32.319Z", "roles": [], "nickname": "…" }
+{ "status": "active", "since": "2026-09-24T16:39:32.319Z", "roles": [] }
 ```
 
 Signing in does not make anyone a member. Who may join is the organization's to
@@ -102,7 +102,8 @@ say, in its documents: members asks the policy there that answers
 tell, such as having come to a meeting, somebody asks to join, whoever the
 documents leave it to (or any officer) confirms each thing, and they are a member
 once nothing is left. Where the documents say nothing of it, anyone with a verified
-email address may join.
+email address may join. They can also say which members see the list of members; where they
+do not, every member in good standing does.
 
 A new organization is [set up](docs/app/%28lib%29/overview/setting-up/page.mdx)
 first: whoever opened its site lists its members, and they are invited once its

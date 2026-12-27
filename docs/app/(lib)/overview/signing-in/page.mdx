@@ -21,7 +21,31 @@ through [openid-client](https://github.com/panva/openid-client).
   service's own pages can post to it.
 
 It asks for `openid email profile`: enough to know who someone is, how to write to them and
-what to call them. The id service asks the person before it shares any of it.
+what to call them. Where the id service has them, it asks for two more, and works without:
+
+| Scope | What it is | Where it is seen |
+| --- | --- | --- |
+| `email_shown` | the address, to show to other members | [their page](/overview/membership#the-member-list) |
+| `phone_shown` | the phone number, to show to other members | their page |
+
+The id service asks the person before it shares any of it, but for these two: signing in
+brings what they allowed before, and does not ask. What they no longer share is gone from
+here as they next sign in; only the address to write to stays, until they share another.
+`lib/shared.ts` says which is asked for, and reads what came.
+
+## Showing how to reach them
+
+A member is asked about those two in a request of its own, which they start from their
+profile. `/auth/show` sends them to the id service with those scopes alone, and they come
+back to `/auth/callback`. That is not a sign-in: it changes the two, for whoever is signed
+in here and nobody else, and leaves their name, their session and the rest as they were.
+The id service has kept what they chose by then, so where the way back goes wrong their
+next sign-in brings it, and their profile says so.
+Which of the two a request was is in the encrypted cookie it started with. `lib/shown.ts`
+does this.
+
+The session cookie holds no more than a browser keeps. For somebody whose names are too
+long for that, it leaves out the ID token, and the id service asks who is signing out.
 
 ## Its keys
 

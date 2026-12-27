@@ -11,6 +11,7 @@ import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LANGUAGE_OPTIONS, type LanguageTag } from '@fairgarden/members/lib/languages'
 import { useLocale, useSetLocale } from '@fairgarden/members/lib/link'
+import { forgetBegun } from './begun'
 import { PersonGlyph } from './PersonGlyph'
 import { ThemeChoice } from './ThemeChoice'
 import styles from './account-menu.module.css'
@@ -79,7 +80,8 @@ export function AccountMenu({ who, services, account, signOut }: AccountLinks) {
               </TextLink>
             </li>
             <li>
-              <form method="post" action={signOut}>
+              {/* Nothing of what they had begun is for whoever comes next. */}
+              <form method="post" action={signOut} onSubmit={forgetBegun}>
                 <Button type="submit" variant="text" className={styles.leave}>
                   <Locale.SignOut />
                 </Button>

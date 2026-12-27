@@ -1,0 +1,116 @@
+.group,
+.drawn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-2);
+}
+
+.group p {
+  margin: 0;
+}
+
+.note {
+  color: var(--role-muted);
+}
+
+.needs {
+  color: var(--primary12);
+  font-weight: var(--font-weight-6);
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-px-2-5);
+}
+
+.answers > * {
+  min-inline-size: 0;
+}
+
+.stacked > * {
+  flex: 1 1 100%;
+}
+
+.beside {
+  column-gap: var(--size-px-5);
+}
+
+.beside > * {
+  flex: 0 1 auto;
+}
+
+.paired {
+  container-type: inline-size;
+}
+
+.paired > * {
+  flex: 1 1 100%;
+}
+
+@container (width >= 480px) {
+  .paired > * {
+    flex: 0 1 calc((100% - var(--size-px-2-5)) / 2);
+  }
+}
+
+/* As far from the one after it as one with nothing under it is, which has this much room in it. */
+.noted {
+  padding-block: calc((var(--fgd-size-hit) - 1lh) / 2);
+}
+
+/* The browser's own, in the place of the design system's, where nothing would follow what is picked. */
+.plain {
+  display: none;
+}
+
+@media (scripting: none) {
+  .drawn {
+    display: none;
+  }
+
+  .plain {
+    display: block;
+  }
+}
+
+.set {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* What is under a legend has no margin over it that shows. */
+.set > legend {
+  padding: 0 0 var(--size-px-2);
+}
+
+.set > :not(legend, [type='hidden']) ~ :not([type='hidden']) {
+  margin-block-start: var(--size-px-2);
+}
+
+.choice {
+  padding-block: calc((var(--fgd-size-hit) - 1lh) / 2);
+}
+
+.label {
+  display: flex;
+  align-items: start;
+  gap: var(--size-px-2-5);
+}
+
+.label input {
+  flex: none;
+  inline-size: var(--size-px-4);
+  block-size: var(--size-px-4);
+  margin-block: calc((1lh - var(--size-px-4)) / 2) 0;
+  margin-inline: 0;
+  accent-color: var(--primary12);
+}
+
+.under {
+  padding-block-start: var(--size-px-1);
+  padding-inline-start: calc(var(--size-px-4) + var(--size-px-2-5));
+  color: var(--role-muted);
+}

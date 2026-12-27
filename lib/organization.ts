@@ -6,6 +6,7 @@ import type { Person } from './member-list.ts'
 import type { Member } from './members.ts'
 import { advisors, applications, members, organizations, roll } from './schema.ts'
 import type { Session } from './session.ts'
+import type { Shared } from './shared.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -173,10 +174,10 @@ export const takeOff = async (tenant: string, id: string): Promise<void> => {
  * day they became one if that is earlier, and no more probation if it has
  * none. A membership that is on hold stays so.
  */
-const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { sub, email, name }: Pick<Session, 'sub' | 'email' | 'name'>): Promise<Member> => {
+const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { sub, email, name, nickname, shownEmail, shownPhone }: Pick<Session, 'sub' | 'email' | 'name' | keyof Shared>): Promise<Member> => {
   const [made] = await tx
     .insert(members)
-    .values({ tenant, sub, email, name, status, roles, ...(since ? { joinedAt: since } : {}) })
+    .values({ tenant, sub, email, name, nickname, shownEmail, shownPhone, status, roles, ...(since ? { joinedAt: since } : {}) })
     .onConflictDoNothing()
     .returning()
   const theirs = and(eq(members.tenant, tenant), eq(members.sub, sub))
@@ -204,7 +205,7 @@ const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { su
  * Somebody signed in takes the place on the list that has an address they
  * have proven is theirs, if there is one that nobody has taken.
  */
-export const takePlace = async (tenant: string, session: Pick<Session, 'sub' | 'email' | 'emailVerified' | 'name'>): Promise<Member | undefined> => {
+export const takePlace = async (tenant: string, session: Pick<Session, 'sub' | 'email' | 'emailVerified' | 'name' | keyof Shared>): Promise<Member | undefined> => {
   const { sub, email, emailVerified } = session
   if (!email || !emailVerified) return undefined
   const database = await db()

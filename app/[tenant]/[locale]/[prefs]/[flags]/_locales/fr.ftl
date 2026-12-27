@@ -38,10 +38,12 @@ sign-in = Se connecter
 
 error-title = Cela n’a pas marché.
 error-access-denied = Vous avez annulé la connexion.
-error-expired = La connexion a pris trop de temps. Réessayez.
+error-expired = Cela a pris trop de temps ou s’est terminé dans un autre onglet. Recommencez.
 error-sign-in-failed = La connexion a échoué. Réessayez.
 error-referral-unavailable = Ce lien de recommandation a déjà été utilisé, ou il a expiré. Demandez-en un autre.
 error-kept-for-later = Ce que vous avez écrit est conservé. Il n’est pas possible de devenir membre pour le moment : remettez votre demande plus tard.
+you-are-signed-out = Votre session est terminée.
+account-unreachable = Votre compte est injoignable pour le moment. Réessayez dans un moment.
 error-unknown = Un problème est survenu. Réessayez.
 
 ## Becoming a member
@@ -100,18 +102,90 @@ membership-status = Statut
 member-since = Membre depuis
 member-roles = Rôles
 joined-on = { DATETIME($joined, dateStyle: "long") }
-membership-note = Les services avec lesquels vous partagez votre adhésion voient cette information et votre surnom.
+membership-note = Les services avec lesquels vous partagez votre adhésion voient cette information.
 
 ## Their profile
 
 your-profile = Votre profil
-nickname = Surnom
 about-you = À propos de vous
-about-you-note = Les autres membres voient ceci.
 save-profile = Enregistrer le profil
 saved = C’est enregistré.
 save-failed = L’enregistrement a échoué.
-session-ended = Votre session est terminée. Reconnectez-vous.
+profile-lede = La liste des membres affiche le nom que vous utilisez. Elle n’affiche rien d’autre, sauf ce que vous ajoutez ici ou partagez depuis votre compte.
+profile-lede-on-hold = Tant que votre adhésion est en suspens, seules les personnes qui peuvent admettre de nouveaux membres voient votre profil.
+see-your-page = Voir ce que voient les autres
+skills = Pour quoi pouvez-vous aider ?
+skills-note = Une chose après l’autre, avec des virgules : Menuiserie, demandes de subvention
+notice = Combien de temps à l’avance faut-il vous prévenir pour que vous puissiez aider ?
+notice-weeks = Trois semaines ou plus
+notice-week = Environ une semaine
+notice-day = Demandez-moi le jour même
+notice-unsaid = Je préfère ne pas répondre
+ways = Comment aimez-vous participer ?
+way-computer = Sur un ordinateur
+way-phone = Sur mon téléphone
+way-paper = Sur papier
+way-paper-note = Vous préférez lire et écrire sur papier plutôt que sur un écran.
+way-talking = De vive voix
+way-talking-note = Vous préférez en parler plutôt que l’écrire.
+shows = Que doit afficher d’autre la liste des membres à côté de votre nom ?
+shows-note = Les personnes qui peuvent admettre de nouveaux membres voient toujours vos rôles, votre date d’adhésion et l’état de votre adhésion.
+shows-roles = Mes rôles
+shows-since = Ma date d’adhésion
+signed-out = Votre session est terminée. Reconnectez-vous dans un nouvel onglet, puis revenez ici et enregistrez. Ce que vous avez écrit est toujours là.
+sign-in-new-tab = Se connecter dans un nouvel onglet
+not-sent = L’envoi n’a pas abouti. Vérifiez votre connexion, puis enregistrez de nouveau. Ce que vous avez écrit est toujours là.
+outdated = Cette page a été mise à jour depuis que vous l’avez ouverte. Copiez ce que vous avez écrit, puis rechargez la page.
+failed = Un problème est survenu de notre côté. Enregistrez de nouveau dans un moment. Ce que vous avez écrit est toujours là.
+too-long = « { $box } » est trop long. Raccourcissez-le à { $most } caractères.
+still-here = Ce que vous avez écrit est toujours là.
+changed-meanwhile = « { $box } » a été modifié ailleurs après que vous avez ouvert cette page.
+save-again = Pour garder ce que vous avez écrit ici, enregistrez de nouveau.
+someone-else = Un autre membre a ouvert cette page : rien n’a été enregistré.
+load-again = Recharger la page
+not-saved-yet = Pas encore enregistré.
+not-saved-yet-note = Voici ce que vous aviez écrit avant de quitter la page.
+discard-changes = Annuler les modifications
+discarded = Vos modifications sont annulées.
+from-account = Depuis votre compte
+from-account-note = Votre compte conserve votre nom. Pour utiliser un autre nom, ajoutez-y un nom préféré. Il apparaît ici à votre prochaine connexion.
+goes-by = Le nom que voient les autres
+email-address = Adresse e-mail
+phone-number = Numéro de téléphone
+shown-on-page = { $what }, affiché sur votre page
+shown-later = { $what }, affiché de nouveau sur votre page quand votre adhésion ne sera plus en suspens
+not-shown = Non affiché sur votre page
+share-contact = Partager vos coordonnées
+change-contact = Modifier ce qui est affiché
+nothing-changed = Rien n’a été modifié.
+showing-failed = Votre compte n’a pas répondu comme prévu. Réessayez dans un moment.
+page-unchanged = Rien n’a changé sur cette page.
+showing-someone-else = Un autre compte y est connecté, et ce que vous avez choisi a été enregistré pour celui-ci. Connectez-vous-y avec votre propre compte, puis réessayez.
+not-changed-yet = Votre page n’a pas encore changé.
+showing-unfinished = Ce que vous avez choisi est enregistré dans votre compte. Cela prendra effet ici à votre prochaine connexion.
+sign-in-again = Se reconnecter
+member-list = Liste des membres
+list-note = Tous les membres figurent ici par leur nom. Le reste apparaît parce que chacun l’a ajouté.
+list-note-confirmer = Vous voyez aussi les rôles, la date et l’état de l’adhésion de tout le monde, car vous pouvez admettre de nouveaux membres. Les autres membres ne voient rien de plus que ce que chaque personne montre.
+find = Chercher un membre
+find-note = Par nom, ou par un rôle ou une compétence que la personne montre.
+members-listed = { $all ->
+    [one] Un membre
+   *[other] { $all } membres
+}
+people-found = { $found ->
+    [0] Personne ne correspond.
+    [one] Une personne correspond.
+   *[other] { $found } personnes correspondent.
+}
+clear-find = Afficher tout le monde
+find-one-page = La recherche ne porte que sur les noms de cette page.
+no-name = Sans nom
+you = Vous
+since = Membre depuis le { DATETIME($joined, dateStyle: "long") }
+on-hold = Adhésions en suspens
+on-hold-note = Membres dont l’adhésion a expiré ou est suspendue. Seules les personnes qui peuvent admettre de nouveaux membres voient cette partie.
+breadcrumb = Où se trouve cette page
 
 ## Referring someone
 

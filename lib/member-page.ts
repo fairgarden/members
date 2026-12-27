@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import type { Member } from '@fairgarden/members/lib/members'
 import type { Site } from '@fairgarden/members/lib/site'
+import { inStanding } from '@fairgarden/members/lib/standing'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 
 export interface PageProps {
@@ -22,4 +23,11 @@ export const memberOf = async (
   if (!session) redirect(signInHref(place, page))
   if (!member) redirect(href('/', place))
   return { site, place, member }
+}
+
+/** The member a page about the others is for: one in good standing. Somebody whose membership is on hold goes to their own page. */
+export const memberInStanding: typeof memberOf = async (params, page) => {
+  const found = await memberOf(params, page)
+  if (!inStanding(found.member)) redirect(href('/', found.place))
+  return found
 }

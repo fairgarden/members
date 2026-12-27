@@ -11,7 +11,10 @@ make anyone a member; joining does, when the policy admits them.
 | `roles` | the organization: as it is [set up](/overview/setting-up), then [by whoever runs the deployment](#changing-what-somebody-is) |
 | `referredBy` | the member whose referral link they joined with |
 | `joinedAt` | joining |
-| `nickname`, `bio` | the member, on their page |
+| `bio`, `skills`, `notice`, `ways` | the member, in their profile |
+| `shows_roles`, `shows_since` | the member, in their profile: off until they turn each on |
+| `nickname`, `shown_email`, `shown_phone` | the member, at the id service: the name they prefer, and what other members may be shown. Refreshed at every sign-in, and cleared at the first where they no longer share it |
+| `id` | random, for the address of their page in the member list |
 | `email`, `name` | the id service, refreshed at every sign-in, for showing |
 
 There is no page for changing the status or the roles of a member yet.
@@ -49,12 +52,35 @@ Whoever goes over it with them can turn them down as well. They are told so when
 look, and can ask again: with their answers there to go over, and nothing confirmed of them
 any more.
 
+## The member list
+
+Every member in good standing sees every other one at `/list`, by the name they go by:
+the name they prefer, or else the one they share, both of which the id service keeps.
+Nobody can be left out of it, and nobody's email address or account ID stands in for a
+name they did not give. The organization's
+documents can have it be for fewer members, by their roles or while they are on probation:
+see [`member-list`](/overview/policy#member-list).
+
+By default the name is all there is. A member's page, `/list/<id>`, has what they wrote in
+their profile: about them, what they can help with, how much notice they need, how they
+like to take part. Their roles and when they joined are there only once they turn each on.
+Their email address and phone number are there only while they
+[tell the id service](/overview/signing-in#showing-how-to-reach-them) that Members may show
+them to other members, and are never in the list itself. What a member does
+not show is not in what the server sends, so looking for it in the list finds nobody.
+
+Whoever may let people in sees everybody's roles, when they joined and how their
+membership stands, and lapsed and suspended members in a section of their own. Those are
+in nobody else's list, and theirs is not open to them. Of an address or a number they see
+no more than anybody else.
+
 ## Referrals
 
 A member can make referral links on their page, to give people they vouch
 for. Each works once, for 30 days, and whoever joins with it has the member
-recorded as `referredBy`. Someone who comes with one sees the referrer's
-nickname, if they chose one — never their name, since links get passed on. A
+recorded as `referredBy`. Someone who comes with one sees the name the referrer
+prefers, if they have one — never another, which can be their legal name, since links get
+passed on. A
 link that no longer works counts for nothing, and stands in nobody's way. One
 used to ask to join is used up by it, and goes on counting for whoever asked.
 
@@ -97,9 +123,10 @@ join, and is not a member, becomes one.
 The `membership` claim, when the member shares it:
 
 ```json
-{ "status": "active", "since": "2026-09-24T16:39:32.319Z", "roles": ["steward"], "nickname": "Sprout" }
+{ "status": "active", "since": "2026-09-24T16:39:32.319Z", "roles": ["steward"] }
 ```
 
-A bio is never part of it: it is for other members, on this service. How to
-address someone is not either: their language, gender and pronouns are the id
-service's, in its `profile` scope.
+No name is part of it: a service that wants one asks the id service, which asks the
+person. Nor is anything from their profile: that is for other members, on this service,
+and so is what they chose to show there. How to address someone is not either: their
+language, gender and pronouns are the id service's, in its `profile` scope.

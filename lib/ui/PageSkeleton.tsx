@@ -4,14 +4,27 @@ import type { ReactNode } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
 import { Skeleton, SkeletonGroup } from '@fairgarden/design/feedback/skeleton'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
-import { ProfileForm } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/ProfileForm'
+import { ListNote, MemberList } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/list/_ui/MemberList'
+import { PersonHeader } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/list/_ui/PersonHeader'
+import { ProfileFormWaiting } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/ProfileForm'
 import type { Member } from '@fairgarden/members/lib/members'
+import { inStanding } from '@fairgarden/members/lib/standing'
+import { isBegunBy } from './begun'
+import { FromAccount } from './FromAccount'
 import { MembershipFacts } from './MembershipFacts'
-import { Note, Page, Section, Stack } from './Page'
+import { Note, Page, Section, Sheet, Stack } from './Page'
 
 /** What the frame knows of a member from the start, so a page that says it need not wait to. */
 export interface KnownMember extends Pick<Member, 'status' | 'joinedAt' | 'roles'> {
+  /** What their own profile goes by. */
+  id: string
   name: string | null
+  /** The name the others see. */
+  goesBy: string | null
+  /** They may let people in. */
+  confirms: boolean
+  /** They may see the list of members. */
+  seesList: boolean
 }
 
 const Loading = ({ children }: { children: ReactNode }) => (
@@ -31,9 +44,9 @@ const covered = (words: ReactNode) => (
  * changed here too: `e2e/members.spec.ts` measures one against the other.
  */
 const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
-  '/': ({ name, ...membership }) => (
+  '/': ({ name, status, joinedAt, roles }) => (
     <Page title={<Locale.Membership />} lede={name}>
-      <MembershipFacts {...membership} />
+      <MembershipFacts status={status} joinedAt={joinedAt} roles={roles} />
       <Note>
         <Locale.MembershipNote />
       </Note>
@@ -47,10 +60,21 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
       </Section>
     </Page>
   ),
-  '/profile': () => (
-    <Page title={<Locale.YourProfile />}>
+  // Everything but who is in it, however many they are.
+  '/list': ({ confirms }) => (
+    <Page title={<Locale.MemberList />}>
+      <ListNote confirms={confirms} />
       <Loading>
-        <ProfileForm waiting />
+        <MemberList waiting />
+      </Loading>
+    </Page>
+  ),
+  '/profile': ({ id, status, roles, joinedAt, goesBy }) => (
+    <Page title={<Locale.YourProfile />} lede={inStanding({ status }) ? <Locale.ProfileLede /> : <Locale.ProfileLedeOnHold />}>
+      <Loading>
+        {inStanding({ status }) ? <Stack row>{covered(<Locale.SeeYourPage />)}</Stack> : null}
+        <ProfileFormWaiting showable={{ roles, joinedAt }} isBegun={isBegunBy(id)} />
+        <FromAccount goesBy={goesBy} />
       </Loading>
     </Page>
   ),
@@ -105,5 +129,21 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
   ),
 }
 
-/** The page at one of the sidebar's addresses, on its way. */
-export const PageSkeleton = ({ page, member }: { page: string; member: KnownMember }) => SKELETONS[page]?.(member)
+/** Somebody's page in the list of members: who it is, and what they told, is all there is to it. */
+const PERSON = /^\/list\/[^/?#]+$/
+
+/** Whether there is something to stand in for the page at an address: nothing does for one with a query. */
+export const hasSkeleton = (page: string) => PERSON.test(page) || Object.hasOwn(SKELETONS, page)
+
+/** The page at one of the sidebar's addresses, or somebody's in the list, on its way. */
+export const PageSkeleton = ({ page, member }: { page: string; member: KnownMember }) =>
+  PERSON.test(page) ? (
+    <Sheet>
+      <Loading>
+        <PersonHeader isInList={member.seesList} />
+        <Skeleton width="34ch" />
+      </Loading>
+    </Sheet>
+  ) : (
+    SKELETONS[page]?.(member)
+  )

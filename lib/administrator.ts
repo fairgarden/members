@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
-import { inStanding } from '@fairgarden/members/lib/confirmer'
+import { inStanding } from '@fairgarden/members/lib/standing'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import type { Member } from '@fairgarden/members/lib/members'

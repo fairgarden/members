@@ -10,7 +10,9 @@ import { mockProcedure } from './mock-procedure.ts'
  * screens: any login, any password) that knows the members client, and
  * `POST /test/claimsreviews`, which signs a ClaimsReview the way the id
  * service does and sends it to members, returning what members answered; and
- * `GET /test/asked/<client ID>`, the scopes it last asked for. It takes an
+ * `GET /test/asked/<client ID>`, the scopes it last asked for; and `POST
+ * /test/shares`, the name somebody prefers, from their next sign-in on, and
+ * what they would tick when they are asked what Members may show. It takes an
  * invitation as the id service does, and `GET /test/invited` is who was; `GET
  * /test/told` is who procedure was told to have sign in again.
  * Procedure is under `/procedure`: see `mock-procedure.ts`.
@@ -38,6 +40,21 @@ const jwk = { ...(privateKey.export({ format: 'jwk' }) as JWK), kid: 'mock-id', 
 /** Who was invited, and where to. */
 const invited: { email: string; url: string; locale?: string }[] = []
 
+/** What Members may show the other members of somebody. */
+interface Shown {
+  email_shown?: string
+  phone_number_shown?: string
+}
+/** What somebody would tell the id service, by their login: see `POST /test/shares`. */
+interface Shares extends Shown {
+  /** The name they prefer. */
+  nickname?: string
+}
+const shares = new Map<string, Shares>()
+/** What they have allowed: only ever asked in the request of its own, for these two scopes alone, and kept from then on for each sign-in to bring. */
+const allowed = new Map<string, Shown>()
+const SHOWN = 'email_shown phone_shown'
+
 const provider = new Provider(ISSUER, {
   // As strict as the id service is: FAPI 2.0, for every client.
   clients: Object.entries(SERVERS).map(([id, url]) => ({
@@ -62,9 +79,21 @@ const provider = new Provider(ISSUER, {
   claims: {
     openid: ['sub', 'organizer'],
     email: ['email', 'email_verified'],
-    profile: ['name', 'locale', 'gender', 'pronouns'],
+    profile: ['name', 'nickname', 'locale', 'gender', 'pronouns'],
+    // To show to the other people who use the service, which the ones above do not say.
+    email_shown: ['email_shown'],
+    phone_shown: ['phone_number_shown'],
   },
   conformIdTokenClaims: false,
+  // An ordinary request that has the two unanswered does not ask about them, and gets what was allowed before.
+  async loadExistingGrant(ctx) {
+    const { client, result, session, account } = ctx.oidc
+    const grantId = result?.consent?.grantId ?? session?.grantIdFor(client!.clientId)
+    const grant = (grantId && (await ctx.oidc.provider.Grant.find(grantId))) || new ctx.oidc.provider.Grant({ clientId: client!.clientId, accountId: account!.accountId })
+    grant.addOIDCScope(SHOWN)
+    await grant.save()
+    return grant
+  },
   // Whatever is typed as the login is the account, and its email address.
   async findAccount(ctx, sub) {
     const at = SERVERS[ctx.oidc?.client?.clientId as keyof typeof SERVERS]
@@ -76,13 +105,24 @@ const provider = new Provider(ISSUER, {
           // As the id service shares one nobody has proven: not at all.
           email: sub.includes('unverified') ? null : sub,
           email_verified: !sub.includes('unverified'),
-          name: `Member ${sub.split('@')[0]}`,
+          // The name they go by: what they prefer, or else their legal one.
+          name: shares.get(sub)?.nickname ?? `Member ${sub.split('@')[0]}`,
+          nickname: shares.get(sub)?.nickname,
+          ...allowed.get(sub),
           ...(sub.includes('organizer') && !invited.some(({ url }) => url === at) ? { organizer: true } : {}),
           ...(sub.includes('haitian') ? { locale: 'ht', gender: 'female' } : {}),
         }
       },
     }
   },
+})
+
+// What they tick on that page is what `POST /test/shares` said they would. Calling it off changes nothing.
+provider.on('authorization.success', (ctx) => {
+  const { accountId } = ctx.oidc.session ?? {}
+  if (!accountId || ctx.oidc.params?.scope !== `openid ${SHOWN}`) return
+  const { email_shown, phone_number_shown } = shares.get(accountId) ?? {}
+  allowed.set(accountId, { email_shown, phone_number_shown })
 })
 
 /** The scopes each client last asked for, which no browser carries to be read from. */
@@ -165,6 +205,13 @@ http
       taking(req, res).catch((error: unknown) => {
         res.statusCode = 500
         res.end(String(error))
+      })
+      return
+    }
+    if (req.method === 'POST' && req.url === '/test/shares') {
+      void bodyOf(req).then(({ login, ...said }: Shares & { login: string }) => {
+        shares.set(login, said)
+        res.end()
       })
       return
     }

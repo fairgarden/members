@@ -41,7 +41,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
             {waiting.map(({ application, admission }) => (
               <IndexRow key={application.sub}>
                 <IndexRowTitle render={<h2 />}>
-                  <IndexRowTitleLink render={<Link href={`/applicants/${encodeURIComponent(application.sub)}`} />}>
+                  <IndexRowTitleLink render={<Link href={`/applicants/${encodeURIComponent(application.sub)}`} prefetch={false} />}>
                     <bdi>{application.name ?? application.email}</bdi>
                   </IndexRowTitleLink>
                 </IndexRowTitle>
@@ -65,7 +65,8 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
       )}
       {all > page * APPLICANTS_A_PAGE ? (
         <Stack row>
-          <Button render={<Link href={`/applicants?${new URLSearchParams({ page: String(page + 1) })}`} />} nativeButton={false}>
+          {/* Not ahead of time: Next, as of 16.5, then goes to the address and leaves the page as it was. */}
+          <Button render={<Link href={`/applicants?${new URLSearchParams({ page: String(page + 1) })}`} prefetch={false} />} nativeButton={false}>
             <LocaleApplicants.More />
           </Button>
         </Stack>
@@ -80,7 +81,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
               {joined.map((member) => (
                 <IndexRow key={member.sub}>
                   <IndexRowTitle render={<h3 />}>
-                    <IndexRowTitleLink render={<Link href={`/applicants/${encodeURIComponent(member.sub)}`} />}>
+                    <IndexRowTitleLink render={<Link href={`/applicants/${encodeURIComponent(member.sub)}`} prefetch={false} />}>
                       <bdi>{nameOf(member) ?? member.sub}</bdi>
                     </IndexRowTitleLink>
                   </IndexRowTitle>

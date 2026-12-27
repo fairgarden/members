@@ -9,6 +9,8 @@ import { isAdministrator } from '@fairgarden/members/lib/administrator'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import { href, idHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
+import { listAccess } from '@fairgarden/members/lib/list-access'
+import { calledBy } from '@fairgarden/members/lib/listing'
 import { brandOf } from '@fairgarden/members/lib/site-brand'
 import { Frame } from '@fairgarden/members/lib/ui/Frame'
 import { nameOf } from '@fairgarden/members/lib/members'
@@ -61,7 +63,7 @@ const GROUND = 'heather'
 export default indicators.layout(async ({ children, params, locale, prefs }) => {
   const place: Place = { tenant: String(params.tenant), locale }
   const { site, session, member } = await viewerOf(place.tenant)
-  const [confirms, administers] = await Promise.all([isConfirmer(place.tenant), isAdministrator(place.tenant)])
+  const [confirms, administers, { isOpen: seesList }] = await Promise.all([isConfirmer(place.tenant), isAdministrator(place.tenant), listAccess(place.tenant)])
   return (
     // The ground is on <html> too, for what is outside the body: the gutter
     // the scrollbar has to itself, and past the end of the page.
@@ -76,15 +78,14 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
             brand={await brandOf(site, place)}
             member={
               member
-                ? { name: nameOf(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles }
+                ? { name: nameOf(member), id: member.id, goesBy: calledBy(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles, confirms, seesList }
                 : null
             }
-            confirms={confirms}
             administers={administers}
             account={
               session
                 ? {
-                    who: session.email ?? session.name,
+                    who: session.email ?? session.name ?? (member ? nameOf(member) : null),
                     services: idHref(site.issuer, '', locale),
                     account: idHref(site.issuer, '/account', locale),
                     signOut: href('/auth/logout', place),

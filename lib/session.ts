@@ -1,6 +1,7 @@
 import { EncryptJWT, jwtDecrypt, type JWTPayload } from 'jose'
 import { cookies } from 'next/headers'
 import { getConfig } from './config.ts'
+import type { Shared } from './shared.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -15,7 +16,7 @@ const SESSION_COOKIE = 'fg_members_session'
 const FLOW_COOKIE = 'fg_members_flow'
 const SESSION_HOURS = 12
 
-export interface Session {
+export interface Session extends Shared {
   /** The site it was made on: a tenant's hostname. */
   tenant: string
   sub: string
@@ -23,8 +24,8 @@ export interface Session {
   email?: string | null
   emailVerified: boolean
   name: string | null
-  /** Sent back to the id service when signing out, to say who. */
-  idToken: string
+  /** Sent back to the id service when signing out, to say who. Without it, that asks. */
+  idToken?: string
 }
 
 export interface Flow {
@@ -33,6 +34,10 @@ export interface Flow {
   state: string
   nonce: string
   returnTo: string
+  /** What was asked, where it was not to sign in: only what to show the other members. From here alone, and never from what the browser brings back. */
+  asks?: 'shown'
+  /** The language of the page they left for that, to come back to. */
+  locale?: string
 }
 
 const seal = (payload: JWTPayload, expires: string) =>
@@ -74,10 +79,29 @@ export const currentSession = async (site: Site): Promise<Session | undefined> =
   return session?.tenant === site.tenant ? session : undefined
 }
 
-export const startSession = async (site: Site, session: Omit<Session, 'tenant'>) => {
+/** The longest a cookie's value may be, with room for its name and what goes with it: past 4,096 characters a browser drops it without a word. */
+export const LONGEST_COOKIE = 3800
+
+/**
+ * Seal a session so that a browser keeps it, whatever somebody is called: two
+ * names of 200 letters are most of a cookie by themselves in some scripts, and
+ * the ID token says both again. What goes first is what can be done without.
+ */
+export const sealSession = async ({ idToken, name, nickname, shownEmail, shownPhone, ...least }: Session, { isMember }: { isMember: boolean }): Promise<string> => {
+  // A member's row has these. For anybody else they are what joining would start it with.
+  const known = isMember ? { name: null } : { name, nickname, shownEmail, shownPhone }
+  let sealed = ''
+  for (const payload of [{ ...least, ...known, idToken }, { ...least, ...known }, { ...least, name: null }]) {
+    sealed = await seal(payload, `${SESSION_HOURS}h`)
+    if (sealed.length <= LONGEST_COOKIE) break
+  }
+  return sealed
+}
+
+export const startSession = async (site: Site, session: Omit<Session, 'tenant'>, as: { isMember: boolean }) => {
   ;(await cookies()).set(
     SESSION_COOKIE,
-    await seal({ ...session, tenant: site.tenant }, `${SESSION_HOURS}h`),
+    await sealSession({ ...session, tenant: site.tenant }, as),
     { ...cookieOptions(site), maxAge: SESSION_HOURS * 60 * 60 }
   )
 }

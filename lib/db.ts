@@ -56,12 +56,10 @@ const MISSING = new Set(['42P01', '42703'])
  * Say once, beside the error, when a query fails because the database is
  * behind this release: a deployment whose build did not migrate it — a
  * preview, unless told to — otherwise fails with only Postgres's word for it.
- * Each client's queries are watched as the pool makes it; what they reject
- * with still reaches whoever asked.
  */
-const explainMissing = (pool: pg.Pool): void => {
+const explaining = () => {
   let said = false
-  const explain = (error: unknown) => {
+  return (error: unknown) => {
     const code = (error as { code?: unknown } | undefined)?.code
     if (said || typeof code !== 'string' || !MISSING.has(code)) return
     said = true
@@ -72,21 +70,56 @@ const explainMissing = (pool: pg.Pool): void => {
         'a database of its own.'
     )
   }
-  pool.on('connect', (client) => {
-    const query = client.query.bind(client) as (...args: unknown[]) => unknown
-    client.query = ((...args: unknown[]) => {
-      // The pool's own query passes a callback; drizzle's transactions await.
-      const callback = args.at(-1)
-      if (typeof callback === 'function') {
-        args[args.length - 1] = (error: unknown, ...rest: unknown[]) => {
-          if (error) explain(error)
-          return callback(error, ...rest)
-        }
+}
+
+/**
+ * What a query was asked with is somebody's: their address, or what they wrote
+ * of themselves. An error says it, in drizzle's words and in Postgres's, and is
+ * logged, by Next where nothing here catches it. So it goes from there, and
+ * what went wrong and where stays.
+ */
+const withoutValues = (error: unknown, values: unknown) => {
+  // The very list that drizzle puts in its message, once this has failed.
+  if (Array.isArray(values)) values.length = 0
+  if (!(error instanceof Error)) return
+  for (const says of ['detail', 'where', 'internalQuery']) if (says in error) Reflect.deleteProperty(error, says)
+  // Of a value that is no such thing, as Postgres's class 22 is of, the message says which.
+  const { code } = error as { code?: unknown }
+  if (typeof code !== 'string' || !code.startsWith('22')) return
+  const said = error.message
+  error.message = `Postgres refused a value (${code})`
+  error.stack = error.stack?.replace(said, () => error.message)
+}
+
+type Query = (...args: unknown[]) => unknown
+
+/** The same query, with somebody told first of what it rejects with, and of the values it was asked with. */
+const watched = (query: Query, failed: (error: unknown, values: unknown) => void): Query => {
+  return (...args) => {
+    const [, values] = args
+    // The pool's own query passes a callback; drizzle's transactions await.
+    const callback = args.at(-1)
+    if (typeof callback === 'function') {
+      args[args.length - 1] = (error: unknown, ...rest: unknown[]) => {
+        if (error) failed(error, values)
+        return callback(error, ...rest)
       }
-      const result = query(...args)
-      if (typeof (result as Promise<unknown> | undefined)?.then === 'function') (result as Promise<unknown>).then(undefined, explain)
-      return result
-    }) as unknown as typeof client.query
+    }
+    const result = query(...args)
+    if (typeof (result as Promise<unknown> | undefined)?.then === 'function') (result as Promise<unknown>).then(undefined, (error: unknown) => failed(error, values))
+    return result
+  }
+}
+
+/** Each client's queries are watched as the pool makes it, and the pool's own, which fail without a client where there is no connection to be had. What they reject with still reaches whoever asked, but for the values. */
+const watchFailures = (pool: pg.Pool): void => {
+  const explain = explaining()
+  pool.query = watched(pool.query.bind(pool) as Query, withoutValues) as typeof pool.query
+  pool.on('connect', (client) => {
+    client.query = watched(client.query.bind(client) as Query, (error, values) => {
+      explain(error)
+      withoutValues(error, values)
+    }) as typeof client.query
   })
 }
 
@@ -120,7 +153,7 @@ export const openConnection = async ({
     connectionTimeoutMillis: 15_000,
   })
   pool.on('error', (error) => console.error('[members] idle database client failed', error))
-  explainMissing(pool)
+  watchFailures(pool)
 
   if (embedded && autoMigrate) {
     const migrations = findMigrations()

@@ -42,10 +42,12 @@ sign-in = Iniciar sesión
 
 error-title = Eso no funcionó.
 error-access-denied = Usted canceló el inicio de sesión.
-error-expired = El inicio de sesión tardó demasiado. Inténtelo de nuevo.
+error-expired = Tardó demasiado o se terminó en otra pestaña. Empiece de nuevo.
 error-sign-in-failed = No se pudo iniciar sesión. Inténtelo de nuevo.
 error-referral-unavailable = Ese enlace de recomendación ya se usó o ya venció. Pida otro.
 error-kept-for-later = Lo que escribió se guardó. Ahora no es posible unirse: entregue la solicitud de nuevo más tarde.
+you-are-signed-out = Su sesión está cerrada.
+account-unreachable = Ahora mismo no se puede acceder a su cuenta. Inténtelo de nuevo dentro de un momento.
 error-unknown = Algo salió mal. Inténtelo de nuevo.
 
 ## Becoming a member
@@ -100,18 +102,90 @@ membership-status = Estado
 member-since = Miembro desde
 member-roles = Funciones
 joined-on = { DATETIME($joined, dateStyle: "long") }
-membership-note = Los servicios con los que comparta su membresía ven esto y su apodo.
+membership-note = Los servicios con los que comparta su membresía ven esto.
 
 ## Their profile
 
 your-profile = Su perfil
-nickname = Apodo
 about-you = Acerca de usted
-about-you-note = Otros miembros ven esto.
 save-profile = Guardar perfil
 saved = Guardado.
 save-failed = No se pudo guardar.
-session-ended = Su sesión terminó. Vuelva a iniciar sesión.
+profile-lede = La lista de miembros muestra el nombre que usted usa. Solo muestra algo más si usted lo agrega aquí o lo comparte desde su cuenta.
+profile-lede-on-hold = Mientras su membresía esté en pausa, solo ven su perfil quienes pueden admitir a nuevos miembros.
+see-your-page = Ver lo que ven los demás
+skills = ¿En qué puede ayudar?
+skills-note = Una cosa tras otra, separadas con comas: Carpintería, solicitud de subvenciones
+notice = ¿Con cuánta anticipación necesita que le avisen para ayudar?
+notice-weeks = Tres semanas o más
+notice-week = Alrededor de una semana
+notice-day = Pregúntenme el mismo día
+notice-unsaid = Prefiero no decirlo
+ways = ¿Cómo le gusta participar?
+way-computer = En una computadora
+way-phone = En mi teléfono
+way-paper = En papel
+way-paper-note = Prefiere leer y escribir en papel antes que en una pantalla.
+way-talking = Conversando
+way-talking-note = Prefiere hablar las cosas antes que escribirlas.
+shows = ¿Qué más debe mostrar la lista de miembros junto a su nombre?
+shows-note = Quienes pueden admitir a nuevos miembros siempre ven sus cargos, desde cuándo es miembro y el estado de su membresía.
+shows-roles = Mis cargos
+shows-since = Desde cuándo soy miembro
+signed-out = Su sesión está cerrada. Vuelva a iniciar sesión en otra pestaña, y luego regrese aquí y guarde. Lo que escribió sigue aquí.
+sign-in-new-tab = Iniciar sesión en otra pestaña
+not-sent = No se pudo enviar. Revise su conexión y guarde de nuevo. Lo que escribió sigue aquí.
+outdated = Esta página se actualizó después de que la abrió. Copie lo que escribió y vuelva a cargar la página.
+failed = Algo falló de nuestro lado. Guarde de nuevo dentro de un momento. Lo que escribió sigue aquí.
+too-long = “{ $box }” es demasiado largo. Acórtelo a { $most } caracteres.
+still-here = Lo que escribió sigue aquí.
+changed-meanwhile = “{ $box }” se cambió en otro lugar después de que usted abrió esta página.
+save-again = Para conservar lo que escribió aquí, guarde de nuevo.
+someone-else = Otro miembro abrió esta página, así que no se guardó nada.
+load-again = Volver a cargar la página
+not-saved-yet = Aún sin guardar.
+not-saved-yet-note = Esto es lo que escribió antes de salir de la página.
+discard-changes = Descartar los cambios
+discarded = Se descartaron sus cambios.
+from-account = Desde su cuenta
+from-account-note = Su cuenta guarda su nombre. Para usar otro nombre, agregue allí un nombre preferido. Aparecerá aquí cuando vuelva a iniciar sesión.
+goes-by = El nombre que ven los demás
+email-address = Correo electrónico
+phone-number = Número de teléfono
+shown-on-page = { $what }, se muestra en su página
+shown-later = { $what }, se mostrará de nuevo en su página cuando su membresía deje de estar en pausa
+not-shown = No se muestra en su página
+share-contact = Compartir datos de contacto
+change-contact = Cambiar lo que se muestra
+nothing-changed = No se cambió nada.
+showing-failed = Su cuenta no respondió como debía. Inténtelo de nuevo dentro de un momento.
+page-unchanged = No cambió nada en esta página.
+showing-someone-else = Allí tiene la sesión iniciada en otra cuenta, y lo que eligió se guardó para esa. Inicie sesión allí con su propia cuenta e inténtelo de nuevo.
+not-changed-yet = Su página aún no ha cambiado.
+showing-unfinished = Lo que eligió está guardado en su cuenta. Se aplicará aquí cuando vuelva a iniciar sesión.
+sign-in-again = Volver a iniciar sesión
+member-list = Lista de miembros
+list-note = Aquí están todos los miembros por su nombre. Lo demás aparece porque cada persona lo agregó.
+list-note-confirmer = Usted ve además los cargos, la fecha de ingreso y el estado de la membresía de todos, porque puede admitir a nuevos miembros. Los demás miembros no ven más de lo que cada persona muestra.
+find = Buscar a un miembro
+find-note = Por nombre, o por un cargo o una habilidad que muestren.
+members-listed = { $all ->
+    [one] Un miembro
+   *[other] { $all } miembros
+}
+people-found = { $found ->
+    [0] Nadie coincide con eso.
+    [one] Una persona coincide.
+   *[other] { $found } personas coinciden.
+}
+clear-find = Mostrar a todos
+find-one-page = Solo se busca entre los nombres de esta página.
+no-name = Sin nombre
+you = Usted
+since = Miembro desde el { DATETIME($joined, dateStyle: "long") }
+on-hold = Membresías en pausa
+on-hold-note = Miembros con la membresía vencida o suspendida. Solo ven esta parte quienes pueden admitir a nuevos miembros.
+breadcrumb = Dónde está esta página
 
 ## Referring someone
 

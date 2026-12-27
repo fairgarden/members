@@ -38,10 +38,12 @@ sign-in = 登入
 
 error-title = 操作沒有成功。
 error-access-denied = 您取消了登入。
-error-expired = 登入花了太長時間。請再試一次。
+error-expired = 花費時間過長，或已在另一個分頁中完成。請重新開始。
 error-sign-in-failed = 登入沒有成功。請再試一次。
 error-referral-unavailable = 該推薦連結已經使用過，或已過期。請向對方再要一個。
 error-kept-for-later = 您填寫的內容已儲存。目前無法加入，請稍後再次提交。
+you-are-signed-out = 您已登出。
+account-unreachable = 目前無法連線到您的帳戶。請稍後再試。
 error-unknown = 發生問題。請再試一次。
 
 ## Becoming a member
@@ -88,18 +90,88 @@ membership-status = 狀態
 member-since = 入會日期
 member-roles = 職務
 joined-on = { DATETIME($joined, dateStyle: "long") }
-membership-note = 您選擇分享會員資格的服務，可以看到這項資料和您的暱稱。
+membership-note = 您選擇分享會員資格的服務，可以看到這項資料。
 
 ## Their profile
 
 your-profile = 您的個人檔案
-nickname = 暱稱
 about-you = 關於您
-about-you-note = 其他會員可以看到。
 save-profile = 儲存個人檔案
 saved = 已儲存。
 save-failed = 無法儲存。
-session-ended = 您的登入已失效。請重新登入。
+profile-lede = 會員名單顯示您使用的名字。其他內容只有您在這裡新增，或從您的帳戶分享後才會顯示。
+profile-lede-on-hold = 您的會員資格目前無效期間，只有可以接納新會員的人能看到您的個人檔案。
+see-your-page = 看看別人看到的樣子
+skills = 您能幫忙做什麼？
+skills-note = 一項一項寫，用逗號隔開：木工，撰寫補助申請
+notice = 需要提前多久告訴您，您才能來幫忙？
+notice-weeks = 三週或更久
+notice-week = 大約一週
+notice-day = 當天問我就可以
+notice-unsaid = 不想回答
+ways = 您喜歡怎樣參與？
+way-computer = 用電腦
+way-phone = 用我的手機
+way-paper = 用紙筆
+way-paper-note = 比起螢幕，您更喜歡在紙上讀和寫。
+way-talking = 交談
+way-talking-note = 比起寫下來，您更喜歡當面說。
+shows = 除了姓名，會員名單還應顯示什麼？
+shows-note = 可以接納新會員的人始終能看到您的職務、加入日期和會員資格狀態。
+shows-roles = 我的職務
+shows-since = 我的加入日期
+signed-out = 您已登出。請在新分頁中重新登入，再回到這裡儲存。您寫的內容還在。
+sign-in-new-tab = 在新分頁中登入
+not-sent = 沒有傳送成功。請檢查網路連線，然後再次儲存。您寫的內容還在。
+outdated = 您開啟此頁面後，頁面已更新。請先複製您寫的內容，再重新載入頁面。
+failed = 我們這邊出了問題。請稍後再次儲存。您寫的內容還在。
+too-long = 「{ $box }」太長了。請縮短到 { $most } 個字元以內。
+still-here = 您寫的內容還在。
+changed-meanwhile = 您開啟此頁面後，「{ $box }」在別處被修改過。
+save-again = 如果要保留您在這裡寫的內容，請再次儲存。
+someone-else = 此頁面是另一位會員開啟的，因此沒有儲存任何內容。
+load-again = 重新載入頁面
+not-saved-yet = 尚未儲存。
+not-saved-yet-note = 這是您離開頁面前寫的內容。
+discard-changes = 捨棄變更
+discarded = 您的變更已捨棄。
+from-account = 來自您的帳戶
+from-account-note = 您的姓名保存在您的帳戶中。如果想用別的名字，請在帳戶中新增偏好名字。您重新登入後，它會顯示在這裡。
+goes-by = 其他人看到的名字
+email-address = 電子郵件地址
+phone-number = 電話號碼
+shown-on-page = { $what }，顯示在您的頁面上
+shown-later = { $what }，會員資格恢復有效後會再次顯示在您的頁面上
+not-shown = 不顯示在您的頁面上
+share-contact = 分享聯絡方式
+change-contact = 變更顯示的內容
+nothing-changed = 沒有任何變更。
+showing-failed = 您的帳戶沒有正常回應。請稍後再試。
+page-unchanged = 此頁面上沒有任何變更。
+showing-someone-else = 您在那裡登入的是另一個帳戶，您的選擇已儲存到那個帳戶。請在那裡登入您自己的帳戶，然後再試。
+not-changed-yet = 您的頁面尚未變更。
+showing-unfinished = 您的選擇已儲存在您的帳戶中。您重新登入後，它會在這裡生效。
+sign-in-again = 重新登入
+member-list = 會員名單
+list-note = 所有會員的姓名都在這裡。其他內容都是他們自己新增的。
+list-note-confirmer = 因為您可以接納新會員，所以您還能看到每個人的職務、加入日期和會員資格狀態。其他會員看到的不會超過各人自己顯示的內容。
+find = 尋找會員
+find-note = 依姓名尋找，或依對方顯示的職務或技能尋找。
+members-listed = { $all ->
+   *[other] { $all } 位會員
+}
+people-found = { $found ->
+    [0] 沒有找到符合的會員。
+   *[other] 找到 { $found } 人。
+}
+clear-find = 顯示所有人
+find-one-page = 只在本頁的姓名中尋找。
+no-name = 未填寫姓名
+you = 您
+since = { DATETIME($joined, dateStyle: "long") }加入
+on-hold = 目前無效的會員資格
+on-hold-note = 會員資格已過期或被暫停的會員。只有可以接納新會員的人能看到這一部分。
+breadcrumb = 本頁所在位置
 
 ## Referring someone
 

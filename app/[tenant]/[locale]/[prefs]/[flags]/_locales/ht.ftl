@@ -38,10 +38,12 @@ sign-in = Konekte
 
 error-title = Sa pa mache.
 error-access-denied = Ou anile koneksyon an.
-error-expired = Koneksyon an pran twòp tan. Eseye ankò.
+error-expired = Sa pran twòp tan, oswa li fini nan yon lòt onglè. Rekòmanse.
 error-sign-in-failed = Nou pa rive konekte w. Eseye ankò.
 error-referral-unavailable = Yon moun gentan sèvi ak lyen rekòmandasyon sa a, oswa li ekspire. Mande yon lòt.
 error-kept-for-later = Sa ou te ekri a la toujou. Ou pa ka vin manm kounye a: remèt li ankò pita.
+you-are-signed-out = Ou dekonekte.
+account-unreachable = Nou pa ka jwenn kont ou kounye a. Eseye ankò talè.
 error-unknown = Gen yon bagay ki pa mache. Eseye ankò.
 
 ## Becoming a member
@@ -88,18 +90,90 @@ membership-status = Estati
 member-since = Manm depi
 member-roles = Wòl
 joined-on = { DATETIME($joined, dateStyle: "long") }
-membership-note = Sèvis ou pataje estati manm ou avèk yo ap wè sa, ansanm ak ti non w.
+membership-note = Sèvis ou pataje estati manm ou avèk yo ap wè sa.
 
 ## Their profile
 
 your-profile = Pwofil ou
-nickname = Ti non
 about-you = Pale de ou menm
-about-you-note = Lòt manm yo ap wè sa.
 save-profile = Anrejistre pwofil la
 saved = Li anrejistre.
 save-failed = Nou pa rive anrejistre l.
-session-ended = Sesyon w fini. Konekte ankò.
+profile-lede = Lis manm yo montre non ou itilize a. Li montre lòt bagay sèlman si ou ajoute l isit la, oswa si ou pataje l nan kont ou.
+profile-lede-on-hold = Pandan estati manm ou an poz, se sèlman moun ki ka asepte nouvo manm ki wè pwofil ou.
+see-your-page = Wè sa lòt moun wè
+skills = Ki sa ou ka ede fè?
+skills-note = Youn apre lòt, ak vigil: Travay chapant, ekri demann sibvansyon
+notice = Konbyen tan davans ou bezwen konnen pou ou ka ede?
+notice-weeks = Twa semèn oswa plis
+notice-week = Anviwon yon semèn
+notice-day = Mande m menm jou a
+notice-unsaid = Mwen pito pa di
+ways = Kijan ou renmen patisipe?
+way-computer = Sou yon òdinatè
+way-phone = Sou telefòn mwen
+way-paper = Sou papye
+way-paper-note = Ou pito li ak ekri sou papye pase sou yon ekran.
+way-talking = Nan pale
+way-talking-note = Ou pito pale sou yon bagay pase ekri l.
+shows = Ki lòt bagay lis manm yo dwe montre bò kote non ou?
+shows-note = Moun ki ka asepte nouvo manm toujou wè wòl ou, depi kilè ou manm, ak kijan estati manm ou ye.
+shows-roles = Wòl mwen
+shows-since = Depi kilè mwen manm
+signed-out = Ou dekonekte. Konekte ankò nan yon lòt onglè, apre sa tounen isit la epi anrejistre. Sa ou te ekri a toujou la.
+sign-in-new-tab = Konekte nan yon lòt onglè
+not-sent = Li pa t rive. Tcheke koneksyon ou, epi anrejistre ankò. Sa ou te ekri a toujou la.
+outdated = Paj sa a chanje depi ou te louvri l. Kopye sa ou te ekri a, epi chaje paj la ankò.
+failed = Gen yon pwoblèm bò kote pa nou. Anrejistre ankò talè. Sa ou te ekri a toujou la.
+too-long = “{ $box }” twò long. Rakousi l pou l gen { $most } karaktè.
+still-here = Sa ou te ekri a toujou la.
+changed-meanwhile = “{ $box }” chanje yon lòt kote apre ou te louvri paj sa a.
+save-again = Pou kenbe sa ou te ekri isit la, anrejistre ankò.
+someone-else = Se yon lòt manm ki te louvri paj sa a, kidonk anyen pa anrejistre.
+load-again = Chaje paj la ankò
+not-saved-yet = Poko anrejistre.
+not-saved-yet-note = Se sa ou te ekri anvan ou te kite paj la.
+discard-changes = Jete chanjman yo
+discarded = Chanjman ou yo jete.
+from-account = Ki soti nan kont ou
+from-account-note = Se kont ou ki konsève non ou. Pou itilize yon lòt non, ajoute yon non ou prefere ladan l. L ap parèt isit la lè ou konekte ankò.
+goes-by = Non lòt moun wè
+email-address = Adrès imèl
+phone-number = Nimewo telefòn
+shown-on-page = { $what }, parèt sou paj ou
+shown-later = { $what }, ap parèt ankò sou paj ou lè estati manm ou pa an poz ankò
+not-shown = Pa parèt sou paj ou
+share-contact = Pataje kontak ou
+change-contact = Chanje sa ki parèt
+nothing-changed = Anyen pa chanje.
+showing-failed = Kont ou pa reponn jan li te dwe. Eseye ankò talè.
+page-unchanged = Anyen pa chanje sou paj sa a.
+showing-someone-else = Se yon lòt kont ki konekte la, e sa ou chwazi a anrejistre pou kont sa a. Konekte la ak pwòp kont ou, epi eseye ankò.
+not-changed-yet = Paj ou poko chanje.
+showing-unfinished = Sa ou chwazi a anrejistre nan kont ou. L ap aplike isit la lè ou konekte ankò.
+sign-in-again = Konekte ankò
+member-list = Lis manm yo
+list-note = Tout manm isit la ak non yo. Rès la parèt paske yo menm yo ajoute l.
+list-note-confirmer = Ou wè wòl tout moun tou, depi kilè yo manm, ak kijan estati manm yo ye, paske ou ka asepte nouvo manm. Lòt manm yo pa wè plis pase sa chak moun montre.
+find = Chèche yon manm
+find-note = Selon non, oswa yon wòl oswa yon konpetans yo montre.
+members-listed = { $all ->
+    [one] Yon manm
+   *[other] { $all } manm
+}
+people-found = { $found ->
+    [0] Pèsonn pa koresponn.
+    [one] Yon moun koresponn.
+   *[other] { $found } moun koresponn.
+}
+clear-find = Montre Tout Moun
+find-one-page = Rechèch la gade sèlman non ki sou paj sa a.
+no-name = Pa gen non
+you = Ou menm
+since = Manm depi { DATETIME($joined, dateStyle: "long") }
+on-hold = Manm ki an poz
+on-hold-note = Manm ki ekspire oswa ki sispann. Se sèlman moun ki ka asepte nouvo manm ki wè pati sa a.
+breadcrumb = Kote paj sa a ye
 
 ## Referring someone
 

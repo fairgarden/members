@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
@@ -86,6 +86,63 @@ describe("the members service's decisions", () => {
     for (const roles of [[], ['treasurer']]) expect(await policy.mayConfirm(site, { sub: 'm6', roles }, 'Confirm')).toBe(false)
     // Somebody who is nothing to the organization is not asked about at all.
     expect(await recorded('m6')).toMatchObject([{ input: { facts: { roles: ['treasurer'] } }, result: { allow: false } }])
+  })
+
+  const probationer = { sub: 'l1', roles: [], status: 'probationary' as const }
+  const treasurer = { sub: 'l2', roles: ['Treasurer'], status: 'active' as const }
+
+  it('show every member in good standing the list, where the organization says nothing of it, and record nothing', async () => {
+    await load()
+    const { listAnswerFor } = await import('@fairgarden/members/lib/list-access')
+    const site = await siteOf()
+    for (const member of [probationer, treasurer]) expect(await listAnswerFor(site, member, false)).toEqual({ isOpen: true })
+    expect(await recorded('l2')).toEqual([])
+  })
+
+  /** The club's documents, with one more: who sees the list. */
+  const listing = (body: string) =>
+    organization((documents) => {
+      mkdirSync(path.join(documents, 'member-list'))
+      writeFileSync(
+        path.join(documents, 'member-list/member-list.rego'),
+        `package handbook.club.policies["member-list"]\n\nimport rego.v1\n\n# METADATA\n# title: Who sees the list of members\n# entrypoint: true\n# custom:\n#   kind: permission\n#   standard: membership.fairgarden.org/policies/member-list\n${body}\n`
+      )
+    })
+
+  it.skipIf(!hasOpa)('show it to fewer, as the documents have it, and say why in their words', async () => {
+    await load(listing('decision := {"allow": count(reasons) == 0, "reasons": reasons, "missing": []}\n\nreasons["settled"] := "Their probation is over." if input.facts["on-probation"]\n\nreasons["office"] := "They hold an office." if count(input.facts.roles) == 0'))
+    const { listAnswerFor } = await import('@fairgarden/members/lib/list-access')
+    const site = await siteOf()
+    expect(await listAnswerFor(site, treasurer, false)).toEqual({ isOpen: true })
+    expect(await listAnswerFor(site, probationer, false)).toEqual({ isOpen: false, reasons: expect.arrayContaining(['Their probation is over.', 'They hold an office.']) })
+    // Whoever looks after the membership sees it whatever they say.
+    expect(await listAnswerFor(site, probationer, true)).toEqual({ isOpen: true })
+  })
+
+  it.skipIf(!hasOpa)('show it to nobody who is not a member in good standing, whatever the documents say', async () => {
+    await load(listing('decision := {"allow": true, "reasons": {}, "missing": []}'))
+    const { listAnswerFor } = await import('@fairgarden/members/lib/list-access')
+    const site = await siteOf()
+    expect(await listAnswerFor(site, probationer, false)).toEqual({ isOpen: true })
+    for (const member of [{ ...treasurer, status: 'lapsed' as const }, { ...treasurer, status: 'suspended' as const }, undefined]) {
+      expect(await listAnswerFor(site, member, false)).toEqual({ isOpen: false, reasons: [] })
+    }
+  })
+
+  it.skipIf(!hasOpa)('keep it closed where they ask for what is not known here, though they say yes', async () => {
+    await load(listing('decision := {"allow": true, "reasons": {}, "missing": ["came-to-a-meeting"]}'))
+    const { listAnswerFor } = await import('@fairgarden/members/lib/list-access')
+    expect(await listAnswerFor(await siteOf(), treasurer, false)).toEqual({ isOpen: false })
+  })
+
+  it('keep it closed where they cannot be read, to an officer too: who looks after the membership is not known then either', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const policy = await load({ FG_POLICY_BUNDLE: '/nowhere/policies.tar.gz', FG_POLICY_ALLOW_UNSIGNED: 'true' })
+    const { listAnswerFor } = await import('@fairgarden/members/lib/list-access')
+    const site = await siteOf()
+    expect(await listAnswerFor(site, treasurer, false)).toEqual({ isOpen: false })
+    const officer = { sub: 'l3', roles: ['officer'], status: 'active' as const }
+    expect(await listAnswerFor(site, officer, await policy.mayConfirm(site, officer, 'Preview'))).toEqual({ isOpen: false })
   })
 
   it('are no, where the policy cannot be evaluated, and are recorded as that', async () => {

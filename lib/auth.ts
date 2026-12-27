@@ -3,6 +3,7 @@ import * as client from 'openid-client'
 import { signingKey } from './client-keys.ts'
 import { getConfig } from './config.ts'
 import type { Flow } from './session.ts'
+import { hasShown, scopesFor, sharedIn, shownScopes, textIn } from './shared.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -12,12 +13,10 @@ import type { Site } from './site.ts'
  * another (DPoP), PKCE as ever besides. Nothing the browser carries is of use
  * to anyone else, and members shares no secret with the id service.
  *
- * It asks for who somebody is and how to write to them, and nothing more. Each
- * site signs in with the id service's issuer for its own tenant, with that
- * site's keys.
+ * It asks for who somebody is, how to write to them, and what of how to reach
+ * them they would show the other members: see `shared.ts`. Each site signs in
+ * with the id service's issuer for its own tenant, with that site's keys.
  */
-
-const SCOPES = ['openid', 'email', 'profile']
 
 const discovered = new Map<string, Promise<client.ServerMetadata>>()
 
@@ -58,28 +57,15 @@ const signed = async (site: Site): Promise<client.Configuration> => {
 
 const callbackUrl = (site: Site) => `${site.url}/auth/callback`
 
-/**
- * Where to send the browser to sign in, and what to remember until it is
- * back. `consent` asks the person again what to share, for when they
- * declined something joining needs.
- */
-export const beginSignIn = async (
-  site: Site,
-  returnTo: string,
-  { consent = false } = {}
-): Promise<{ url: URL; flow: Omit<Flow, 'tenant'> }> => {
+/** Where to send the browser for something of the id service's, and what to remember until it is back. */
+const begin = async (site: Site, { scope, prompt, ...going }: { scope: string[]; prompt?: 'consent' } & Pick<Flow, 'returnTo' | 'asks' | 'locale'>): Promise<{ url: URL; flow: Omit<Flow, 'tenant'> }> => {
   const configuration = await signed(site)
   const verifier = client.randomPKCECodeVerifier()
-  const flow: Omit<Flow, 'tenant'> = {
-    verifier,
-    state: client.randomState(),
-    nonce: client.randomNonce(),
-    returnTo,
-  }
+  const flow: Omit<Flow, 'tenant'> = { verifier, state: client.randomState(), nonce: client.randomNonce(), ...going }
   const url = await client.buildAuthorizationUrlWithPAR(configuration, {
     redirect_uri: callbackUrl(site),
-    scope: SCOPES.join(' '),
-    ...(consent ? { prompt: 'consent' } : {}),
+    scope: scope.join(' '),
+    ...(prompt ? { prompt } : {}),
     code_challenge: await client.calculatePKCECodeChallenge(verifier),
     code_challenge_method: 'S256',
     state: flow.state,
@@ -88,11 +74,66 @@ export const beginSignIn = async (
   return { url, flow }
 }
 
+/** What the id service says, or that it took longer than this. */
+const within = async <T>(ms: number, asked: Promise<T>): Promise<T> => {
+  let stop = () => {}
+  const late = new Promise<never>((_, reject) => {
+    const timer = setTimeout(() => reject(new Error(`The id service said nothing for ${ms / 1000} seconds`)), ms)
+    stop = () => clearTimeout(timer)
+  })
+  try {
+    return await Promise.race([asked, late])
+  } finally {
+    stop()
+  }
+}
+
+/** How long somebody waits to be sent to the id service, and a page to hear what it can do. */
+const LONGEST_WAIT_MS = 10_000
+const SOON_MS = 2000
+/** After a page has waited for nothing, none does again until then: it is still asked, and whoever comes once it has said is told. */
+const NEXT_WAIT_MS = 60_000
+const waitsAgain = new Map<string, number>()
+
+/** Whether a site's id service can ask what to show the other members. Where it cannot say soon, not now. */
+export const canShow = async (site: Pick<Site, 'issuer'>): Promise<boolean> => {
+  const { issuer } = site
+  try {
+    const { scopes_supported } = await within(Date.now() < (waitsAgain.get(issuer) ?? 0) ? 0 : SOON_MS, serverMetadata(site))
+    return hasShown(scopes_supported)
+  } catch {
+    if (Date.now() >= (waitsAgain.get(issuer) ?? 0)) {
+      if (waitsAgain.size > 200) waitsAgain.clear()
+      waitsAgain.set(issuer, Date.now() + NEXT_WAIT_MS)
+    }
+    return false
+  }
+}
+
+/** The same for asking them that alone, in a request of its own; nothing where the id service does not know the question. It throws where that cannot be reached. */
+export const beginShowing = async (site: Site, going: Pick<Flow, 'returnTo' | 'locale'>) =>
+  within(
+    LONGEST_WAIT_MS,
+    (async () => {
+      const { scopes_supported } = await serverMetadata(site)
+      return hasShown(scopes_supported) ? begin(site, { scope: shownScopes(scopes_supported), prompt: 'consent', asks: 'shown', ...going }) : undefined
+    })()
+  )
+
 /**
- * Exchange the code the id service sent back for who signed in, and how to
- * address them, which is for the browser to go by rather than for the session.
+ * Where to send the browser to sign in, and what to remember until it is
+ * back. `consent` asks the person again what to share, for when they
+ * declined something joining needs. It throws where the id service cannot be
+ * reached.
  */
-export const completeSignIn = async (site: Site, search: string, flow: Flow) => {
+export const beginSignIn = async (site: Site, returnTo: string, { consent = false } = {}) =>
+  within(
+    LONGEST_WAIT_MS,
+    (async () => begin(site, { scope: scopesFor((await serverMetadata(site)).scopes_supported), prompt: consent ? 'consent' : undefined, returnTo }))()
+  )
+
+/** Exchange the code the id service sent back for what it says of whoever was there. */
+const complete = async (site: Site, search: string, flow: Flow) => {
   const configuration = await signed(site)
   // Rebuilt from the site's URL, so the redirect URI matches exactly
   // whatever proxy the request came through.
@@ -106,8 +147,22 @@ export const completeSignIn = async (site: Site, search: string, flow: Flow) => 
     // access token is let go, and with it the key it was issued to.
     { DPoP: client.getDPoPHandle(configuration, await client.randomDPoPKeyPair('ES256')) }
   )
-  const claims = tokens.claims()!
-  const textIn = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
+  return { claims: tokens.claims()!, idToken: tokens.id_token!, supported: configuration.serverMetadata().scopes_supported }
+}
+
+/** Who it was that said what to show, and what: the way back from `beginShowing`, which is not a sign-in and says no more. */
+export const completeShowing = async (site: Site, search: string, flow: Flow) => {
+  const { claims, supported } = await complete(site, search, flow)
+  const { shownEmail, shownPhone } = sharedIn(claims, supported)
+  return { sub: claims.sub, shownEmail, shownPhone }
+}
+
+/**
+ * Who signed in, by the code the id service sent back, and how to address
+ * them, which is for the browser to go by rather than for the session.
+ */
+export const completeSignIn = async (site: Site, search: string, flow: Flow) => {
+  const { claims, idToken, supported } = await complete(site, search, flow)
   const emailVerified = claims.email_verified === true
   return {
     /** They opened the site, and nobody has said yet who its members are. */
@@ -118,7 +173,8 @@ export const completeSignIn = async (site: Site, search: string, flow: Flow) => 
       ...('email' in claims ? { email: (emailVerified && textIn(claims.email)) || null } : {}),
       emailVerified,
       name: textIn(claims.name) ?? null,
-      idToken: tokens.id_token!,
+      ...sharedIn(claims, supported),
+      idToken,
     },
     preferences: {
       locale: textIn(claims.locale),

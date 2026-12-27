@@ -2,15 +2,19 @@ import { randomBytes } from 'node:crypto'
 import { and, asc, count, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm'
 import { noLongerAdvises } from './advisors.ts'
 import { db, type Transaction } from './db.ts'
+import { seenName } from './names.ts'
 import type { AdmittedStatus } from './policy.ts'
+import type { Profile } from './profile.ts'
 import { answers, applications, members, referrals, type ConfirmedFact } from './schema.ts'
+import type { Shared } from './shared.ts'
+import { STANDING } from './standing.ts'
 
 export type Member = typeof members.$inferSelect
 export type Referral = typeof referrals.$inferSelect
 export type Application = typeof applications.$inferSelect
 
-/** What to call a member on their own pages: as they asked to be, or by what they shared. */
-export const nameOf = ({ nickname, name, email }: Member): string | null => nickname ?? name ?? email
+/** What to call a member on their own pages, and to whoever lets people in: as they prefer, or by what they shared. To another member it is `calledBy`, in `listing.ts`. */
+export const nameOf = ({ nickname, name, email }: Member): string | null => seenName(nickname) ?? seenName(name) ?? email
 
 /*
  * Every member and referral belongs to one tenant — the site they joined —
@@ -23,22 +27,32 @@ export const nameOf = ({ nickname, name, email }: Member): string | null => nick
  * On sign-in: refresh what the id service told us about a member, or about
  * somebody who asked to be one. Signing in does not make anyone one; joining
  * does, when the policy admits them. The last email address they shared stays
- * until they share another.
+ * until they share another. What they let the other members see does not: once
+ * they no longer share it, nothing of it is kept.
  */
 export const refreshMember = async (
   tenant: string,
   sub: string,
-  { email, name }: { email?: string | null; name: string | null }
+  { email, name, nickname, shownEmail = null, shownPhone = null }: { email?: string | null; name: string | null } & Shared
 ): Promise<Member | undefined> => {
   const database = await db()
   const told = { ...(email ? { email } : {}), name, updatedAt: sql`now()` }
   const [member] = await database
     .update(members)
-    .set(told)
+    // Undefined, as an id service says that has yet to know of one, leaves the nickname they had.
+    .set({ ...told, nickname, shownEmail, shownPhone })
     .where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
     .returning()
   if (!member) await database.update(applications).set(told).where(and(eq(applications.tenant, tenant), eq(applications.sub, sub)))
   return member
+}
+
+/** Keep what a member lets the others see of how to reach them, and change nothing else of them. */
+export const keepShown = async (tenant: string, sub: string, { shownEmail = null, shownPhone = null }: Pick<Shared, 'shownEmail' | 'shownPhone'>): Promise<void> => {
+  await (await db())
+    .update(members)
+    .set({ shownEmail, shownPhone, updatedAt: sql`now()` })
+    .where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
 }
 
 export class ReferralUnavailableError extends Error {
@@ -62,7 +76,8 @@ const useReferral = async (tx: Transaction, tenant: string, code: string, sub: s
   return used.referrer
 }
 
-export interface Joining {
+/** Somebody who joins from their own session has what they shared at once; whom somebody else lets in, once they next sign in. */
+export interface Joining extends Shared {
   sub: string
   email?: string | null
   name: string | null
@@ -94,9 +109,9 @@ export const admitMember = async (tenant: string, joining: Joining, { asked = fa
   const database = await db()
   try {
     return await database.transaction(async (tx) => {
-      const { sub, email, name, status } = joining
+      const { sub, email, name, status, nickname, shownEmail, shownPhone } = joining
       const referredBy = joining.referral ? await useReferral(tx, tenant, joining.referral, sub) : (joining.referredBy ?? null)
-      const [member] = await tx.insert(members).values({ tenant, sub, email, name, status, referredBy }).onConflictDoNothing().returning()
+      const [member] = await tx.insert(members).values({ tenant, sub, email, name, nickname, shownEmail, shownPhone, status, referredBy }).onConflictDoNothing().returning()
       // Undoes claiming the referral.
       if (!member) throw new AlreadyMember()
       const waiting = await tx.delete(applications).where(theirs(tenant, sub)).returning({ declinedAt: applications.declinedAt })
@@ -221,17 +236,13 @@ export const rolesHeldIn = async (tenant: string): Promise<string[][]> => {
   const held = await (await db())
     .selectDistinct({ roles: members.roles })
     .from(members)
-    .where(and(eq(members.tenant, tenant), inArray(members.status, ['active', 'probationary'])))
+    .where(and(eq(members.tenant, tenant), inArray(members.status, [...STANDING])))
   return held.map(({ roles }) => roles)
 }
 
-export interface ProfileUpdate {
-  nickname: string | null
-  bio: string | null
-}
-
-export const updateProfile = async (tenant: string, sub: string, update: ProfileUpdate): Promise<Member> => {
-  const database = await db()
+/** Keep what a member says about themselves; undefined for somebody who is none. */
+export const updateProfile = async (tenant: string, sub: string, update: Partial<Profile>, within?: Transaction): Promise<Member | undefined> => {
+  const database = within ?? (await db())
   const [member] = await database
     .update(members)
     .set({ ...update, updatedAt: sql`now()` })
@@ -242,13 +253,14 @@ export const updateProfile = async (tenant: string, sub: string, update: Profile
 
 /**
  * The `membership` claim, which the id service passes to other services a
- * member lets see it.
+ * member lets see it. No name: that is the id service's to give, to a service
+ * they share their profile with. And nothing of what they tell the other
+ * members here.
  */
 export const membershipClaim = (member: Member) => ({
   status: member.status,
   since: member.joinedAt.toISOString(),
   roles: member.roles,
-  ...(member.nickname ? { nickname: member.nickname } : {}),
 })
 
 const REFERRAL_DAYS = 30

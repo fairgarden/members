@@ -205,7 +205,7 @@ export interface Messages {
   ErrorAccessDenied: Message<Record<never, never>>
   /**
    * ```ftl
-   * error-expired = Signing in took too long. Try again.
+   * error-expired = That took too long, or was finished in another tab. Start again.
    * ```
    */
   ErrorExpired: Message<Record<never, never>>
@@ -229,6 +229,22 @@ export interface Messages {
    * ```
    */
   ErrorKeptForLater: Message<Record<never, never>>
+  /**
+   * Over what became of it, for a member who was choosing what to show the others and whose session had ended by the time they came back.
+   *
+   * ```ftl
+   * you-are-signed-out = You're signed out.
+   * ```
+   */
+  YouAreSignedOut: Message<Record<never, never>>
+  /**
+   * Where the id service does not answer, on the way to signing in as well.
+   *
+   * ```ftl
+   * account-unreachable = Your account can't be reached right now. Try again in a little while.
+   * ```
+   */
+  AccountUnreachable: Message<Record<never, never>>
   /**
    * ```ftl
    * error-unknown = Something went wrong. Try again.
@@ -936,7 +952,7 @@ export interface Messages {
   }>
   /**
    * ```ftl
-   * membership-note = Services you share your membership with see this and your nickname.
+   * membership-note = Services you share your membership with see this.
    * ```
    */
   MembershipNote: Message<Record<never, never>>
@@ -948,22 +964,10 @@ export interface Messages {
   YourProfile: Message<Record<never, never>>
   /**
    * ```ftl
-   * nickname = Nickname
-   * ```
-   */
-  Nickname: Message<Record<never, never>>
-  /**
-   * ```ftl
    * about-you = About You
    * ```
    */
   AboutYou: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * about-you-note = Other members see this.
-   * ```
-   */
-  AboutYouNote: Message<Record<never, never>>
   /**
    * ```ftl
    * save-profile = Save Profile
@@ -983,11 +987,532 @@ export interface Messages {
    */
   SaveFailed: Message<Record<never, never>>
   /**
+   * Under the title: the one time the page says who sees this.
+   *
    * ```ftl
-   * session-ended = Your session ended. Sign in again.
+   * profile-lede = The member list shows the name you go by. It shows anything else only if you add it here, or share it from your account.
    * ```
    */
-  SessionEnded: Message<Record<never, never>>
+  ProfileLede: Message<Record<never, never>>
+  /**
+   * In its place, for somebody whose membership has lapsed or is suspended.
+   *
+   * ```ftl
+   * profile-lede-on-hold = While your membership is on hold, only people who can let new members in see your profile.
+   * ```
+   */
+  ProfileLedeOnHold: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-your-page = See What Others See
+   * ```
+   */
+  SeeYourPage: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * skills = What can you help with?
+   * ```
+   */
+  Skills: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * skills-note = One thing after another, with commas: Carpentry, grant writing
+   * ```
+   */
+  SkillsNote: Message<Record<never, never>>
+  /**
+   * Each answer is as good as the others: none may sound better or worse.
+   *
+   * ```ftl
+   * notice = How much notice do you need to help out?
+   * ```
+   */
+  Notice: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-weeks = Three weeks or more
+   * ```
+   */
+  NoticeWeeks: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-week = About a week
+   * ```
+   */
+  NoticeWeek: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-day = Ask me on the day
+   * ```
+   */
+  NoticeDay: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-unsaid = I'd rather not say
+   * ```
+   */
+  NoticeUnsaid: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * ways = How do you like to take part?
+   * ```
+   */
+  Ways: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-computer = On a computer
+   * ```
+   */
+  WayComputer: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-phone = On my phone
+   * ```
+   */
+  WayPhone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-paper = On paper
+   * ```
+   */
+  WayPaper: Message<Record<never, never>>
+  /**
+   * What it says of them, and nothing of what anybody else will do.
+   *
+   * ```ftl
+   * way-paper-note = You'd rather read and write on paper than on a screen.
+   * ```
+   */
+  WayPaperNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-talking = By talking it over
+   * ```
+   */
+  WayTalking: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-talking-note = You'd rather talk something through than write it down.
+   * ```
+   */
+  WayTalkingNote: Message<Record<never, never>>
+  /**
+   * What members knows of them: each is a box to turn on, with what it would show under it.
+   *
+   * ```ftl
+   * shows = What else should the member list show beside your name?
+   * ```
+   */
+  Shows: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shows-note = People who can let new members in always see your roles, when you joined, and how your membership stands.
+   * ```
+   */
+  ShowsNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shows-roles = My roles
+   * ```
+   */
+  ShowsRoles: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shows-since = When I became a member
+   * ```
+   */
+  ShowsSince: Message<Record<never, never>>
+  /**
+   * When it could not be saved, over or under the form.
+   *
+   * ```ftl
+   * signed-out = You're signed out. Sign in again in a new tab, then come back here and save. What you wrote is still here.
+   * ```
+   */
+  SignedOut: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-in-new-tab = Sign In in a New Tab
+   * ```
+   */
+  SignInNewTab: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * not-sent = It didn't get through. Check your connection, and save again. What you wrote is still here.
+   * ```
+   */
+  NotSent: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * outdated = This page has been updated since you opened it. Copy what you wrote, then load the page again.
+   * ```
+   */
+  Outdated: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * failed = Something went wrong on our side. Save again in a little while. What you wrote is still here.
+   * ```
+   */
+  Failed: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $box (String) - What the question is called: “About You”.
+   *   $most (Number) - How many characters there is room for.
+   *
+   * ```ftl
+   * too-long = “{ $box }” is too long. Shorten it to { $most } characters.
+   * ```
+   */
+  TooLong: Message<{
+    /**
+     * What the question is called: “About You”.
+     */
+    box: string
+    /**
+     * How many characters there is room for.
+     */
+    most: number | NumberValue
+  }>
+  /**
+   * After it, once, however many are.
+   *
+   * ```ftl
+   * still-here = What you wrote is still here.
+   * ```
+   */
+  StillHere: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $box (String) - What the question is called: “About You”.
+   *
+   * ```ftl
+   * changed-meanwhile = “{ $box }” was changed somewhere else after you opened this page.
+   * ```
+   */
+  ChangedMeanwhile: Message<{
+    /**
+     * What the question is called: “About You”.
+     */
+    box: string
+  }>
+  /**
+   * After it, once: saving a second time keeps theirs.
+   *
+   * ```ftl
+   * save-again = To keep what you wrote here instead, save again.
+   * ```
+   */
+  SaveAgain: Message<Record<never, never>>
+  /**
+   * For somebody who signed in where another member had this open.
+   *
+   * ```ftl
+   * someone-else = This page was opened by another member, so nothing was saved.
+   * ```
+   */
+  SomeoneElse: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * load-again = Load the Page Again
+   * ```
+   */
+  LoadAgain: Message<Record<never, never>>
+  /**
+   * Over the form, for somebody who followed a link with something typed, and came back.
+   *
+   * ```ftl
+   * not-saved-yet = Not saved yet.
+   * ```
+   */
+  NotSavedYet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * not-saved-yet-note = This is what you wrote before you left the page.
+   * ```
+   */
+  NotSavedYetNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * discard-changes = Discard Changes
+   * ```
+   */
+  DiscardChanges: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * discarded = Your changes are discarded.
+   * ```
+   */
+  Discarded: Message<Record<never, never>>
+  /**
+   * Under the form, a part of its own: what the others see that their account keeps, as the id service said when they signed in.
+   *
+   * ```ftl
+   * from-account = From your account
+   * ```
+   */
+  FromAccount: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * from-account-note = Your account keeps your name. To go by another name, add a preferred name there. It shows here once you sign in again.
+   * ```
+   */
+  FromAccountNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * goes-by = The name others see
+   * ```
+   */
+  GoesBy: Message<Record<never, never>>
+  /**
+   * On anybody's page in the member list too, over what they show.
+   *
+   * ```ftl
+   * email-address = Email address
+   * ```
+   */
+  EmailAddress: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * phone-number = Phone number
+   * ```
+   */
+  PhoneNumber: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $what (String) - The address, or the number.
+   *
+   * ```ftl
+   * shown-on-page = { $what }, shown on your page
+   * ```
+   */
+  ShownOnPage: Message<{
+    /**
+     * The address, or the number.
+     */
+    what: string
+  }>
+  /**
+   * The same for somebody whose membership has lapsed or is suspended, whose page the others can't open.
+   * Variables:
+   *   $what (String) - The address, or the number.
+   *
+   * ```ftl
+   * shown-later = { $what }, shown on your page again once your membership isn't on hold
+   * ```
+   */
+  ShownLater: Message<{
+    /**
+     * The address, or the number.
+     */
+    what: string
+  }>
+  /**
+   * ```ftl
+   * not-shown = Not shown on your page
+   * ```
+   */
+  NotShown: Message<Record<never, never>>
+  /**
+   * Asks on the id service's page about those two, and nothing else: while neither is shown, and once one is.
+   *
+   * ```ftl
+   * share-contact = Share Contact Details
+   * ```
+   */
+  ShareContact: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * change-contact = Change What Is Shown
+   * ```
+   */
+  ChangeContact: Message<Record<never, never>>
+  /**
+   * After that page, where something went wrong: a line that says whether anything changed here, and one that says why and what to do. What they chose there is kept there, whatever happens after.
+   *
+   * ```ftl
+   * nothing-changed = Nothing was changed.
+   * ```
+   */
+  NothingChanged: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * showing-failed = Your account didn't answer as it should. Try again in a little while.
+   * ```
+   */
+  ShowingFailed: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * page-unchanged = Nothing on this page changed.
+   * ```
+   */
+  PageUnchanged: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * showing-someone-else = You're signed in to another account there, and what you chose was saved for that one. Sign in there as yourself, then try again.
+   * ```
+   */
+  ShowingSomeoneElse: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * not-changed-yet = Your page hasn't changed yet.
+   * ```
+   */
+  NotChangedYet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * showing-unfinished = What you chose is saved in your account. It takes effect here once you sign in again.
+   * ```
+   */
+  ShowingUnfinished: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-in-again = Sign In Again
+   * ```
+   */
+  SignInAgain: Message<Record<never, never>>
+  /**
+   * The page's title, in the sidebar too.
+   *
+   * ```ftl
+   * member-list = Member list
+   * ```
+   */
+  MemberList: Message<Record<never, never>>
+  /**
+   * Under the title, with a link to the reader's own profile after it.
+   *
+   * ```ftl
+   * list-note = Every member is here by name. Anything more is there because they added it.
+   * ```
+   */
+  ListNote: Message<Record<never, never>>
+  /**
+   * After it, for whoever may let people in.
+   *
+   * ```ftl
+   * list-note-confirmer = You also see everyone's roles, when they joined, and how their membership stands, because you can let new members in. Other members see no more than each person shows.
+   * ```
+   */
+  ListNoteConfirmer: Message<Record<never, never>>
+  /**
+   * The label of a box that narrows the list as they type.
+   *
+   * ```ftl
+   * find = Find a member
+   * ```
+   */
+  Find: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * find-note = By name, or by a role or skill they show.
+   * ```
+   */
+  FindNote: Message<Record<never, never>>
+  /**
+   * How many are in the list.
+   * Variables:
+   *   $all (Number) - How many.
+   *
+   * ```ftl
+   * members-listed = { $all ->
+   *     [one] One member
+   *    *[other] { $all } members
+   * }
+   * ```
+   */
+  MembersListed: Message<{
+    /**
+     * How many.
+     */
+    all: number | NumberValue
+  }>
+  /**
+   * In its place, once something is typed in the box.
+   * Variables:
+   *   $found (Number) - How many match it.
+   *
+   * ```ftl
+   * people-found = { $found ->
+   *     [0] Nobody matches that.
+   *     [one] One person matches.
+   *    *[other] { $found } people match.
+   * }
+   * ```
+   */
+  PeopleFound: Message<{
+    /**
+     * How many match it.
+     */
+    found: number | NumberValue
+  }>
+  /**
+   * Empties the box.
+   *
+   * ```ftl
+   * clear-find = Show Everyone
+   * ```
+   */
+  ClearFind: Message<Record<never, never>>
+  /**
+   * Under the box, where the list is longer than a page.
+   *
+   * ```ftl
+   * find-one-page = This looks through the names on this page only.
+   * ```
+   */
+  FindOnePage: Message<Record<never, never>>
+  /**
+   * In place of a name, for somebody who gave none.
+   *
+   * ```ftl
+   * no-name = No name given
+   * ```
+   */
+  NoName: Message<Record<never, never>>
+  /**
+   * Beside the reader's own name.
+   *
+   * ```ftl
+   * you = You
+   * ```
+   */
+  You: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $joined (Date) - The day they became a member.
+   *
+   * ```ftl
+   * since = Member since { DATETIME($joined, dateStyle: "long") }
+   * ```
+   */
+  Since: Message<{
+    /**
+     * The day they became a member.
+     */
+    joined: Date | DateValue
+  }>
+  /**
+   * Under the list, for whoever may let people in.
+   *
+   * ```ftl
+   * on-hold = Memberships on hold
+   * ```
+   */
+  OnHold: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * on-hold-note = Members who have lapsed or are suspended. Only people who can let new members in see this part.
+   * ```
+   */
+  OnHoldNote: Message<Record<never, never>>
+  /**
+   * The path over the title, for someone who hears the page.
+   *
+   * ```ftl
+   * breadcrumb = Where this page is
+   * ```
+   */
+  Breadcrumb: Message<Record<never, never>>
   /**
    * ```ftl
    * refer-someone = Refer someone

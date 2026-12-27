@@ -1,10 +1,11 @@
 import { arrive } from '@fairgarden/members/lib/arrival'
 import { completeSignIn } from '@fairgarden/members/lib/auth'
-import { href } from '@fairgarden/members/lib/href'
+import { homeSaying, href } from '@fairgarden/members/lib/href'
 import { refreshMember } from '@fairgarden/members/lib/members'
 import { nowVerified, openOrganization } from '@fairgarden/members/lib/organization'
-import { rememberPerson } from '@fairgarden/members/lib/remember'
+import { rememberPerson, shownLanguage } from '@fairgarden/members/lib/remember'
 import { startSession, takeFlow } from '@fairgarden/members/lib/session'
+import { finishShowing, tellOfShowing } from '@fairgarden/members/lib/shown'
 import { resolveSite } from '@fairgarden/members/lib/site'
 
 type Params = { params: Promise<{ tenant: string }> }
@@ -19,15 +20,13 @@ export const GET = async (request: Request, { params }: Params) => {
   const search = new URL(request.url).search
   const flow = await takeFlow(site)
   if (!flow) return Response.redirect(`${url}/?error=expired`, 303)
+  // Not to sign in, as the sealed cookie says and nothing that came back can.
+  if (flow.asks === 'shown') return Response.redirect(await finishShowing(site, { tenant, locale: flow.locale ?? (await shownLanguage()), search, flow }), 303)
 
   // Home, which says what went wrong, whatever page they were on the way to: a
   // member's own would send someone signed out to sign in again, and so round
   // and round. A referral link they came by still counts.
-  const failed = (error: string) => {
-    const referral = new URL(flow.returnTo, url).searchParams.get('referral')
-    const search = new URLSearchParams({ ...(referral ? { referral } : {}), error })
-    return Response.redirect(`${url}/?${search}`, 303)
-  }
+  const failed = (error: string) => Response.redirect(homeSaying(site, error, flow.returnTo), 303)
 
   const query = new URLSearchParams(search)
   // Most often, the person cancelled signing in.
@@ -41,8 +40,10 @@ export const GET = async (request: Request, { params }: Params) => {
     }
     // Somebody who was one before there were accounts is one again, once it is them; and one who has joined since has what the list says of them.
     const isMember = (await refreshMember(site.tenant, session.sub, session)) !== undefined
-    await arrive(site, { ...session, tenant: site.tenant }, { isMember })
-    await startSession(site, session)
+    const arrived = await arrive(site, { ...session, tenant: site.tenant }, { isMember })
+    // Whatever they chose to show is here with this.
+    await tellOfShowing(site, undefined)
+    await startSession(site, session, { isMember: isMember || arrived !== undefined })
     // Back where they started, in the language they read: the id service may
     // have just asked them.
     const locale = await rememberPerson(site, preferences)

@@ -38,10 +38,12 @@ sign-in = 로그인
 
 error-title = 처리하지 못했습니다.
 error-access-denied = 로그인을 취소하셨습니다.
-error-expired = 로그인하는 데 시간이 너무 오래 걸렸습니다. 다시 시도해 주세요.
+error-expired = 시간이 너무 오래 걸렸거나 다른 탭에서 완료되었습니다. 다시 시작해 주세요.
 error-sign-in-failed = 로그인하지 못했습니다. 다시 시도해 주세요.
 error-referral-unavailable = 이 추천 링크는 이미 사용되었거나 만료되었습니다. 새 링크를 요청해 주세요.
 error-kept-for-later = 작성한 내용은 저장되어 있습니다. 지금은 가입하실 수 없으니 나중에 다시 제출해 주세요.
+you-are-signed-out = 세션이 끝났습니다.
+account-unreachable = 지금은 계정에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.
 error-unknown = 문제가 발생했습니다. 다시 시도해 주세요.
 
 ## Becoming a member
@@ -88,18 +90,88 @@ membership-status = 상태
 member-since = 가입일
 member-roles = 역할
 joined-on = { DATETIME($joined, dateStyle: "long") }
-membership-note = 회원 자격을 공유하시는 서비스에서는 이 정보와 닉네임을 볼 수 있습니다.
+membership-note = 회원 자격을 공유하시는 서비스에서는 이 정보를 볼 수 있습니다.
 
 ## Their profile
 
 your-profile = 내 프로필
-nickname = 닉네임
 about-you = 자기소개
-about-you-note = 다른 회원이 볼 수 있습니다.
 save-profile = 프로필 저장
 saved = 저장되었습니다.
 save-failed = 저장하지 못했습니다.
-session-ended = 로그인이 만료되었습니다. 다시 로그인해 주세요.
+profile-lede = 회원 명단에는 사용하시는 이름이 표시됩니다. 다른 내용은 여기에 추가하시거나 계정에서 공유하신 경우에만 표시됩니다.
+profile-lede-on-hold = 회원 자격이 보류된 동안에는 새 회원을 받을 수 있는 사람만 회원님의 프로필을 볼 수 있습니다.
+see-your-page = 다른 회원에게 보이는 모습
+skills = 어떤 일을 도와주실 수 있나요?
+skills-note = 쉼표로 구분해 하나씩 적어 주세요: 목공, 지원금 신청서 작성
+notice = 도와주시려면 얼마나 미리 알려 드려야 하나요?
+notice-weeks = 3주 이상
+notice-week = 1주 정도
+notice-day = 당일에 물어보세요
+notice-unsaid = 답하지 않겠습니다
+ways = 어떤 방법으로 참여하고 싶으신가요?
+way-computer = 컴퓨터로
+way-phone = 내 휴대전화로
+way-paper = 종이로
+way-paper-note = 화면보다 종이로 읽고 쓰는 것을 더 좋아합니다.
+way-talking = 대화로
+way-talking-note = 글로 쓰기보다 말로 이야기하는 것을 더 좋아합니다.
+shows = 회원 명단에서 이름 옆에 무엇을 더 표시할까요?
+shows-note = 새 회원을 받을 수 있는 사람은 회원님의 역할, 가입일, 회원 자격 상태를 항상 볼 수 있습니다.
+shows-roles = 내 역할
+shows-since = 내 가입일
+signed-out = 세션이 끝났습니다. 새 탭에서 다시 로그인한 뒤 여기로 돌아와 저장해 주세요. 쓰신 내용은 그대로 있습니다.
+sign-in-new-tab = 새 탭에서 로그인
+not-sent = 전송되지 않았습니다. 연결을 확인하고 다시 저장해 주세요. 쓰신 내용은 그대로 있습니다.
+outdated = 페이지를 여신 뒤에 업데이트되었습니다. 쓰신 내용을 복사한 다음 페이지를 새로 고침해 주세요.
+failed = 저희 쪽에 문제가 생겼습니다. 잠시 후 다시 저장해 주세요. 쓰신 내용은 그대로 있습니다.
+too-long = “{ $box }”가 너무 깁니다. { $most }자로 줄여 주세요.
+still-here = 쓰신 내용은 그대로 있습니다.
+changed-meanwhile = 이 페이지를 여신 뒤에 다른 곳에서 “{ $box }” 항목이 바뀌었습니다.
+save-again = 여기에 쓰신 내용으로 바꾸시려면 다시 저장해 주세요.
+someone-else = 다른 회원이 연 페이지이므로 아무것도 저장하지 않았습니다.
+load-again = 페이지 새로 고침
+not-saved-yet = 아직 저장되지 않음.
+not-saved-yet-note = 페이지를 떠나시기 전에 쓰신 내용입니다.
+discard-changes = 변경 내용 버리기
+discarded = 변경 내용을 버렸습니다.
+from-account = 내 계정의 정보
+from-account-note = 이름은 계정에 보관됩니다. 다른 이름을 사용하시려면 계정에 선호하는 이름을 추가해 주세요. 다시 로그인하시면 여기에 표시됩니다.
+goes-by = 다른 사람에게 보이는 이름
+email-address = 이메일 주소
+phone-number = 전화번호
+shown-on-page = { $what }, 내 페이지에 표시됨
+shown-later = { $what }, 회원 자격 보류가 풀리면 내 페이지에 다시 표시됨
+not-shown = 내 페이지에 표시되지 않음
+share-contact = 연락처 공유하기
+change-contact = 표시되는 정보 바꾸기
+nothing-changed = 바뀐 내용이 없습니다.
+showing-failed = 계정에서 제대로 응답하지 않았습니다. 잠시 후 다시 시도해 주세요.
+page-unchanged = 이 페이지에서 바뀐 내용이 없습니다.
+showing-someone-else = 그곳에 다른 계정으로 로그인되어 있어, 선택하신 내용이 그 계정에 저장되었습니다. 그곳에서 본인 계정으로 로그인한 뒤 다시 시도해 주세요.
+not-changed-yet = 페이지가 아직 바뀌지 않았습니다.
+showing-unfinished = 선택하신 내용은 계정에 저장되어 있습니다. 다시 로그인하시면 여기에 적용됩니다.
+sign-in-again = 다시 로그인
+member-list = 회원 명단
+list-note = 모든 회원의 이름이 여기에 있습니다. 그 밖의 내용은 각자 직접 추가한 것입니다.
+list-note-confirmer = 새 회원을 받을 수 있는 분이므로 모든 회원의 역할, 가입일, 회원 자격 상태도 볼 수 있습니다. 다른 회원에게는 각자가 표시한 내용까지만 보입니다.
+find = 회원 찾기
+find-note = 이름 또는 회원이 표시한 역할이나 할 수 있는 일로 찾습니다.
+members-listed = { $all ->
+   *[other] 회원 { $all }명
+}
+people-found = { $found ->
+    [0] 찾는 회원이 없습니다.
+   *[other] { $found }명을 찾았습니다.
+}
+clear-find = 모두 보기
+find-one-page = 이 페이지에 있는 이름에서만 찾습니다.
+no-name = 이름 없음
+you = 본인
+since = { DATETIME($joined, dateStyle: "long") }부터 회원
+on-hold = 보류된 회원 자격
+on-hold-note = 회원 자격이 만료되었거나 정지된 회원입니다. 새 회원을 받을 수 있는 사람만 이 부분을 봅니다.
+breadcrumb = 이 페이지의 위치
 
 ## Referring someone
 

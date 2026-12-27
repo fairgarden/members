@@ -1,0 +1,36 @@
+import { expect, type Page } from '@playwright/test'
+
+/** Somebody at the browser: signing in, and joining. */
+
+export const MOCK_ID = 'http://localhost:3121'
+
+let count = 0
+/** The mock id service reads `unverified` and `haitian` in a login; see mock-id.ts. */
+export const uniqueEmail = (label: string) => `${label}-${Date.now().toString(36)}-${process.pid}-${(count += 1)}@example.com`
+
+/** Sign in through the mock id service's development screens, starting at `start`. */
+export const signIn = async (page: Page, email: string, start = '/', back: string | RegExp = start) => {
+  await page.goto(start)
+  await page.getByRole('link', { name: 'Sign In' }).click()
+  await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
+  await page.getByPlaceholder('Enter any login').fill(email)
+  await page.getByPlaceholder('and password').fill('anything')
+  await page.getByRole('button', { name: 'Sign-in' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page).toHaveURL(back)
+}
+
+/** Ask to join, as someone signed in who may. */
+export const join = async (page: Page) => {
+  await expect(page.getByRole('heading', { name: 'Become a member' })).toBeVisible()
+  await page.getByRole('button', { name: 'Join' }).click()
+  await expect(page.getByRole('heading', { name: 'Membership' })).toBeVisible()
+}
+
+/** What somebody tells the id service: a name they prefer, from their next sign-in on, and what they would tick once it asks what other members may be shown. */
+export const share = async (page: Page, login: string, shares: { nickname?: string; email_shown?: string; phone_number_shown?: string }) => {
+  await page.request.post(`${MOCK_ID}/test/shares`, { data: { login, ...shares } })
+}
+
+/** Wait until the page they are on the way to is there: the one being left is still in it until then, and says some of the same things. */
+export const arrived = (page: Page) => expect(page.locator('main [inert]:has(h1)')).toHaveCount(0)

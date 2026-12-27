@@ -1,0 +1,10 @@
+.unsaved {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-2-5);
+}
+
+/* Brought into the window with room under it. */
+.refused {
+  scroll-margin-block: var(--size-px-5);
+}

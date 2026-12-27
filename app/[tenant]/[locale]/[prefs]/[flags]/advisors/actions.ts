@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { askAdvisor, endAdvisor } from '@fairgarden/members/lib/advisors'
-import { inStanding } from '@fairgarden/members/lib/confirmer'
+import { inStanding } from '@fairgarden/members/lib/standing'
 import { href, type Place } from '@fairgarden/members/lib/href'
 import { emailIn, LONGEST } from '@fairgarden/members/lib/member-list'
 import { findMember } from '@fairgarden/members/lib/members'

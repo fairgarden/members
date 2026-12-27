@@ -50,17 +50,18 @@ describe('members', () => {
 
   it('keep what they tell the community', async () => {
     await admitMember(TENANT, { sub: 'sub-2', email: 'second@example.com', name: 'Second', status: 'active' })
-    await updateProfile(TENANT, 'sub-2', { nickname: 'Two', bio: 'Hello' })
-    expect(await findMember(TENANT, 'sub-2')).toMatchObject({ nickname: 'Two', bio: 'Hello' })
+    await updateProfile(TENANT, 'sub-2', { bio: 'Hello' })
+    expect(await findMember(TENANT, 'sub-2')).toMatchObject({ bio: 'Hello' })
   })
 
-  it('release their membership, and never their bio', async () => {
+  it('release their membership, and no name with it, nor anything they tell or show the other members', async () => {
+    await refreshMember(TENANT, 'sub-2', { name: 'Second', nickname: 'Two', shownEmail: 'two@example.com', shownPhone: '555' })
+    await updateProfile(TENANT, 'sub-2', { skills: ['Carpentry'], notice: 'week', ways: ['paper'], showsRoles: true, showsSince: true })
     const member = (await findMember(TENANT, 'sub-2'))!
     expect(membershipClaim(member)).toEqual({
       status: 'active',
       since: member.joinedAt.toISOString(),
       roles: [],
-      nickname: 'Two',
     })
   })
 
@@ -91,10 +92,10 @@ describe('members', () => {
     await admitMember(TENANT, { sub: 'shared', email: 'here@example.com', name: 'Here', status: 'active' })
     expect(await findMember(OTHER, 'shared')).toBeUndefined()
     expect(await refreshMember(OTHER, 'shared', { email: 'there@example.com', name: null })).toBeUndefined()
-    expect(await updateProfile(OTHER, 'shared', { nickname: 'Intruder', bio: null })).toBeUndefined()
+    expect(await updateProfile(OTHER, 'shared', { bio: 'Intruder' })).toBeUndefined()
     const there = await admitMember(OTHER, { sub: 'shared', email: 'there@example.com', name: null, status: 'probationary' })
     expect(there.status).toBe('probationary')
-    expect(await findMember(TENANT, 'shared')).toMatchObject({ email: 'here@example.com', status: 'active', nickname: null })
+    expect(await findMember(TENANT, 'shared')).toMatchObject({ email: 'here@example.com', status: 'active', bio: null })
 
     // A referral is good on its own site alone, and nobody elsewhere can use it up.
     const referral = await createReferral(TENANT, 'shared')
@@ -109,6 +110,7 @@ describe('members', () => {
   it('roll back to nothing and forward again', async () => {
     const migrations = declaredMigrations(ROOT)!
     expect(await rollback(database.pool, migrations.directory, migrations, { to: '0' })).toEqual([
+      '0013_profiles',
       '0012_turned-down',
       '0011_advisors',
       '0010_applications',
@@ -137,6 +139,7 @@ describe('members', () => {
       '0010_applications',
       '0011_advisors',
       '0012_turned-down',
+      '0013_profiles',
     ])
   })
 })

@@ -73,6 +73,8 @@ export default defineConfig({
         FG_MEMBERS_DATA_DIR: 'e2e/.club',
         FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54422',
         E2E_POLICY: 'examples/admission',
+        // And shows its list of members to fewer than all of them.
+        E2E_POLICY_MORE: 'e2e/documents',
         E2E_SKIP_BUILD: '1',
       },
     },

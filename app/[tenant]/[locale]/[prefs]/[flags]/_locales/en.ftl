@@ -57,11 +57,15 @@ sign-in = Sign In
 
 error-title = That didn't work.
 error-access-denied = You cancelled signing in.
-error-expired = Signing in took too long. Try again.
+error-expired = That took too long, or was finished in another tab. Start again.
 error-sign-in-failed = Signing in did not work. Try again.
 error-referral-unavailable = That referral link has been used, or has expired. Ask for another.
 # For somebody who handed in the organization's application at such a moment.
 error-kept-for-later = What you wrote is kept. Joining is unavailable right now: hand it in again later.
+# Over what became of it, for a member who was choosing what to show the others and whose session had ended by the time they came back.
+you-are-signed-out = You're signed out.
+# Where the id service does not answer, on the way to signing in as well.
+account-unreachable = Your account can't be reached right now. Try again in a little while.
 error-unknown = Something went wrong. Try again.
 
 ## Becoming a member
@@ -239,18 +243,135 @@ member-roles = Roles
 # Variables:
 #   $joined (Date) - The day they became a member.
 joined-on = { DATETIME($joined, dateStyle: "long") }
-membership-note = Services you share your membership with see this and your nickname.
+membership-note = Services you share your membership with see this.
 
 ## Their profile
 
 your-profile = Your profile
-nickname = Nickname
 about-you = About You
-about-you-note = Other members see this.
 save-profile = Save Profile
 saved = Saved.
 save-failed = Couldn't save.
-session-ended = Your session ended. Sign in again.
+# Under the title: the one time the page says who sees this.
+profile-lede = The member list shows the name you go by. It shows anything else only if you add it here, or share it from your account.
+# In its place, for somebody whose membership has lapsed or is suspended.
+profile-lede-on-hold = While your membership is on hold, only people who can let new members in see your profile.
+see-your-page = See What Others See
+skills = What can you help with?
+skills-note = One thing after another, with commas: Carpentry, grant writing
+# Each answer is as good as the others: none may sound better or worse.
+notice = How much notice do you need to help out?
+notice-weeks = Three weeks or more
+notice-week = About a week
+notice-day = Ask me on the day
+notice-unsaid = I'd rather not say
+ways = How do you like to take part?
+way-computer = On a computer
+way-phone = On my phone
+way-paper = On paper
+# What it says of them, and nothing of what anybody else will do.
+way-paper-note = You'd rather read and write on paper than on a screen.
+way-talking = By talking it over
+way-talking-note = You'd rather talk something through than write it down.
+# What members knows of them: each is a box to turn on, with what it would show under it.
+shows = What else should the member list show beside your name?
+shows-note = People who can let new members in always see your roles, when you joined, and how your membership stands.
+shows-roles = My roles
+shows-since = When I became a member
+# When it could not be saved, over or under the form.
+signed-out = You're signed out. Sign in again in a new tab, then come back here and save. What you wrote is still here.
+sign-in-new-tab = Sign In in a New Tab
+not-sent = It didn't get through. Check your connection, and save again. What you wrote is still here.
+outdated = This page has been updated since you opened it. Copy what you wrote, then load the page again.
+failed = Something went wrong on our side. Save again in a little while. What you wrote is still here.
+# Variables:
+#   $box (String) - What the question is called: “About You”.
+#   $most (Number) - How many characters there is room for.
+too-long = “{ $box }” is too long. Shorten it to { $most } characters.
+# After it, once, however many are.
+still-here = What you wrote is still here.
+# Variables:
+#   $box (String) - What the question is called: “About You”.
+changed-meanwhile = “{ $box }” was changed somewhere else after you opened this page.
+# After it, once: saving a second time keeps theirs.
+save-again = To keep what you wrote here instead, save again.
+# For somebody who signed in where another member had this open.
+someone-else = This page was opened by another member, so nothing was saved.
+load-again = Load the Page Again
+# Over the form, for somebody who followed a link with something typed, and came back.
+not-saved-yet = Not saved yet.
+not-saved-yet-note = This is what you wrote before you left the page.
+discard-changes = Discard Changes
+discarded = Your changes are discarded.
+# Under the form, a part of its own: what the others see that their account keeps, as the id service said when they signed in.
+from-account = From your account
+from-account-note = Your account keeps your name. To go by another name, add a preferred name there. It shows here once you sign in again.
+goes-by = The name others see
+# On anybody's page in the member list too, over what they show.
+email-address = Email address
+phone-number = Phone number
+# Variables:
+#   $what (String) - The address, or the number.
+shown-on-page = { $what }, shown on your page
+# The same for somebody whose membership has lapsed or is suspended, whose page the others can't open.
+# Variables:
+#   $what (String) - The address, or the number.
+shown-later = { $what }, shown on your page again once your membership isn't on hold
+not-shown = Not shown on your page
+# Asks on the id service's page about those two, and nothing else: while neither is shown, and once one is.
+share-contact = Share Contact Details
+change-contact = Change What Is Shown
+# After that page, where something went wrong: a line that says whether anything changed here, and one that says why and what to do. What they chose there is kept there, whatever happens after.
+nothing-changed = Nothing was changed.
+showing-failed = Your account didn't answer as it should. Try again in a little while.
+page-unchanged = Nothing on this page changed.
+showing-someone-else = You're signed in to another account there, and what you chose was saved for that one. Sign in there as yourself, then try again.
+not-changed-yet = Your page hasn't changed yet.
+showing-unfinished = What you chose is saved in your account. It takes effect here once you sign in again.
+sign-in-again = Sign In Again
+
+## The other members
+
+# The page's title, in the sidebar too.
+member-list = Member list
+# Under the title, with a link to the reader's own profile after it.
+list-note = Every member is here by name. Anything more is there because they added it.
+# After it, for whoever may let people in.
+list-note-confirmer = You also see everyone's roles, when they joined, and how their membership stands, because you can let new members in. Other members see no more than each person shows.
+# The label of a box that narrows the list as they type.
+find = Find a member
+find-note = By name, or by a role or skill they show.
+# How many are in the list.
+# Variables:
+#   $all (Number) - How many.
+members-listed = { $all ->
+    [one] One member
+   *[other] { $all } members
+}
+# In its place, once something is typed in the box.
+# Variables:
+#   $found (Number) - How many match it.
+people-found = { $found ->
+    [0] Nobody matches that.
+    [one] One person matches.
+   *[other] { $found } people match.
+}
+# Empties the box.
+clear-find = Show Everyone
+# Under the box, where the list is longer than a page.
+find-one-page = This looks through the names on this page only.
+# In place of a name, for somebody who gave none.
+no-name = No name given
+# Beside the reader's own name.
+you = You
+# Variables:
+#   $joined (Date) - The day they became a member.
+since = Member since { DATETIME($joined, dateStyle: "long") }
+# Under the list, for whoever may let people in.
+on-hold = Memberships on hold
+on-hold-note = Members who have lapsed or are suspended. Only people who can let new members in see this part.
+# The path over the title, for someone who hears the page.
+breadcrumb = Where this page is
 
 ## Referring someone
 
