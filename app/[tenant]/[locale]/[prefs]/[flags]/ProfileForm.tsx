@@ -180,11 +180,12 @@ function Questions({ values, asked, showable: { roles, joinedAt }, opensAt, answ
         kind="several"
         asks={<Locale.Shows />}
         note={<Locale.ShowsNote />}
-        chosen={ticked(['showsRoles', 'showsSince'])}
+        chosen={ticked(['showsRoles', 'showsSince', 'showsWork'])}
         cover={answer}
         choices={[
           { name: 'showsRoles', value: 'yes', label: <Locale.ShowsRoles />, note: roles.length > 0 ? <bdi>{new Intl.ListFormat(locale, { type: 'unit' }).format(roles)}</bdi> : undefined },
           { name: 'showsSince', value: 'yes', label: <Locale.ShowsSince />, note: joinedAt ? dayIn(locale, joinedAt) : undefined },
+          { name: 'showsWork', value: 'yes', label: <Locale.ShowsWork />, note: <Locale.ShowsWorkNote /> },
         ].filter(({ name }) => asked.includes(name as Answer))}
       />
     </>

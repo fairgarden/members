@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGE_TAGS } from '@fairgarden/members/lib/languages'
-import { BLANK, byMonth, dayIn, dayNow, latestFor, lengthIn, listIn, minutesIn, minutesOf, monthIn, monthNamed, monthOf, together, typedOf, writtenIn, yearOf, type HoursKind, type Typed } from '@fairgarden/members/lib/hours-written'
+import { BLANK, byMonth, dayIn, dayNow, dayShort, latestFor, lengthIn, listIn, minutesIn, minutesOf, monthIn, monthNamed, monthOf, together, typedOf, writtenIn, yearOf, type HoursKind, type Typed } from '@fairgarden/members/lib/hours-written'
 
 const NOW = '2026-12-24T15:00'
 const typed = (more: Partial<Typed>): Typed => ({ ...BLANK, day: '2026-12-24', hours: '1', what: 'Swept the path', ...more })
@@ -70,6 +70,12 @@ describe('a day, a month, and several things', () => {
     expect([dayIn('ht', '2026-12-25'), dayIn('ht', new Date('2027-02-01T23:59:00Z')), monthIn('ht', '2026-08'), monthNamed('ht', 5)]).toEqual(['25 desanm 2026', '1ye fevriye 2027', 'out 2026', 'me'])
     expect([listIn('ht', ['janvye', 'fevriye', 'mas'], 'conjunction'), listIn('ht', ['a', 'b'], 'disjunction'), listIn('ht', ['a'], 'conjunction')]).toEqual(['janvye, fevriye ak mas', 'a oswa b', 'a'])
     expect([dayIn('en', '2026-12-25'), monthIn('es', '2026-08')]).toEqual(['December 25, 2026', 'agosto de 2026'])
+  })
+
+  it('leave out the year in a table, but where it is another', () => {
+    expect(['2026-12-25', '2025-01-02'].map((day) => dayShort('en', day, 2026))).toEqual(['Dec 25', 'Jan 2, 2025'])
+    expect(['2026-02-01', '2025-02-01'].map((day) => dayShort('ht', day, 2026))).toEqual(['1ye fevriye', '1ye fevriye 2025'])
+    expect(dayShort('es', '2026-08-03', 2026)).toBe('3 ago')
   })
 
   it('have each month by a name of its own in every language, and none in another’s', () => {

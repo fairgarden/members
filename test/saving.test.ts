@@ -9,7 +9,7 @@ const TENANT = 'one.test'
 describe('saving a profile', () => {
   useDatabase()
 
-  const nothing: Profile = { bio: null, skills: [], notice: null, ways: [], showsRoles: false, showsSince: false }
+  const nothing: Profile = { bio: null, skills: [], notice: null, ways: [], showsRoles: false, showsSince: false, showsWork: false }
   const ana = async () => (await findMember(TENANT, 'ana'))!
 
   /** A form as it is on somebody's page: what is typed in it is theirs, and the rest as it was drawn. */

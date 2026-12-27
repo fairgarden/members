@@ -1,6 +1,8 @@
+import { after } from 'next/server'
 import { cache } from 'react'
 import { findAdvisor, type Advisor } from '@fairgarden/members/lib/advisors'
 import { arrive } from '@fairgarden/members/lib/arrival'
+import { tellOfJoining } from '@fairgarden/members/lib/joining'
 import { findMember, type Member } from '@fairgarden/members/lib/members'
 import { isBeingSetUp, organizationOf, setsUp } from '@fairgarden/members/lib/organization'
 import { currentSession, type Session } from '@fairgarden/members/lib/session'
@@ -26,6 +28,8 @@ export const viewerOf = cache(async (segment: string): Promise<Viewer> => {
   const site = await siteOf(segment)
   const session = await currentSession(site)
   const [member, organization] = await Promise.all([session && memberHere(site, session), organizationOf(site.tenant)])
+  // Behind the page: nobody waits for it, and of most there is nothing to tell.
+  if (session && member?.toldIdAt == null) after(() => tellOfJoining(site, session.sub))
   const advisor = session && !member ? await findAdvisor(site.tenant, session.sub) : undefined
   return { site, session, member, advisor, settingUp: isBeingSetUp(organization) ? { theirs: session !== undefined && setsUp(organization, session.sub), kind: organization.kind, advises: organization.advises } : undefined }
 })

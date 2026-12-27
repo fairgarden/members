@@ -18,3 +18,4 @@ changed-since = Qualcun altro ha cambiato questo dopo che lei ha aperto la pagin
 not-your-own = Nessuno cambia il proprio stato o i propri ruoli.
 renewal = Rinnovo
 renewal-note = La sua organizzazione decide quando si rinnova un’iscrizione.
+membership-note = I servizi con cui condivide l’iscrizione vedono questi dati.

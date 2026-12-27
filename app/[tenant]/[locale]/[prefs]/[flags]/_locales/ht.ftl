@@ -84,7 +84,6 @@ withdraw-request = Retire demann mwen an
 turned-down = Ou te mande pou w vin manm, epi yo pa t aksepte demann ou an { $day }.
 turned-down-note = Ou ka mande ankò.
 joining-unavailable = Ou pa ka vin manm kounye a. Eseye ankò pita.
-membership = Estati manm
 member-status-probationary = Nan peryòd esè
 member-status-active = Aktif
 member-status-lapsed = Ekspire
@@ -92,7 +91,6 @@ member-status-suspended = Sispandi
 membership-status = Estati
 member-since = Manm depi
 member-roles = Wòl
-membership-note = Sèvis ou pataje estati manm ou avèk yo ap wè sa.
 
 ## Their profile
 
@@ -118,10 +116,12 @@ way-paper = Sou papye
 way-paper-note = Ou pito li ak ekri sou papye pase sou yon ekran.
 way-talking = Nan pale
 way-talking-note = Ou pito pale sou yon bagay pase ekri l.
-shows = Ki lòt bagay lis manm yo dwe montre bò kote non ou?
+shows = Ki lòt bagay lòt manm yo dwe wè?
 shows-note = Moun ki ka asepte nouvo manm toujou wè wòl ou, depi kilè ou manm, ak kijan estati manm ou ye.
 shows-roles = Wòl mwen
 shows-since = Depi kilè mwen manm
+shows-work = Sa mwen fè kòm volontè
+shows-work-note = Sou paj dakèy yo ak anba “Sa ki nouvo”: sa ou anrejistre nan twa dènye mwa yo, ak sa w ap anrejistre apati kounye a, nan pawòl ou ak jou a. Janm konbyen tan sa te pran.
 signed-out = Ou dekonekte. Konekte ankò nan yon lòt onglè, apre sa tounen isit la epi anrejistre. Sa ou te ekri a toujou la.
 sign-in-new-tab = Konekte nan yon lòt onglè
 not-sent = Li pa t rive. Tcheke koneksyon ou, epi anrejistre ankò. Sa ou te ekri a toujou la.
@@ -180,7 +180,8 @@ breadcrumb = Kote paj sa a ye
 ## Volunteer hours
 
 volunteer-hours = Lè travay volontè
-hours-lede = Anrejistre sa ou fè pou òganizasyon ou. Se sèlman ou menm ak moun ki ka asepte nouvo manm ki wè lè ou yo.
+hours-lede = Anrejistre sa ou fè pou òganizasyon ou. Se sèlman ou menm ak moun ki ka asepte nouvo manm ki wè sa, sof si ou montre li nan pwofil ou.
+hours-lede-shown = Anrejistre sa ou fè pou òganizasyon ou. Lòt manm yo wè pawòl ou ak jou a, jan ou te chwazi nan pwofil ou. Se sèlman ou menm ak moun ki ka asepte nouvo manm ki wè konbyen tan sa te pran.
 go-log-hours = Anrejistre Lè
 see-everyones-hours = Wè Lè Tout Moun
 this-month = Mwa sa a
@@ -210,8 +211,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = Gade demann yo
 your-account = Kont ou
-your-account-note = Se nan kont ou nou konsève imèl ou, non w, sèks ou, lang ou, nimewo telefòn ou ak adrès ou yo. Se la tou yo deside ki lòt moun ki ka wè yo.
-manage-account = Jere kont ou
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -374,18 +373,21 @@ dues-none = Pa gen anyen ki ekri ankò
 dues-so-far = Peye jiska kounye a
 dues-settled = Regle an pati
 parts-of = { $done } sou { $all } pati
-your-status = Estati ak wòl
+your-status = Estati ou
 your-status-lede = Sa ou ye nan òganizasyon an, ak chak fwa sa chanje.
-see-your-status = Gade Estati ak Wòl
+see-your-status = Gade Estati Ou
 send-reminder = Voye yon Rapèl
 remind-hours-gentle = Se pa tout lè travay volontè ane sa a ki ekri ankò. Si ou gentan fè kèk, ekri yo. Si se pa sa, vini lè sa bon pou ou.
 remind-hours-talk = Si li difisil pou jwenn tan pou travay volontè, di nou sa. Nou ka jwenn yon bagay ki bon pou ou.
-remind-hours-thanks = Mèsi pou tout sa ou fè. Se pa tout lè travay volontè ane sa a ki ekri ankò. Si ou gentan fè kèk, ekri yo.
+remind-hours-thanks = Se pa tout lè travay volontè ane sa a ki ekri ankò. Si ou gentan fè kèk, ekri yo. Mèsi pou tout sa ou fè.
 remind-dues-gentle = Nou poko gen anyen ki ekri pou kotizasyon ou ane sa a. Si ou te peye, di moun ki kenbe rejis la sa.
 remind-dues-gentle-some = Se pa tout kotizasyon ou ane sa a ki ekri ankò. Si ou te peye plis, di moun ki kenbe rejis la sa.
 remind-dues-talk = Si kotizasyon ane sa a difisil pou peye, di nou sa. Nou ka jwenn yon solisyon.
-remind-dues-thanks = Mèsi pou tout sa ou fè. Nou poko gen anyen ki ekri pou kotizasyon ou ane sa a. Si ou te peye, di moun ki kenbe rejis la sa.
-remind-dues-thanks-some = Mèsi pou tout sa ou fè. Se pa tout kotizasyon ou ane sa a ki ekri ankò. Si ou te peye plis, di moun ki kenbe rejis la sa.
+remind-dues-thanks = Nou poko gen anyen ki ekri pou kotizasyon ou ane sa a. Si ou te peye, di moun ki kenbe rejis la sa. Mèsi pou tout sa ou fè.
+remind-dues-thanks-some = Se pa tout kotizasyon ou ane sa a ki ekri ankò. Si ou te peye plis, di moun ki kenbe rejis la sa. Mèsi pou tout sa ou fè.
+remind-hours-line = Lè travay volontè: “{ $line }”
+remind-dues-line = Kotizasyon: “{ $line }”
+read-it = Li L
 put-away = Mete l sou Kote
 who-asks = Se òganizasyon an ki deside sa li mande.
 as-of = Jiska { $day }
@@ -412,3 +414,69 @@ roles-taken = Pa genyen ankò: { $roles }
 changed-by = { $name }, { $day }
 changed-by-operator = Moun ki jere sèvis sa a, { $day }
 changed-by-list = Nan lis òganizasyon an te kòmanse avè l la, { $day }
+
+home = Paj dakèy
+dues-asks = { $asking ->
+    [one] Yon manm ekri sou kotizasyon li.
+   *[other] { $asking } manm ekri sou kotizasyon yo.
+}
+see-dues-asks = Li Sa Yo Ekri
+app-procedure = Pwosedi
+events = Sa ki nouvo
+events-all = Tout
+reminders = Rapèl
+activity = Aktivite
+show-more = Montre Plis
+show-all-reminders = Montre Tout ({ $count })
+nothing-waits = Ou pa gen anyen pou fè kounye a.
+no-activity-yet = Lè ou menm oswa lòt yo fè travay volontè, l ap parèt la a.
+cannot-show = Nou pa ka montre tout bagay la a kounye a. Louvri paj la ankò talè.
+rules-changed = Yon nouvo vèsyon règ òganizasyon ou yo an vigè.
+show-older = Montre Sa ki Pi Ansyen
+back-to-newest = Tounen nan Sa ki Pi Nouvo
+up-to = Jiska { $day }
+that-is-all = Se tout sa ki genyen nan twa dènye mwa yo.
+everybodys-hours = Lè travay volontè tout moun
+everybodys-note = Douz dènye mwa ki fini yo, chak awondi a { $step }. Yon espas vid se yon mwa ki gen lè ki piti anpil, oswa kote mwens pase { $few } manm anrejistre lè.
+too-few-months = Lè { $few } manm oswa plis ekri lè travay volontè pandan kèk mwa, yon grafik lè tout moun ap parèt la a.
+column-about-hours = Lè, anviwon
+your-latest-hours = Lè ou anrejistre dènyèman
+column-day = Jou
+column-what = Kisa
+column-how-long = Konbyen tan
+see-all-your-hours = Gade Tout Lè Ou Yo
+dues-this-year = Kotizasyon tout moun ane sa a
+the-members = Manm
+members-now = Manm kounye a
+joined-this-year = Antre ane sa a
+see-member-list = Gade Lis Manm yo
+your-hours = Lè ou yo
+no-hours-yet = Ou poko anrejistre okenn lè travay volontè ane sa a.
+about-length = anviwon { $length }
+your-busiest = Mwa ou te travay plis la: { $month }, { $length }
+their-busiest = Mwa tout moun te travay plis la: { $month }, { $length }
+column-month = Mwa
+column-hours = Lè
+show-table = Montre kòm Tablo
+hide-table = Kache Tablo a
+you-logged = Ou anrejistre { $length }: { $what }
+logged-for-you = Yo anrejistre { $length } pou ou: { $what }
+volunteered = te fè travay volontè: { $what }
+another-member = Yon lòt manm
+others = { $others ->
+    [one] yon lòt moun
+   *[other] { $others } lòt moun
+}
+together-with = Ansanm ak { $name }
+together-with-another = Ansanm ak yon lòt manm
+lately-note = Nan lòt yo, ou wè sèlman moun ki chwazi montre sa yo fè. Ou menm tou ou ka fè sa.
+on-your-phone = Mete sa sou telefòn ou
+on-your-phone-note = Apre sa, l ap nan mitan aplikasyon ou yo, sou yon telefòn oswa yon òdinatè, epi l ap louvri nan pwòp fenèt li.
+on-iphone = iPhone oswa iPad
+on-iphone-how = Nan Safari, peze Share, apre sa “Add to Home Screen”, epi “Add”.
+on-android = Android
+on-android-how = Nan Chrome, louvri meni ki gen twa pwen an, peze “Add to Home screen”, epi “Install”.
+on-computer = Òdinatè
+on-computer-how = Nan Chrome oswa Edge, peze bouton pou enstale ki nan bout ba adrès la. Nan Safari sou yon Mac, louvri meni File, epi chwazi “Add to Dock”.
+install = Enstale
+installed = Fini. Li nan mitan aplikasyon ou yo kounye a.

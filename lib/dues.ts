@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, lt, ne, sql } from 'drizzle-orm'
 import { db, type Transaction } from './db.ts'
 import { isSameWay, keptAs, paidOf, partsOf, standOf, wayFor, type KeptWay, type Paid, type Stand, type Way } from './dues-ways.ts'
 import type { DuesState, WrittenDues } from './dues-written.ts'
@@ -172,6 +172,12 @@ export const askForArrangement = async (tenant: string, sub: string, year: numbe
 
 export const takeAskBack = async (tenant: string, sub: string, year: number): Promise<void> => {
   await (await db()).delete(duesAsked).where(and(eq(duesAsked.tenant, tenant), eq(duesAsked.sub, sub), eq(duesAsked.year, year)))
+}
+
+/** How many wrote for another arrangement and have no answer yet, whichever year it is for: for whoever keeps the record, but for what they wrote themselves. */
+export const countDuesAsks = async (tenant: string, but: string): Promise<number> => {
+  const [row] = await (await db()).select({ asking: count() }).from(duesAsked).innerJoin(members, and(eq(members.tenant, duesAsked.tenant), eq(members.sub, duesAsked.sub))).where(and(eq(duesAsked.tenant, tenant), ne(duesAsked.sub, but)))
+  return row.asking
 }
 
 /** Who asked for something else for a year before this one, and has no answer yet: those of everybody, the last year first. */

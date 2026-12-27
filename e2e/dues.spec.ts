@@ -4,7 +4,7 @@ import { expect, type Browser, type BrowserContextOptions, type Page } from '@pl
 import pg from 'pg'
 import { yearNow } from '../lib/hours-written.ts'
 import { AS_OF } from '../test/helpers/clock.ts'
-import { arrived, signIn, test, uniqueEmail } from './people'
+import { arrived, atHome, signIn, test, uniqueEmail } from './people'
 
 /** Going by documents that have dues, kept by a treasurer, and that ask things of good standing: see e2e/documents. */
 const CLUB = 'http://localhost:3122'
@@ -170,8 +170,6 @@ test.describe('dues', () => {
       await mine.goto('/dues')
       await expect(sections(mine)).toContainText(`Recorded by ${nameOf(keeper)}`)
       await expect(mine.getByRole('button', { name: 'Ask for Another Arrangement' })).toHaveCount(0)
-      await mine.goto('/')
-      await expect(sections(mine)).toContainText('Dues: Paid')
       // On paper from now on, with how many there are and what they paid.
       await page.goto('/dues/everyone')
       await expect(page.getByText('Only members who have paid')).toBeHidden()
@@ -516,7 +514,7 @@ test.describe('dues', () => {
     const other = await context.newPage()
     await signIn(other, uniqueEmail('nodues'))
     await other.getByRole('button', { name: 'Join' }).click()
-    await expect(other.getByRole('heading', { name: 'Membership' })).toBeVisible()
+    await atHome(other)
     await expect(other.getByRole('link', { name: 'Dues' })).toHaveCount(0)
     await other.goto('/dues')
     await expect(other).toHaveURL('http://localhost:3120/')
@@ -550,7 +548,7 @@ test.describe('status and roles', () => {
 
       const mine = await somebody(browser, ana, { javaScriptEnabled })
       await mine.goto('/')
-      await mine.getByRole('link', { name: 'See Status and Roles' }).click()
+      await mine.getByRole('link', { name: 'See Your Status' }).click()
       await expect(sections(mine)).toContainText('No longer: Gardener')
       await expect(sections(mine)).toContainText('New role: Keeper of bees')
       await expect(sections(mine)).toContainText(`${nameOf(officer)}, `)
@@ -666,7 +664,13 @@ test('a reminder is on their first page until they put it away, and once a month
   await expect(page.getByRole('checkbox', { name: nameOf(ana) })).toHaveCount(0)
 
   const mine = await somebody(browser, ana)
+  // The line they wrote is first, and leads to all of it, where it can be put away.
+  await expect(sections(mine)).toContainText(/Dues: “\u2068?Come by on Sunday\u2069?”/)
+  await expect(sections(mine)).toContainText(nameOf(keeper))
+  await mine.getByRole('main').getByRole('tabpanel').getByRole('link', { name: 'Read It' }).click()
+  await expect(mine).toHaveURL('/events/reminders')
   await expect(sections(mine)).toContainText("If this year's dues are hard to pay, tell us. We can work something out.")
+  await expect(sections(mine).getByRole('link', { name: 'Dues', exact: true })).toHaveAttribute('href', '/dues')
   await expect(sections(mine)).toContainText('Come by on Sunday')
   await mine.getByRole('button', { name: 'Put Away' }).click()
   await expect(mine.getByText('Come by on Sunday')).toHaveCount(0)
@@ -779,8 +783,8 @@ test.describe('the pages of it', () => {
     }
     // From one page to the next, what is on both is where it was.
     await page.goto('/profile')
-    // A reminder of dues is there only once anything is due.
-    for (const [name, says] of [['Dues', "What this year's dues are"], ['Membership', MONTH <= 3 ? /^Volunteer hours:/ : 'See you Sunday']] as const) {
+    // On the first page the title under what waits and what was done: as much room as those have, of whatever there is.
+    for (const name of ['Dues', 'Home'] as const) {
       let let_ = () => {}
       const held = new Promise<void>((resolve) => (let_ = resolve))
       await page.route('**/*', async (route) => {
@@ -788,13 +792,13 @@ test.describe('the pages of it', () => {
         await route.continue()
       })
       await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name, exact: true }).click()
-      const line = page.locator('main').getByText(says).last()
-      await expect(page.getByRole('heading', { level: 1, name }).last()).toBeVisible()
-      const before = await line.boundingBox()
+      const line = name === 'Dues' ? page.locator('main').getByText("What this year's dues are") : page.locator('main h2')
+      await expect(page.getByRole('heading', { level: 1, name: name === 'Home' ? nameOf(both) : name }).last()).toBeVisible()
+      const before = await line.last().boundingBox()
       let_()
       await page.unrouteAll({ behavior: 'wait' })
       await arrived(page)
-      expect((await page.locator('main').getByText(says).boundingBox())?.y, name).toBeCloseTo(before!.y, 0)
+      expect((await line.nth(name === 'Dues' ? 0 : 1).boundingBox())?.y, name).toBeCloseTo(before!.y, 0)
     }
   })
 })

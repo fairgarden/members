@@ -19,7 +19,7 @@ export async function StatusPage({ params }: { params: PageProps['params'] }) {
   return (
     <Page title={<Locale.YourStatus />} lede={<Locale.YourStatusLede />}>
       <MembershipFacts status={member.status} joinedAt={member.joinedAt} roles={member.roles} />
-      <Note>{confirms ? <OwnNote site={site} sub={member.sub} locale={locale} /> : <Locale.MembershipNote />}</Note>
+      <Note>{confirms ? <OwnNote site={site} sub={member.sub} locale={locale} /> : <LocaleStatus.MembershipNote />}</Note>
       <Changes changes={changes} locale={locale} />
       <GoodStanding asks={asks} locale={locale} isTheirs />
       {renewal.length > 0 ? (

@@ -13,7 +13,7 @@ some-written-down = Whoever has paid a part reads that not all of it is written 
 once-a-month = Reminded already this month:
 which-words = Which words?
 your-line = A line of your own
-your-line-note = You can leave this empty. They read it as you write it.
+your-line-note = You can leave this empty. They read it as you write it: on their first page in place of the words you picked, and below those once they open it.
 # Variables:
 #   $count (Number) - How many were sent.
 reminders-sent =

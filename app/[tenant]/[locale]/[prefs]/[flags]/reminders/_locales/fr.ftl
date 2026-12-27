@@ -10,7 +10,7 @@ some-written-down = Une personne qui a déjà payé une partie lit que sa cotisa
 once-a-month = Déjà prévenus ce mois-ci :
 which-words = Quels mots ?
 your-line = Une ligne de vous
-your-line-note = Vous pouvez laisser ceci vide. La personne le lira comme vous l’écrivez.
+your-line-note = Vous pouvez laisser ceci vide. La personne le lira comme vous l’écrivez : sur sa première page à la place des mots que vous avez choisis, et sous ceux-ci quand elle l’ouvre.
 reminders-sent =
     { $count ->
         [0] Personne n’a reçu de rappel.

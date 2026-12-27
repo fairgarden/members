@@ -15,12 +15,13 @@ import { Portrait } from '@fairgarden/members/lib/ui/Portrait'
 export function PersonHeader({
   person,
   isInList,
-  actions,
+  beside,
 }: {
   person?: Pick<Listed, 'name' | 'joinedAt' | 'roles'>
   /** They came by the list. Not somebody who may not see it, on their own page: they came from their profile. */
   isInList: boolean
-  actions?: ReactNode
+  /** Beside their name. */
+  beside?: ReactNode
 }) {
   const locale = useLocale()
   const path = useText(Locale.Breadcrumb)
@@ -31,6 +32,7 @@ export function PersonHeader({
       breadcrumb={<Breadcrumb items={[isInList ? { label: <Locale.MemberList />, href: '/list' } : { label: <Locale.YourProfile />, href: '/profile' }]} current={name} aria-label={path} overflowLabel={path} renderLink={(href) => <Link href={href} />} />}
       avatar={person ? portrait : <Skeleton shape="round">{portrait}</Skeleton>}
       title={name}
+      status={beside}
       facts={
         person && (person.joinedAt || person.roles.length > 0) ? (
           <>
@@ -48,7 +50,6 @@ export function PersonHeader({
           </>
         ) : undefined
       }
-      actions={actions}
     />
   )
 }

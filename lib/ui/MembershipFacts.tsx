@@ -9,7 +9,8 @@ import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { useIndicators, useLocale } from '@fairgarden/members/lib/link'
 import type { Member } from '@fairgarden/members/lib/members'
 
-const STATUSES: Record<Member['status'], { badge: BadgeStatus; name: (gender: Gender) => ReactNode }> = {
+/** What each status is called, and which of the design system's its shape and color are. */
+export const STATUSES: Record<Member['status'], { badge: BadgeStatus; name: (gender: Gender) => ReactNode }> = {
   probationary: { badge: 'info', name: () => <Locale.MemberStatusProbationary /> },
   active: { badge: 'success', name: (gender) => <Locale.MemberStatusActive gender={gender} /> },
   lapsed: { badge: 'warning', name: () => <Locale.MemberStatusLapsed /> },

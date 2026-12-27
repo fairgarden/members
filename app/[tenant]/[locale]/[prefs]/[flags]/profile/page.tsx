@@ -8,12 +8,14 @@ import { href, idHref, signInHref, type Place } from '@fairgarden/members/lib/hr
 import { Link } from '@fairgarden/members/lib/link'
 import { canShow } from '@fairgarden/members/lib/auth'
 import { calledBy } from '@fairgarden/members/lib/listing'
+import { hasTag } from '@fairgarden/members/lib/meetings'
 import { memberOf, type PageProps } from '@fairgarden/members/lib/member-page'
 import { typedOf } from '@fairgarden/members/lib/profile'
 import { drawnFor } from '@fairgarden/members/lib/saving'
 import { SHOWING_ID, toldOfShowing } from '@fairgarden/members/lib/shown'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { AnswerList } from '@fairgarden/members/lib/ui/AnswerList'
+import { CodeWay } from '@fairgarden/members/lib/ui/CodeWay'
 import { FromAccount } from '@fairgarden/members/lib/ui/FromAccount'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { pageOf } from '@fairgarden/members/lib/username'
@@ -40,7 +42,7 @@ export default async function ProfilePage({ params }: PageProps) {
   const [kept, shows, told] = member ? await Promise.all([findAnswers(member.tenant, member.sub), canShow(site), toldOfShowing()]) : []
   // The form is in the same place on the page either way: React finds by that which one an answer is for.
   return (
-    <Page title={<Locale.YourProfile />} lede={!member || inStanding(member) ? <Locale.ProfileLede /> : <Locale.ProfileLedeOnHold />}>
+    <Page title={<Locale.YourProfile />} beside={member && inStanding(member) && hasTag(member) ? <CodeWay /> : undefined} lede={!member || inStanding(member) ? <Locale.ProfileLede /> : <Locale.ProfileLedeOnHold />}>
       {member && inStanding(member) ? (
         <Stack row>
           <Button render={<Link href={pageOf(member)} />} nativeButton={false}>

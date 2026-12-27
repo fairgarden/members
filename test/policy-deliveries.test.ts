@@ -75,5 +75,8 @@ describe('what came', () => {
     // Which was the last to be adopted, for a deployment that has had none of its own yet.
     expect(await store.last('one.test')).toMatchObject({ base: 'a', version: 3 })
     expect(await store.last('two.test')).toBeUndefined()
+    // Which is when the first page says that there are new rules.
+    expect(await on.adoptedLast('one.test')).toEqual(at(3))
+    expect(await on.adoptedLast('two.test')).toBeUndefined()
   })
 })

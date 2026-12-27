@@ -18,3 +18,4 @@ changed-since = 您開啟此頁面後，別人做了更改。請重新載入，�
 not-your-own = 沒有人可以更改自己的狀態或職務。
 renewal = 續期
 renewal-note = 會員資格何時續期，由您的組織決定。
+membership-note = 您選擇分享會員資格的服務，可以看到這項資料。

@@ -31,7 +31,7 @@ const NOBODY = '-'
 
 /** The rewrites, for `beforeFiles`: in the language the address has, where it has one. */
 export const unreadRewrites = (): { source: string; destination: string }[] => [
-  { source: `/:apart(api|auth|brand|_next)/:unread(${UNREAD})`, destination: `/:apart/${NOBODY}` },
+  { source: `/:apart(api|auth|brand|manifest|_next)/:unread(${UNREAD})`, destination: `/:apart/${NOBODY}` },
   { source: `/:locale(${LANGUAGE_TAGS.map((tag) => tag.replaceAll('-', '\\-')).join('|')})/:unread(${UNREAD})`, destination: `/:locale/${NOBODY}` },
   { source: `/:unread(${UNREAD})`, destination: `/${NOBODY}` },
 ]

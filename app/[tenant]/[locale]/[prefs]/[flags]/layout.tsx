@@ -6,19 +6,17 @@ import { Ground } from '@fairgarden/design/foundations/ground'
 import { ClientProvider } from '@fairgarden/design/utils/ClientProvider'
 import { DocumentHead } from '@fairgarden/design/utils/document'
 import { isAdministrator } from '@fairgarden/members/lib/administrator'
+import { getConfig } from '@fairgarden/members/lib/config'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
-import { isAskedByFriend } from '@fairgarden/members/lib/friends'
-import { countAsked } from '@fairgarden/members/lib/hours'
+import { GROUND } from '@fairgarden/members/lib/ground'
+import { appleIcon } from '@fairgarden/members/lib/manifest'
+import { NOTHING_WAITS, waitsFor } from '@fairgarden/members/lib/waits'
 import { href, idHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import { listAccess } from '@fairgarden/members/lib/list-access'
 import { calledBy } from '@fairgarden/members/lib/listing'
-import { duesStandOf } from '@fairgarden/members/lib/dues'
-import { shownOf } from '@fairgarden/members/lib/dues-ways'
-import { dayNow, yearOf } from '@fairgarden/members/lib/hours-written'
 import { duesHere, isKeeper } from '@fairgarden/members/lib/keeper'
-import { remindersFor } from '@fairgarden/members/lib/reminders'
-import { claimedOf, metBy, nameToAnybody } from '@fairgarden/members/lib/meetings'
+import { hasTag } from '@fairgarden/members/lib/meetings'
 import { brandOf } from '@fairgarden/members/lib/site-brand'
 import { Frame } from '@fairgarden/members/lib/ui/Frame'
 import { nameOf } from '@fairgarden/members/lib/members'
@@ -26,6 +24,7 @@ import { inStanding } from '@fairgarden/members/lib/standing'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 
 import { Locale, LocaleProvider } from './_locales'
+import { happenedLately } from './events/_ui/happened'
 
 export async function generateMetadata({
   params,
@@ -37,10 +36,15 @@ export async function generateMetadata({
   const brand = await brandOf(site, { tenant, locale })
   const members = await Locale.Members.text()
   const title = brand ? `${brand.name} ${members}` : members
+  const apple = appleIcon(getConfig().clientId, { tenant })
   return {
     // Each page under it says which it is.
     title: { default: title, template: `%s · ${title}` },
     description: await Locale.MembersDescription.text(),
+    // What it is among a device's apps: see `lib/manifest.ts`.
+    manifest: href(`/manifest/${locale}`, { tenant }),
+    appleWebApp: { capable: true, title: brand?.name ?? members },
+    ...(apple ? { icons: { apple } } : {}),
   }
 }
 
@@ -61,9 +65,6 @@ export const generateStaticParams = indicators.generateStaticParams
 // learn that from.
 export const dynamic = 'force-dynamic'
 
-/** Every page is on this one: what tells this app from the others on its site. */
-const GROUND = 'heather'
-
 /**
  * The root layout sits below all four segments, as id's does, so the theme
  * can go on <html>, where the design system reads it: `data-theme` forces a
@@ -72,19 +73,15 @@ const GROUND = 'heather'
 export default indicators.layout(async ({ children, params, locale, prefs }) => {
   const place: Place = { tenant: String(params.tenant), locale }
   const { site, session, member } = await viewerOf(place.tenant)
-  const answers = member && inStanding(member) ? member : undefined
-  const [confirms, administers, { isOpen: seesList }, asked, claimed, met, dues, keepsDues, reminders] = await Promise.all([
+  const [confirms, administers, { isOpen: seesList }, dues, keepsDues, waits, lately] = await Promise.all([
     isConfirmer(place.tenant),
     isAdministrator(place.tenant),
     listAccess(place.tenant),
-    answers ? countAsked(site.tenant, answers.sub) : 0,
-    answers ? claimedOf(site.tenant, answers.sub) : [],
-    member ? metBy(site.tenant, member.sub) : [],
-    duesHere(place.tenant).then(async (said) => (said && member ? shownOf((await duesStandOf(site.tenant, member, said)).stand) : null)),
+    duesHere(place.tenant),
     isKeeper(place.tenant),
-    answers ? remindersFor(site, answers) : [],
+    waitsFor(place.tenant),
+    happenedLately(place.tenant, locale),
   ])
-  const isFriendAsking = answers && seesList ? await isAskedByFriend(site.tenant, answers.sub) : false
   return (
     // The ground is on <html> too, for what is outside the body: the gutter
     // the scrollbar has to itself, and past the end of the page.
@@ -99,14 +96,16 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
             brand={await brandOf(site, place)}
             member={
               member
-                ? { name: nameOf(member), id: member.id, goesBy: calledBy(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles, confirms, seesList, isAsked: asked > 0, claimed, isFriendAsking, met: met.filter(({ isConfirmed }) => !isConfirmed), hasTag: member.username !== null && nameToAnybody(member) !== null, dues, keepsDues, reminders }
+                ? { name: nameOf(member), id: member.id, goesBy: calledBy(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles, confirms, seesList, hasTag: inStanding(member) && hasTag(member), showsWork: member.showsWork, owes: dues !== undefined, keepsDues, waits: waits ?? NOTHING_WAITS, happened: lately?.length ?? 0 }
                 : null
             }
             administers={administers}
             account={
               session
                 ? {
-                    who: session.email ?? session.name ?? (member ? nameOf(member) : null),
+                    name: (member && calledBy(member)) ?? session.name,
+                    email: session.email ?? null,
+                    refers: member !== undefined,
                     services: idHref(site.issuer, '', locale),
                     account: idHref(site.issuer, '/account', locale),
                     signOut: href('/auth/logout', place),

@@ -10,7 +10,7 @@ some-written-down = 已付一部分的人會讀到：會費還沒有全部記錄
 once-a-month = 本月已提醒過：
 which-words = 用哪種說法？
 your-line = 您自己寫一行
-your-line-note = 可以留空。對方會看到您寫的原文。
+your-line-note = 可以留空。對方會看到您寫的原文：在首頁上代替您選的說法，打開後顯示在那段話下面。
 reminders-sent =
     { $count ->
         [0] 沒有提醒任何人。

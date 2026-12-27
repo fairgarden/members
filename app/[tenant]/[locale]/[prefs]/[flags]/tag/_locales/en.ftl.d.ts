@@ -58,6 +58,14 @@ export interface Messages {
    */
   NoAddressNote: Message<Record<never, never>>
   /**
+   * In its place while the id service has yet to say it.
+   *
+   * ```ftl
+   * address-coming = It comes by itself. Load this page again in a minute.
+   * ```
+   */
+  AddressComing: Message<Record<never, never>>
+  /**
    * Over what somebody who is no member reads at that address.
    *
    * ```ftl

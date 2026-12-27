@@ -471,13 +471,16 @@ describe('dues, status and reminders', () => {
     })
 
     it('has whoever still waits for an answer from a year that is over', async () => {
-      const { askForArrangement, askingBefore, recordDues } = app.dues
+      const { askForArrangement, askingBefore, countDuesAsks, recordDues } = app.dues
       for (const sub of ['ana', 'bo']) await add(sub)
       await askForArrangement(TENANT, 'ana', YEAR - 1, 'Could I pay in June?')
       await askForArrangement(TENANT, 'bo', YEAR, 'Later')
+      // Of whichever year, but for what whoever reads the number wrote themselves.
+      expect(await Promise.all([countDuesAsks(TENANT, 'tess'), countDuesAsks(TENANT, 'bo'), countDuesAsks('other.test', 'tess')])).toEqual([2, 1, 0])
       expect((await askingBefore(TENANT, YEAR)).map(({ name, year }) => [name, year])).toEqual([['ana', YEAR - 1]])
       await recordDues(TENANT, 'tess', 'ana', YEAR - 1, { ...nothing, state: 'waived' }, 0)
       expect(await askingBefore(TENANT, YEAR)).toEqual([])
+      expect(await countDuesAsks(TENANT, 'tess')).toBe(1)
     })
 
     it('goes with a member who leaves the table, and is in nothing that another service is told', async () => {

@@ -84,7 +84,7 @@ export interface Messages {
   YourLine: Message<Record<never, never>>
   /**
    * ```ftl
-   * your-line-note = You can leave this empty. They read it as you write it.
+   * your-line-note = You can leave this empty. They read it as you write it: on their first page in place of the words you picked, and below those once they open it.
    * ```
    */
   YourLineNote: Message<Record<never, never>>

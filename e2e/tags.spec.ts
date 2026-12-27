@@ -74,13 +74,16 @@ for (const javaScriptEnabled of [true, false]) {
     await expect(newcomer.getByText(`${maya.name} hasn't confirmed yet that you met.`)).toBeVisible()
     await expect(newcomer.getByText('referred you')).toHaveCount(0)
 
-    // The member is asked on their first page.
+    // The member is asked on their first page, and answers on the page of what waits for them.
     await maya.page.goto('/')
+    await maya.page.getByRole('tabpanel').getByRole('link', { name: 'Answer Them' }).click()
+    await expect(maya.page).toHaveURL('/events/reminders')
     await expect(maya.page.getByRole('heading', { name: 'Did you meet Robin?' })).toBeVisible()
     await maya.page.getByRole('button', { name: 'We Met', exact: true }).click()
     await expect(maya.page.getByText('You referred Robin for membership.')).toBeVisible()
     await expect(maya.page.getByRole('button', { name: 'We Met', exact: true })).toHaveCount(0)
-    await maya.page.goto('/')
+    await maya.page.goto('/events/reminders')
+    await expect(main(maya.page)).toContainText('Nothing waits for you.')
     await expect(maya.page.getByRole('heading', { name: 'Did you meet Robin?' })).toHaveCount(0)
 
     await newcomer.reload()
@@ -111,14 +114,16 @@ test('where joining is at once, a member can still be confirmed after, and a no 
   await newcomer.getByRole('button', { name: `I Met ${bo.name}` }).click()
   await expect(newcomer).toHaveURL(`${MEMBERS}/`)
   await join(newcomer)
+  // On their own page of what waits, once they are a member.
+  await newcomer.goto('/events/reminders')
   const waiting = (name: string) => newcomer.getByText(`${name} hasn't confirmed yet that you met.`)
   await expect(waiting(maya.name)).toBeVisible()
-  await bo.page.goto('/')
+  await bo.page.goto('/events/reminders')
   await bo.page.getByRole('button', { name: "We Didn't Meet" }).click()
   await expect(bo.page.getByText("Kept: you didn't meet.")).toBeVisible()
   await newcomer.reload()
   await expect(waiting(bo.name)).toBeVisible()
-  await maya.page.goto('/')
+  await maya.page.goto('/events/reminders')
   await maya.page.getByRole('button', { name: 'We Met', exact: true }).click()
   await expect(maya.page.getByText(/^You referred /)).toBeVisible()
   await newcomer.reload()
@@ -262,7 +267,7 @@ for (const javaScriptEnabled of [true, false]) {
     await bo.page.getByRole('button', { name: 'Add as a Friend' }).click()
     await expect(bo.page.getByText(`You asked ${maya.name} to be friends.`)).toBeVisible()
     await maya.page.goto('/')
-    await maya.page.getByRole('link', { name: 'Answer them' }).click()
+    await maya.page.getByRole('link', { name: 'Answer Them' }).click()
     await expect(maya.page).toHaveURL('/friends')
     await maya.page.getByRole('button', { name: 'Add as a Friend' }).click()
     await expect(maya.page.locator('#friends')).toContainText(bo.name)
@@ -369,7 +374,7 @@ test('what somebody pressed and walked away from is never said by whoever signs 
   await signIn(shared, next)
   expect(await query('select * from members_meetings where sub = $1', [next])).toEqual([])
   await expect(main(shared)).not.toContainText(maya.name)
-  await maya.page.goto('/')
+  await maya.page.goto('/events/reminders')
   await expect(maya.page.getByRole('heading', { name: /^Did you meet/ })).toHaveCount(0)
   // Nor does it lead anybody somewhere else than they were going.
   const again = await press()
@@ -391,7 +396,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(newcomer).toHaveURL('/')
     }
     const asks = async ({ page }: { page: Page }) => {
-      await page.goto('/')
+      await page.goto('/events/reminders')
       return page.getByRole('heading', { name: 'Did you meet Robin?' }).count()
     }
     await sayMet(newcomer, maya, email)
@@ -531,7 +536,7 @@ test('an answer says what came of it, where it was asked, and nothing moves for 
       .locator('h1, h2, dt, p, button, div > a')
       .evaluateAll((all) => all.filter((one) => one.closest('[aria-busy]') || !one.closest('[inert]')).map((one) => `${one.tagName} ${Math.round(one.getBoundingClientRect().top)}`))
   // On its way, the page has room for the questions already.
-  await page.goto('/hours')
+  await page.goto('/')
   let letGo = () => {}
   const held = new Promise<void>((resolve) => (letGo = resolve))
   await page.route(
@@ -542,16 +547,14 @@ test('an answer says what came of it, where it was asked, and nothing moves for 
       await route.continue()
     }
   )
-  await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Membership', exact: true }).click()
+  await page.getByRole('tabpanel').getByRole('link', { name: 'Answer Them' }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Reminders' })).toBeVisible()
   await expect(page.locator('main [aria-busy=true]').first()).toBeAttached()
   const before = await tops()
   letGo()
   await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
   const drawn = await tops()
-  // The two questions, and what is under them: their account, or the advisors that another test may have.
-  const parts = (all: string[]) => all.filter((one) => one.startsWith('H2')).slice(0, 3)
-  expect(parts(drawn)).toHaveLength(3)
-  expect(parts(drawn)).toEqual(parts(before))
+  expect(drawn).toEqual(before)
   await page.unrouteAll({ behavior: 'wait' })
 
   const question = (name: string) => main(page).getByRole('region', { name: `Did you meet ${name}?` })
@@ -562,7 +565,7 @@ test('an answer says what came of it, where it was asked, and nothing moves for 
   await yes.click()
   await expect(question('Robin')).toContainText('You referred Robin for membership.')
   await expect(question('Robin')).toBeFocused()
-  expect(parts(await tops())).toEqual(parts(drawn))
+  expect((await tops()).filter((one) => one.startsWith('H2'))).toEqual(drawn.filter((one) => one.startsWith('H2')))
   await question('Sam').getByRole('button', { name: "We Didn't Meet" }).click()
   await expect(question('Sam')).toContainText("Kept: you didn't meet.")
   await expect(question('Sam')).toBeFocused()

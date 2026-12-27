@@ -47,5 +47,5 @@ export async function away(place: Place, id: string, form: FormData): Promise<vo
     await putAway(site.tenant, member.sub, String(id))
     revalidatePath(href('/', place), 'layout')
   }
-  redirect(href('/', place))
+  redirect(href('/events/reminders', place))
 }

@@ -2,11 +2,13 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { applicantOf, factsIn, standingOf } from '@fairgarden/members/lib/admission'
 import { findAdvisor, noLongerAdvises } from '@fairgarden/members/lib/advisors'
 import { answersIn, forgetAnswers, keepAnswers, valuesOf } from '@fairgarden/members/lib/answers'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { href, type Place } from '@fairgarden/members/lib/href'
+import { tellOfJoining } from '@fairgarden/members/lib/joining'
 import {
   admitMember,
   applyToJoin,
@@ -45,6 +47,8 @@ const admit = async (site: Site, joining: Joining, how?: { asked: boolean }) => 
   const advised = await findAdvisor(site.tenant, joining.sub)
   await admitMember(site.tenant, joining, how)
   if (advised) await signInAgain(site, joining.sub)
+  // Let in by somebody else, they may not be here for a while, and have a name tag from now on.
+  after(() => tellOfJoining(site, joining.sub))
 }
 
 /** An advisor stops being one. */

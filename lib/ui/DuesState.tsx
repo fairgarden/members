@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
-import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Badge, type BadgeStatus } from '@fairgarden/design/feedback/badge'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import type { Shown } from '@fairgarden/members/lib/dues-ways'
-import { Link } from '@fairgarden/members/lib/link'
 
 const STATES: Record<Exclude<Shown['state'], 'none'>, { badge: BadgeStatus; name: ReactNode }> = {
   paid: { badge: 'success', name: <Locale.DuesPaid /> },
@@ -30,15 +28,4 @@ export const DuesStands = ({ state, done, all, countClassName }: Shown & { count
       </>
     ) : null}
   </>
-)
-
-/** On a member's first page: how this year's dues stand, for them alone. */
-export const DuesLine = (shown: Shown) => (
-  <p>
-    <TextLink render={<Link href="/dues" />}>
-      <Locale.Dues />
-    </TextLink>
-    {': '}
-    <DuesStands {...shown} />
-  </p>
 )

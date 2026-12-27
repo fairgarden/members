@@ -18,3 +18,4 @@ changed-since = 이 페이지를 여신 뒤에 다른 사람이 바꾸었습니�
 not-your-own = 자신의 상태나 역할은 아무도 직접 바꾸지 않습니다.
 renewal = 갱신
 renewal-note = 회원 자격을 언제 갱신할지는 단체에서 정합니다.
+membership-note = 회원 자격을 공유하시는 서비스에서는 이 정보를 볼 수 있습니다.

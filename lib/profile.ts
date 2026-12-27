@@ -24,10 +24,12 @@ export interface Profile {
   /** What the others see beside their name that they did not write here: off until they turn it on. */
   showsRoles: boolean
   showsSince: boolean
+  /** On the others' first page, what they volunteered for: their words and the day, never how long. */
+  showsWork: boolean
 }
 
 /** Each answer in the form, down the page. A box is one of its own, so that ticking one says nothing of the others. */
-export const ANSWERS = ['bio', 'skills', 'notice', 'way-computer', 'way-phone', 'way-paper', 'way-talking', 'showsRoles', 'showsSince'] as const
+export const ANSWERS = ['bio', 'skills', 'notice', 'way-computer', 'way-phone', 'way-paper', 'way-talking', 'showsRoles', 'showsSince', 'showsWork'] as const
 export type Answer = (typeof ANSWERS)[number]
 
 /** The form as it stands: words as they were typed, and `yes` or nothing for a box. */
@@ -86,6 +88,7 @@ export const typedOf = (profile: Profile, locale: string): Typed => {
     'way-talking': box(profile.ways.includes('talking')),
     showsRoles: box(profile.showsRoles),
     showsSince: box(profile.showsSince),
+    showsWork: box(profile.showsWork),
   }
 }
 
@@ -112,6 +115,7 @@ export const profileIn = (typed: Typed): Profile => ({
   ways: WAYS.filter((way) => typed[`way-${way}`] === 'yes'),
   showsRoles: typed.showsRoles === 'yes',
   showsSince: typed.showsSince === 'yes',
+  showsWork: typed.showsWork === 'yes',
 })
 
 /** Where in a profile an answer is kept. */

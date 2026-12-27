@@ -1,0 +1,37 @@
+.waits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-5);
+}
+
+.nothing {
+  margin: 0;
+}
+
+.nothing:not(:only-child) {
+  display: none;
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-px-2-5) var(--size-px-5);
+  padding-block: var(--size-px-3);
+  border-block-end: var(--border-size-1) solid var(--role-hairline);
+}
+
+.line:first-child {
+  border-block-start: var(--border-size-1) solid var(--role-hairline);
+}
+
+.line > p {
+  margin: 0;
+}

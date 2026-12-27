@@ -1,38 +1,39 @@
 'use client'
 
-import { Button } from '@fairgarden/design/actions/button'
-import { Link as TextLink } from '@fairgarden/design/actions/link'
-import { Avatar, AvatarFallback } from '@fairgarden/design/feedback/avatar'
-import { Field, FieldLabel } from '@fairgarden/design/forms/field'
+import {
+  AccountMenu as Menu,
+  AccountMenuAction,
+  AccountMenuLink,
+  AccountMenuLinks,
+  AccountMenuPreference,
+  AccountMenuPreferences,
+} from '@fairgarden/design/navigation/account-menu'
 import { Select } from '@fairgarden/design/forms/select'
-import { Separator } from '@fairgarden/design/foundations/separator'
-import { Popover, PopoverPopup, PopoverTrigger } from '@fairgarden/design/overlays/popover'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LANGUAGE_OPTIONS, type LanguageTag } from '@fairgarden/members/lib/languages'
-import { useLocale, useSetLocale } from '@fairgarden/members/lib/link'
+import { Link, useLocale, useSetLocale } from '@fairgarden/members/lib/link'
 import { forgetBegun } from './begun'
-import { PersonGlyph } from './PersonGlyph'
 import { ThemeChoice } from './ThemeChoice'
 import styles from './account-menu.module.css'
 
 /** Who is signed in, and where each thing about them is: all of it but the membership is the id service's. */
 export interface AccountLinks {
-  who: string | null
+  name: string | null
+  email: string | null
+  /** They can give somebody a link to join by. */
+  refers: boolean
   services: string
   account: string
   signOut: string
 }
 
-/** The language this browser shows the site in, on a line of its own. */
+/** The language this browser shows the site in. */
 function LanguageChoice() {
   const locale = useLocale()
   const setLocale = useSetLocale()
   return (
-    <Field className={styles.preference}>
-      <FieldLabel nativeLabel={false} className={styles.label}>
-        <Locale.Language />
-      </FieldLabel>
+    <AccountMenuPreference label={<Locale.Language />}>
       <Select<LanguageTag>
         variant="underline"
         items={LANGUAGE_OPTIONS}
@@ -41,58 +42,44 @@ function LanguageChoice() {
           if (next) setLocale(next)
         }}
       />
-    </Field>
+    </AccountMenuPreference>
   )
 }
 
-/**
- * Who is signed in, their account, the way out, and how this browser shows
- * the site, from every page. A Popover rather than a Menu: it holds links and
- * choices, and a menu is for actions alone.
- */
-export function AccountMenu({ who, services, account, signOut }: AccountLinks) {
-  const label = useText(Locale.AccountMenu)
-  return (
-    <Popover>
-      <PopoverTrigger variant="text" size="sm" className={styles.trigger} aria-label={label}>
-        <Avatar size="sm" className={styles.avatar}>
-          <AvatarFallback>
-            <PersonGlyph />
-          </AvatarFallback>
-        </Avatar>
-      </PopoverTrigger>
-      <PopoverPopup align="end" aria-label={label}>
-        <div className={styles.menu}>
-          {who ? (
-            <p className={styles.who}>
-              <bdi>{who}</bdi>
-            </p>
-          ) : null}
-          <ul className={styles.links}>
-            <li>
-              <TextLink kind="nav" list className={styles.link} href={services}>
-                <Locale.YourServices />
-              </TextLink>
-            </li>
-            <li>
-              <TextLink kind="nav" list className={styles.link} href={account}>
-                <Locale.YourAccount />
-              </TextLink>
-            </li>
-            <li>
-              {/* Nothing of what they had begun is for whoever comes next. */}
-              <form method="post" action={signOut} onSubmit={forgetBegun}>
-                <Button type="submit" variant="text" className={styles.leave}>
-                  <Locale.SignOut />
-                </Button>
-              </form>
-            </li>
-          </ul>
-          <Separator />
-          <LanguageChoice />
-          <ThemeChoice />
-        </div>
-      </PopoverPopup>
-    </Popover>
-  )
-}
+/** Its ways on. Nothing of what they had begun is for whoever comes next. */
+const Ways = ({ refers, services, account, signOut }: Omit<AccountLinks, 'name' | 'email'>) => (
+  <AccountMenuLinks onSubmit={forgetBegun}>
+    {refers ? (
+      <AccountMenuLink render={<Link href="/referrals" />}>
+        <Locale.ReferSomeone />
+      </AccountMenuLink>
+    ) : null}
+    <AccountMenuLink href={services}>
+      <Locale.YourServices />
+    </AccountMenuLink>
+    <AccountMenuLink href={account}>
+      <Locale.YourAccount />
+    </AccountMenuLink>
+    <AccountMenuAction action={signOut}>
+      <Locale.SignOut />
+    </AccountMenuAction>
+  </AccountMenuLinks>
+)
+
+/** Who is signed in, their account, the way out, and how this browser shows the site, from every page. */
+export const AccountMenu = ({ name, email, ...ways }: AccountLinks) => (
+  <Menu label={useText(Locale.AccountMenu)} name={name ?? undefined} detail={email ?? undefined}>
+    <Ways {...ways} />
+    <AccountMenuPreferences>
+      <LanguageChoice />
+      <ThemeChoice />
+    </AccountMenuPreferences>
+  </Menu>
+)
+
+/** The same ways on where there is no JavaScript to open it, under the sidebar's. */
+export const AccountWays = (ways: Omit<AccountLinks, 'name' | 'email'>) => (
+  <nav className={styles.unopened} aria-label={useText(Locale.AccountMenu)}>
+    <Ways {...ways} />
+  </nav>
+)

@@ -10,6 +10,7 @@ import { Link } from '@fairgarden/members/lib/link'
 import type { Person } from '@fairgarden/members/lib/listing'
 import type { Notice, Way } from '@fairgarden/members/lib/profile'
 import { inStanding } from '@fairgarden/members/lib/standing'
+import { CodeWay } from '@fairgarden/members/lib/ui/CodeWay'
 import { MembershipFacts } from '@fairgarden/members/lib/ui/MembershipFacts'
 import { Note, Section, Sheet, Stack } from '@fairgarden/members/lib/ui/Page'
 import { Tellings, Told } from '@fairgarden/members/lib/ui/Told'
@@ -58,14 +59,11 @@ function Befriending({ person, friendship, whose, place }: { person: Person; fri
   )
 }
 
-/** What a member can do from their own page: what scanning their own name tag is for. */
+/** What a member can do from their own page, beside their code at the top: what scanning their own name tag is for. */
 const OwnWays = ({ isOnlyName }: { isOnlyName: boolean }) => (
   <Stack row>
     <Button render={<Link href="/hours" />} nativeButton={false}>
       <Locale.GoLogHours />
-    </Button>
-    <Button render={<Link href="/tag" />} nativeButton={false}>
-      <Locale.ShowYourCode />
     </Button>
     <Button render={<Link href="/profile" />} nativeButton={false}>
       {isOnlyName ? <Locale.AddToProfile /> : <Locale.ChangeProfile />}
@@ -84,7 +82,7 @@ export function PersonSheet({ person, isInList, friendship, whose, place }: { pe
   const isOnlyName = !isTold && roles.length === 0 && !joinedAt
   return (
     <Sheet>
-      <PersonHeader person={person} isInList={isInList} />
+      <PersonHeader person={person} isInList={isInList} beside={isYou && person.username !== null && person.name !== null ? <CodeWay /> : undefined} />
       {isYou ? <OwnWays isOnlyName={isOnlyName} /> : isInList && (!membership || inStanding(membership)) ? <Befriending person={person} friendship={friendship} whose={whose} place={place} /> : null}
       {isYou || isOnlyName ? <Note>{!isYou ? <Locale.NothingYet /> : isOnlyName ? <Locale.YoursOnlyName /> : <Locale.Yours />}</Note> : null}
       {isTold ? (

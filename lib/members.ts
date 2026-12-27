@@ -37,7 +37,8 @@ export const refreshMember = async (
   sub: string,
   { email, name, nickname, username, shownEmail = null, shownPhone = null }: { email?: string | null; name: string | null } & Shared
 ): Promise<Member | undefined> => {
-  const told = { ...(email ? { email } : {}), name, updatedAt: sql`now()` }
+  // It said that they have no username: it may never have heard that they are joining, and is told again.
+  const told = { ...(email ? { email } : {}), name, updatedAt: sql`now()`, ...(username === null ? { toldIdAt: null } : {}) }
   // All of it or nothing: a name beside a username made from another is told to anybody who asks for that.
   return (await db()).transaction(async (tx) => {
     const [member] = await tx

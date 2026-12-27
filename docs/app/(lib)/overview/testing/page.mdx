@@ -13,13 +13,14 @@ and every way a review can be forged), members and referrals, migrations, and
 joining, with no organization's documents and with `examples/admission` built into a
 signed bundle. `pnpm policy:test` runs the example's own tests.
 
-Dues and hours turn on the month and the year, so no test of them is on today's date. Each
-runs on an ordinary day, and again on January 5, on October 31, and on December 31 late in the
-evening in America, where the service is in the next year already: see
+Dues, hours and the first page turn on the month and the year, so no test of them is on
+today's date. Each runs on an ordinary day, and again on January 5, on October 31, and on
+December 31 late in the evening in America, where the service is in the next year already: see
 `test/helpers/clock.ts`. The browser tests set the clock ahead for the servers, their
-databases and the browser alike. `pnpm test:e2e` runs them all on the ordinary day, and those of
-dues and hours once more on each of the others; `pnpm test:e2e e2e/dues.spec.ts` runs one
-file, on the day that `E2E_DAY` names, such as `E2E_DAY="January 5"`.
+databases and the browser alike. `pnpm test:e2e` runs them all on the ordinary day, and those
+of dues, hours and the first page once more on each of the others;
+`pnpm test:e2e e2e/dues.spec.ts` runs one file, on the day that `E2E_DAY` names, such as
+`E2E_DAY="January 5"`.
 
 The browser tests build the service for production on port 3120, beside
 `e2e/mock-id.ts` on 3121: an OpenID Provider built with oidc-provider, using

@@ -1,7 +1,15 @@
+/* As wide as text reads well in. The frame leaves room for a page that has something beside it: see `Frame.tsx`. */
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--size-px-7);
+  max-inline-size: var(--fgd-container-text);
+}
+
+.titled {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--size-px-5);
 }
 
 .header {
@@ -36,4 +44,10 @@
 
 .note {
   color: var(--role-muted);
+}
+
+@media print {
+  .page {
+    max-inline-size: none;
+  }
 }

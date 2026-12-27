@@ -32,12 +32,12 @@ skip-to-content = Skip to main content
 # The button that opens the sidebar on a narrow screen, and the one that closes it.
 menu = Menu
 close = Close
-# The groups of the sidebar, each over its pages: what is the member's own; the other people here, and asking somebody to join them;
+# The groups of the sidebar, each over its pages: what is the member's own; the other people here;
 # and what the organization leaves this member to do for it, such as answering people who ask to join. Only whoever has any sees the last.
 nav-yours = Your membership
 nav-people = People
 nav-duties = Your duties
-# The button in the bar that says who is signed in, and signs them out.
+# The button in the bar that says who is signed in. It opens the way to ask somebody to join, to their account, and out.
 account-menu = Account
 # What the logo links to, for someone who hears the page.
 # Variables:
@@ -231,7 +231,6 @@ application-form = Application form
 
 ## Membership
 
-membership = Membership
 # Each is a tag beside the member's name.
 member-status-probationary = Probationary
 # Variables:
@@ -245,7 +244,6 @@ member-status-suspended = Suspended
 membership-status = Status
 member-since = Member since
 member-roles = Roles
-membership-note = Services you share your membership with see this.
 
 ## Their profile
 
@@ -276,10 +274,13 @@ way-paper-note = You'd rather read and write on paper than on a screen.
 way-talking = By talking it over
 way-talking-note = You'd rather talk something through than write it down.
 # What members knows of them: each is a box to turn on, with what it would show under it.
-shows = What else should the member list show beside your name?
+shows = What else should the other members see?
 shows-note = People who can let new members in always see your roles, when you joined, and how your membership stands.
 shows-roles = My roles
 shows-since = When I became a member
+# Off until they turn it on. What it does is under it.
+shows-work = What I volunteer for
+shows-work-note = On their first page and under “What's new”: what you logged in the last three months, and from now on, in your words and with the day. Never how long it took.
 # When it could not be saved, over or under the form.
 signed-out = You're signed out. Sign in again in a new tab, then come back here and save. What you wrote is still here.
 sign-in-new-tab = Sign In in a New Tab
@@ -379,7 +380,9 @@ breadcrumb = Where this page is
 
 # The page's title, in the sidebar too.
 volunteer-hours = Volunteer hours
-hours-lede = Log what you do for your organization. Only you and people who can let new members in see your hours.
+hours-lede = Log what you do for your organization. Only you and people who can let new members in see it, unless you show it on your profile.
+# The same, for somebody who shows the others what they volunteer for.
+hours-lede-shown = Log what you do for your organization. The other members see your words and the day, as you chose on your profile. Only you and people who can let new members in see how long it took.
 # Links under it: to the form further down the page, and for whoever may let people in, to everybody's.
 go-log-hours = Log Hours
 see-everyones-hours = See Everyone's Hours
@@ -398,7 +401,7 @@ hours-together = Total
 hours-this-year = { $length } this year
 # On the same page, with a link after it, while somebody waits for their answer.
 worked-together-asked = Somebody says you worked together.
-answer-them = Answer them
+answer-them = Answer Them
 # For whoever may let people in: a table of every member.
 everyones-hours = Everyone's volunteer hours
 everyones-hours-lede = Choose a name to see that person's record, or to log hours for them. Only people who can let new members in see this page.
@@ -451,8 +454,6 @@ stop-advising-note = To become a member, stop advising first, then ask to join.
 ## Their account, kept by the id service
 
 your-account = Your account
-your-account-note = Your email, name, gender, language, phone number and addresses are kept by your account, which decides who else sees them.
-manage-account = Manage Your Account
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -504,7 +505,7 @@ take-back = Take Back
 # Variables:
 #   $name (String) - The member they named.
 taken-back = Taken back. { $name } isn't asked any more.
-# On a member's first page, with the link “Answer them” after it.
+# On a member's first page, with the link “Answer Them” after it.
 friend-asks = Somebody asks to be friends.
 
 ## Two members
@@ -605,21 +606,31 @@ dues-settled = Partly settled
 #   $all (Number) - How many there are.
 parts-of = { $done } of { $all } parts
 # The page about a member's status and roles, and what changed of them.
-your-status = Status and roles
+your-status = Your status
 your-status-lede = What you are in the organization, and each time that changed.
-see-your-status = See Status and Roles
+see-your-status = See Your Status
 send-reminder = Send a Reminder
 # What a member is reminded of on their first page: whoever sends it picks one of three. Kind, and never a demand.
 remind-hours-gentle = Not all of this year's volunteer hours are written down yet. If you have done some, log them. If not, come along whenever it suits you.
 remind-hours-talk = If it's hard to find the time for volunteer hours, tell us. We can find something that fits.
-remind-hours-thanks = Thank you for everything you do. Not all of this year's volunteer hours are written down yet. If you have done some, log them.
+remind-hours-thanks = Not all of this year's volunteer hours are written down yet. If you have done some, log them. Thank you for everything you do.
 remind-dues-gentle = We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record.
 # The same, where something is written down already.
 remind-dues-gentle-some = Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record.
 remind-dues-talk = If this year's dues are hard to pay, tell us. We can work something out.
-remind-dues-thanks = Thank you for everything you do. We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record.
+remind-dues-thanks = We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record. Thank you for everything you do.
 # The same, where something is written down already.
-remind-dues-thanks-some = Thank you for everything you do. Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record.
+remind-dues-thanks-some = Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record. Thank you for everything you do.
+# Where whoever sent it wrote a line of their own, on the first page: that in place of the words above. All of it is on the page of reminders.
+# Variables:
+#   $line (String) - What they wrote: “We are at the gate every Sunday”.
+remind-hours-line = Volunteer hours: “{ $line }”
+# The same, of dues.
+# Variables:
+#   $line (String) - What they wrote.
+remind-dues-line = Dues: “{ $line }”
+# To that page, from there.
+read-it = Read It
 # The reminder goes from the page, and doesn't come back.
 put-away = Put Away
 # With a link after it to the terms of membership.
@@ -675,3 +686,143 @@ changed-by-operator = Whoever runs this service, { $day }
 # Variables:
 #   $day (String) - When.
 changed-by-list = From the list the organization started with, { $day }
+
+## A member's first page, and the pages of what is new: what waits for them, and what was done
+
+# The page's title, in the sidebar too.
+home = Home
+# For whoever keeps the record of dues: members who asked them for another arrangement.
+# Variables:
+#   $asking (Number) - How many.
+dues-asks = { $asking ->
+    [one] One member wrote about their dues.
+   *[other] { $asking } members wrote about their dues.
+}
+see-dues-asks = Read What They Wrote
+# What the service with the organization's rules is called.
+app-procedure = Procedures
+# Over what waits for them and what was done lately: on the first page, and of the page with all of it. Then its three parts, each a tab and a page.
+events = What's new
+events-all = All
+reminders = Reminders
+activity = Activity
+# To the page with all of it.
+show-more = Show More
+# The same, of what waits for them, where there are more than a few.
+# Variables:
+#   $count (Number) - How many there are.
+show-all-reminders = Show All { $count }
+# Where there is nothing of either.
+nothing-waits = Nothing waits for you.
+no-activity-yet = When you or the others volunteer, it shows here.
+# In that list, where something of it can't be looked up.
+cannot-show = We can't show everything here right now. Load the page again in a little while.
+# In that list, with the way to the service that has them.
+rules-changed = A new version of your organization's rules is in force.
+# Under what was done, on its page: to what was done before, from there back to the last, and over what is not the last.
+show-older = Show Older
+back-to-newest = Back to the Newest
+# Variables:
+#   $day (String) - The last day there is anything of: “May 19, 2026”.
+up-to = Up to { $day }
+# Under the oldest there is.
+that-is-all = That's everything from the last three months.
+
+## The same first page: what there is to look at, and how to put it on a phone
+
+# Over a line of everybody's, by month.
+everybodys-hours = Everybody's volunteer hours
+# Under it: of a few, or to the minute, somebody could work out whose hours they are.
+# Variables:
+#   $step (String) - “5 hours”.
+#   $few (Number) - 5.
+everybodys-note = The last twelve months that are over, each rounded to { $step }. A gap is a month with very few hours, or with hours from fewer than { $few } members.
+# In place of the line, while there is hardly anything to draw.
+# Variables:
+#   $few (Number) - 5.
+too-few-months = Once { $few } members or more log volunteer hours for a few months, a chart of everybody's shows here.
+# Over everybody's in the table, which are rounded.
+column-about-hours = Hours, about
+# Over their own, by month.
+your-hours = Your hours
+# Before each of everybody’s lengths of time, which are rounded.
+# Variables:
+#   $length (String) - How long: “120 hours”.
+about-length = about { $length }
+no-hours-yet = You haven't logged any volunteer hours this year yet.
+# Over a bar for each month.
+# Variables:
+#   $month (String) - “March”.
+#   $length (String) - How long: “12 hours”.
+your-busiest = Your busiest month: { $month }, { $length }
+# The same of everybody's together.
+# Variables:
+#   $month (String) - “March”.
+#   $length (String) - How long: “120 hours”.
+their-busiest = Everybody's busiest month: { $month }, { $length }
+# Over the columns of the same as a table, which these two open and close.
+column-month = Month
+column-hours = Hours
+show-table = Show as a Table
+hide-table = Hide the Table
+# Over a table of the last things they logged themselves, and its columns.
+your-latest-hours = Your latest hours
+column-day = Day
+column-what = What
+column-how-long = How long
+# Under it.
+see-all-your-hours = See All Your Hours
+# For whoever keeps the record of dues: over how many members have paid, and so on.
+dues-this-year = Everyone's dues this year
+# The people, not this service: over how many of them there are.
+the-members = Members
+members-now = Members now
+joined-this-year = Joined this year
+see-member-list = See the Member List
+# In the list of what was done lately, from here to the note under it: what they logged themselves.
+# Variables:
+#   $length (String) - How long: “2 hours, 30 minutes”.
+#   $what (String) - What they wrote of it: “Watered the beds”.
+#   $gender (String) - Whose it is.
+you-logged = You logged { $length }: { $what }
+# Of what somebody who may let people in logged for them.
+# Variables:
+#   $length (String) - How long: “2 hours, 30 minutes”.
+#   $what (String) - What was done: “Watered the beds”.
+logged-for-you = { $length } logged for you: { $what }
+# Of others, whose names are before it in bold: “Maya Ortiz volunteered: Watered the beds”.
+# Variables:
+#   $what (String) - What they wrote of it.
+#   $people (Number) - How many they are.
+volunteered = volunteered: { $what }
+# In place of the name, for somebody who gave none.
+another-member = Another member
+# After the names there are, as the last of them: “Kofi, Oswald, and 8 others”.
+# Variables:
+#   $others (Number) - How many more there are.
+others = { $others ->
+    [one] one other
+   *[other] { $others } others
+}
+# Under what they logged themselves.
+# Variables:
+#   $name (String) - Whom they worked with: “Kofi, Oswald, and 8 others”.
+#   $people (Number) - How many those are.
+together-with = Together with { $name }
+# The same, where that member doesn't show it.
+together-with-another = Together with another member
+# Under the list, with a link to their profile after it.
+lately-note = Of the others, you see only those who chose to show what they volunteer for. You can too.
+# What is under it is folded away: how to put this site among the apps of a device.
+on-your-phone = Put this on your phone
+on-your-phone-note = It's then among your apps, on a phone or a computer, and opens in a window of its own.
+on-iphone = iPhone or iPad
+# The words in quotes are the phone's own, in the language it is set to.
+on-iphone-how = In Safari, tap Share, then “Add to Home Screen”, then “Add”.
+on-android = Android
+on-android-how = In Chrome, open the menu with the three dots, then tap “Add to Home screen”, then “Install”.
+on-computer = Computer
+on-computer-how = In Chrome or Edge, press the install button at the end of the address bar. In Safari on a Mac, open the File menu, then choose “Add to Dock”.
+# Where the browser offers to do it.
+install = Install
+installed = Done. It's among your apps now.

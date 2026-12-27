@@ -4,7 +4,7 @@ import { Alert } from '@fairgarden/design/feedback/alert'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import { askedOf, digestOf, hoursIn, struckLately, yearAt, yearsOf, type Entry } from '@fairgarden/members/lib/hours'
-import { clockIn, dayIn, dayNow, lengthIn, minutesOf, monthOf, yearIn, yearNow } from '@fairgarden/members/lib/hours-written'
+import { clockIn, dayIn, dayNow, lengthIn, LOG_ID, minutesOf, monthOf, yearIn, yearNow } from '@fairgarden/members/lib/hours-written'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { listAccess } from '@fairgarden/members/lib/list-access'
 import { isAnswer, memberOf, type PageProps } from '@fairgarden/members/lib/member-page'
@@ -12,8 +12,9 @@ import type { Member } from '@fairgarden/members/lib/members'
 import { shareFor } from '@fairgarden/members/lib/policy'
 import type { Site } from '@fairgarden/members/lib/site'
 import { inStanding } from '@fairgarden/members/lib/standing'
+import { HoursLede } from '@fairgarden/members/lib/ui/HoursLede'
 import { HoursTotals } from '@fairgarden/members/lib/ui/HoursTotals'
-import { HoursWays, LOG_ID } from '@fairgarden/members/lib/ui/HoursWays'
+import { HoursWays } from '@fairgarden/members/lib/ui/HoursWays'
 import { Note, Page } from '@fairgarden/members/lib/ui/Page'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 import { LocaleHours } from '../_locales'
@@ -83,7 +84,7 @@ export async function HoursPage({ params, year: segment }: { params: PageProps['
   const isOnHold = member !== undefined && !inStanding(member)
   // Each form is in the same place on the page whoever is here: React finds by that which one an answer is for.
   return (
-    <Page title={isNow ? <Locale.VolunteerHours /> : <LocaleHours.HoursInYear year={yearIn(locale, year)} />} lede={isNow ? <Locale.HoursLede /> : undefined}>
+    <Page title={isNow ? <Locale.VolunteerHours /> : <LocaleHours.HoursInYear year={yearIn(locale, year)} />} lede={isNow ? <HoursLede showsWork={member?.showsWork === true} /> : undefined}>
       {isNow ? (
         <div className={styles.notOnPaper}>
           <HoursWays logs={!isOnHold} confirms={theirs?.confirms === true} />
@@ -120,7 +121,7 @@ export async function HoursPage({ params, year: segment }: { params: PageProps['
         </Note>
       ) : null}
       {isNow && (!isOnHold || isSent) ? (
-        <HoursForm is="log" title={<span id={LOG_ID}><LocaleHours.LogHours /></span>} name="log" action={log.bind(null, place)} whose={member?.id ?? null} form={randomUUID()} people={theirs?.companions} year={year} isOver={isOnHold} signIn={signIn} again={again} />
+        <HoursForm is="log" title={<span id={LOG_ID} tabIndex={-1}><LocaleHours.LogHours /></span>} name="log" action={log.bind(null, place)} whose={member?.id ?? null} form={randomUUID()} people={theirs?.companions} year={year} isOver={isOnHold} signIn={signIn} again={again} />
       ) : null}
       {theirs ? <Entries entries={theirs.entries} title={<LocaleHours.WhatYouLogged />} nothing={isNow && !isOnHold ? <LocaleHours.NothingYet /> : <LocaleHours.NothingThen />} locale={locale} /> : null}
       {theirs ? <Years years={years} shown={year} thisYear={thisYear} under="/hours" locale={locale} /> : null}

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { test } from './people'
+import { atHome, test } from './people'
 
 const MOCK_ID = 'http://localhost:3121'
 
@@ -98,10 +98,12 @@ test.describe('an organization being set up', () => {
     await page.getByRole('button', { name: 'Invite Everyone' }).click()
 
     // Set up: they are a member, by what the list says they are.
-    await expect(page.getByRole('heading', { name: 'Membership', level: 1 })).toBeVisible()
+    await atHome(page)
     await expect(page.getByText('3 people were invited.')).toBeVisible()
     await expect(page.getByText('One invitation couldn\'t be sent.', { exact: false })).toBeVisible()
-    await expect(page.getByText('Officer, Gardener')).toBeVisible()
+    await page.getByRole('link', { name: 'See Your Status' }).click()
+    await expect(page.getByRole('main').getByText('Officer, Gardener', { exact: true })).toBeVisible()
+    await page.getByRole('link', { name: 'Home', exact: true }).click()
     // Procedure has them sign in again, as a member and no longer who sets it up.
     expect(await (await request.get(`${MOCK_ID}/test/told`)).json()).toContain('organizer@example.com')
     const invited: { email: string; url: string; locale: string }[] = (await (await request.get(`${MOCK_ID}/test/invited`)).json()).filter(({ url }: { url: string }) => url === 'http://localhost:3123')
@@ -111,7 +113,7 @@ test.describe('an organization being set up', () => {
     // Somebody who was invited is a member once they sign in, since when the list says.
     const ben = await context()
     await signIn(ben, 'Ben@Example.com')
-    await expect(ben.getByRole('heading', { name: 'Membership', level: 1 })).toBeVisible()
+    await atHome(ben)
     await expect(ben.getByText('April 12, 2019')).toBeVisible()
     await ben.goto('/roll')
     await expect(ben).toHaveURL('/')
@@ -121,7 +123,7 @@ test.describe('an organization being set up', () => {
     await expect(early.getByRole('link', { name: 'Fill In the Application' })).toBeVisible()
 
     // Those who have not come yet, for whoever lets people in: one address was wrong.
-    await expect(page.getByText(/people who were invited haven't signed in yet/)).toBeVisible()
+    await expect(page.getByRole('tabpanel').getByText(/people who were invited haven't signed in yet/)).toBeVisible()
     await page.getByRole('link', { name: 'See Who' }).click()
     await expect(page.getByRole('heading', { name: 'Invited, and not here yet', level: 1 })).toBeVisible()
     await expect(list).toHaveCount(3)
@@ -138,7 +140,7 @@ test.describe('an organization being set up', () => {
 
     const cleo = await context()
     await signIn(cleo, 'cleo@example.com')
-    await expect(cleo.getByRole('heading', { name: 'Membership', level: 1 })).toBeVisible()
+    await atHome(cleo)
     await page.goto('/roll')
     await expect(list).toHaveCount(2)
   })

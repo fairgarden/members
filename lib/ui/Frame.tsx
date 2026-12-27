@@ -9,14 +9,19 @@ import { AppLayout, AppLayoutDrawer } from '@fairgarden/design/page/app-layout'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import type { Brand } from '@fairgarden/members/lib/brand'
+import { LOG_ID } from '@fairgarden/members/lib/hours-written'
 import { Link, useHref } from '@fairgarden/members/lib/link'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { useThemeOnPage } from '@fairgarden/members/lib/theme'
-import { AccountMenu, type AccountLinks } from './AccountMenu'
+import { AccountMenu, AccountWays, type AccountLinks } from './AccountMenu'
 import { BrandMark } from './BrandMark'
+import { IconWay } from './IconWay'
+// What the browser says of itself, on whichever page: see there.
+import './installing'
 import { MovingContext } from './moving'
 import { hasSkeleton, PageSkeleton, type KnownMember } from './PageSkeleton'
 import { listedFor } from './places'
+import { WindowColor } from './WindowColor'
 
 /** What of the sidebar's there is for whoever is looking. */
 interface Offered {
@@ -54,7 +59,8 @@ const useNavigation = ({ lists, isOnHold, owes, confirms, keepsDues, administers
     {
       title: yours,
       items: [
-        { title: useText(Locale.Membership), href: '/' },
+        { title: useText(Locale.Home), href: '/' },
+        { title: useText(Locale.YourStatus), href: '/status' },
         { title: useText(Locale.YourProfile), href: '/profile' },
         ...(isOnHold ? [] : [nameTag]),
         { title: useText(Locale.VolunteerHours), href: '/hours' },
@@ -62,10 +68,13 @@ const useNavigation = ({ lists, isOnHold, owes, confirms, keepsDues, administers
         { title: useText(Locale.Policy), href: '/policy' },
       ],
     },
-    { title: people, items: [...(lists ? [list, friends] : []), { title: useText(Locale.ReferSomeone), href: '/referrals' }] },
+    ...(lists ? [{ title: people, items: [list, friends] }] : []),
     ...(theirs.length > 0 ? [{ title: duties, items: theirs }] : []),
   ]
 }
+
+/** The part of the page that the end of an address, `#log-hours`, names. */
+const partOf = (hash: string) => document.getElementById(hash.slice(1))
 
 /**
  * The bar over every page, the one at its foot that says something was done,
@@ -91,7 +100,7 @@ export function Frame({
   // From the route, not the address: a rewrite makes those two, and only the
   // browser knows the second.
   const page = `/${(useSelectedLayoutSegments() ?? []).join('/')}`
-  const navigation = useNavigation({ lists: member?.seesList === true, isOnHold: member !== null && !inStanding(member), owes: Boolean(member?.dues), confirms: member?.confirms === true, keepsDues: member?.keepsDues === true, administers })
+  const navigation = useNavigation({ lists: member?.seesList === true, isOnHold: member !== null && !inStanding(member), owes: member?.owes === true, confirms: member?.confirms === true, keepsDues: member?.keepsDues === true, administers })
   useThemeOnPage()
   const listed = navigation.flatMap(({ items }) => items ?? []).flatMap(({ href }) => href ?? [])
   // Each page is made for whoever asks, so there is a wait for the server
@@ -112,9 +121,22 @@ export function Frame({
   useEffect(() => {
     at.current = { page, going: moving ? next : undefined }
   }, [page, moving, next])
+  // Next takes the window to a part of another page, and not the keyboard; it is left on the way there, over everything that is on the page. Where the browser goes there itself it does both.
+  const last = useRef(page)
+  useEffect(() => {
+    if (last.current !== page && window.location.hash) partOf(window.location.hash)?.focus({ preventScroll: true })
+    last.current = page
+  }, [page])
   const goTo = useCallback(
     (href: string) => {
       const { page: here, going } = at.current
+      // To a part of the page they are on: Next goes there once, and not again as long as its address is the last.
+      const part = going === undefined && href.startsWith(`${here}#`) ? partOf(href.slice(here.length)) : null
+      if (part) {
+        part.scrollIntoView()
+        part.focus({ preventScroll: true })
+        return true
+      }
       // On the way there already.
       if (href === going) return true
       // Back to the page they are on counts too: it calls off the other.
@@ -128,12 +150,14 @@ export function Frame({
   const members = useText(Locale.Members)
   const menu = useText(Locale.Menu)
   const notifications = useText(Locale.Notifications)
+  const logHours = useText(Locale.GoLogHours)
   const renderLink = (href: string) => <Link href={href} />
   const name = brand ? `${brand.name} ${members}` : members
   const home = useText(Locale.SiteHome, { name })
 
   return (
     <MovingContext value={member ? goTo : undefined}>
+      <WindowColor />
       <ToastProvider
         label={notifications}
         closeLabel={<Locale.Close />}
@@ -145,7 +169,8 @@ export function Frame({
         }}
       >
         <AppLayout
-          width={member ? 'text' : 'step'}
+          // A page of text keeps to its own width in it, and the first page has room for its events: see `Page.tsx`.
+          width={member ? 'wide' : 'step'}
           skipLabel={<Locale.SkipToContent />}
           header={
             <NavigationBar
@@ -154,11 +179,25 @@ export function Frame({
               logo={<BrandMark logo={brand?.logo} name={name} />}
               logoLabel={home}
               renderLink={renderLink}
-              search={account ? <AccountMenu {...account} /> : undefined}
+              search={
+                account ? (
+                  <>
+                    {member && inStanding(member) ? <IconWay icon="write" href={`/hours#${LOG_ID}`} words={logHours} /> : null}
+                    <AccountMenu {...account} />
+                  </>
+                ) : undefined
+              }
               drawer={member ? <AppLayoutDrawer label={menu} closeLabel={<Locale.Close />} /> : undefined}
             />
           }
-          sidebar={member ? <SidebarNav label={members} items={navigation} currentPath={listedFor(shown, listed)} renderLink={renderLink} /> : undefined}
+          sidebar={
+            member ? (
+              <>
+                <SidebarNav label={members} items={navigation} currentPath={listedFor(shown, listed)} renderLink={renderLink} />
+                {account ? <AccountWays {...account} /> : null}
+              </>
+            ) : undefined
+          }
           pending={member && shown !== page ? <PageSkeleton page={shown} member={member} /> : undefined}
         >
           {children}

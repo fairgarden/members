@@ -48,15 +48,24 @@ export const signIn = async (page: Page, email: string, start = '/', back: strin
   await expect(page).toHaveURL(back)
 }
 
+/** A member's first page is there, or what stands in for it: the title over it is their name, and it leads to how they stand. */
+export const atHome = (page: Page) => expect(page.getByRole('main').getByRole('link', { name: 'See Your Status' }).last()).toBeVisible()
+
 /** Ask to join, as someone signed in who may. */
 export const join = async (page: Page) => {
   await expect(page.getByRole('heading', { name: 'Become a member' })).toBeVisible()
   await page.getByRole('button', { name: 'Join' }).click()
-  await expect(page.getByRole('heading', { name: 'Membership' })).toBeVisible()
+  await atHome(page)
+}
+
+/** To where somebody asks others to join, from the person in the bar. */
+export const goRefer = async (page: Page) => {
+  await page.getByRole('button', { name: 'Account', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Account' }).getByRole('link', { name: 'Refer someone' }).click()
 }
 
 /** What somebody tells the id service: a name they prefer, from their next sign-in on, whether they have a username of it, and what they would tick once it asks what other members may be shown. */
-export const share = async (page: Page, login: string, shares: { nickname?: string; username?: boolean; email_shown?: string; phone_number_shown?: string }) => {
+export const share = async (page: Page, login: string, shares: { nickname?: string; username?: boolean | 'once joining'; email_shown?: string; phone_number_shown?: string }) => {
   await page.request.post(`${MOCK_ID}/test/shares`, { data: { login, ...shares } })
 }
 

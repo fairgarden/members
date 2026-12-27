@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { expect, type Page } from '@playwright/test'
-import { arrived, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
+import { arrived, atHome, goRefer, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 
 const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -9,13 +9,15 @@ const ROOT = path.resolve(import.meta.dirname, '..')
 /** One of a member's pages, by its name in the sidebar. */
 const open = async (page: Page, name: string) => {
   await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name, exact: true }).click()
-  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+  await isAt(page, name)
   await arrived(page)
 }
+/** A page, or what stands in for it, by the title over it: the first is by whose it is. */
+const isAt = (page: Page, name: string) => (name === 'Home' ? atHome(page) : expect(page.getByRole('heading', { name, level: 1 })).toBeVisible())
 
 /** A member's newest referral link. */
 const referralLink = async (page: Page) => {
-  await open(page, 'Refer someone')
+  await goRefer(page)
   await page.getByRole('button', { name: 'Create a Referral Link' }).click()
   const link = page.locator('#referrals li').first().getByText('?referral=')
   await expect(link).toBeVisible()
@@ -44,9 +46,9 @@ test.describe('the members service', () => {
     // Signing in is not joining.
     await expect(page.getByText('You can join now.')).toBeVisible()
     await join(page)
-    await expect(page.getByText(`Member ${email.split('@')[0]}`)).toBeVisible()
-    await expect(page.getByText('Active')).toBeVisible()
-    await expect(page.getByText(/^Member since/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: `Member ${email.split('@')[0]}`, level: 1 })).toBeVisible()
+    await expect(page.getByText('Active', { exact: true })).toBeVisible()
+    await expect(page.getByText(/^Member since /)).toBeVisible()
     const account = await openAccount(page)
     await expect(account.getByText(email)).toBeVisible()
     await expect(account.getByRole('link', { name: 'Your services' })).toHaveAttribute('href', MOCK_ID)
@@ -64,8 +66,8 @@ test.describe('the members service', () => {
 
     await page.reload()
     await expect(page.getByLabel('About You')).toHaveValue('Grows tomatoes.')
-    await open(page, 'Membership')
-    await expect(page.getByText('Sprout')).toBeVisible()
+    await open(page, 'Home')
+    await expect(page.getByRole('heading', { name: 'Sprout', level: 1 })).toBeVisible()
 
     // What the id service is told, when the member shares their membership: no name, which is its own to give.
     const { status, uid, body } = await review(page, email)
@@ -136,7 +138,7 @@ test.describe('the members service', () => {
     // Every page after it, the ones the browser has from before it too.
     await page.keyboard.press('Escape')
     await expect(account).toHaveCount(0)
-    await open(page, 'Membership')
+    await open(page, 'Home')
     // Its title is there before it is.
     await expect(page).toHaveURL('/')
     await expect(html).toHaveAttribute('data-theme', 'dark')
@@ -252,10 +254,10 @@ test.describe('the members service', () => {
     await join(page)
     await page.setViewportSize({ width: 390, height: 800 })
     const menu = page.getByRole('dialog', { name: 'Menu' })
-    for (const name of ['Your profile', 'Your profile', 'Membership']) {
+    for (const name of ['Your profile', 'Your profile', 'Home']) {
       await page.getByRole('button', { name: 'Menu' }).click()
       await menu.getByRole('link', { name, exact: true }).click()
-      await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+      await isAt(page, name)
       await expect(menu).toHaveCount(0)
     }
     await expect(page).toHaveTitle('Test Garden Members')
@@ -269,17 +271,17 @@ test.describe('the members service', () => {
       await join(page)
       await page.setViewportSize({ width, height: 900 })
 
-      // Every part of it. A Select's own copy of its value is hidden, and Membership's button is a link once it is there.
+      // Every part of it. A Select's own copy of its value is hidden, and a button that leads somewhere is a link once it is there.
       // The page being left is still there, out of reach, under what stands in for the next.
       const places = () =>
         page
           .getByRole('main')
           .locator('h1, h1 + p, h2, p, dt, label, legend, button, div > a, input:not([aria-hidden=true], [type=hidden]), textarea')
           .evaluateAll((elements) =>
-            elements.filter((element) => element.closest('[aria-busy]') || !element.closest('[inert]')).map((element) => Math.round(element.getBoundingClientRect().top))
+            elements.filter((element) => element.checkVisibility() && (element.closest('[aria-busy]') || !element.closest('[inert]'))).map((element) => Math.round(element.getBoundingClientRect().top))
           )
 
-      for (const name of ['Your profile', 'Member list', 'Refer someone', 'Membership']) {
+      for (const name of ['Your profile', 'Member list', 'Refer someone', 'Home']) {
         let letGo = () => {}
         const held = new Promise<void>((resolve) => (letGo = resolve))
         await page.route(
@@ -291,21 +293,24 @@ test.describe('the members service', () => {
           }
         )
         const narrow = width < 1024
-        if (narrow) await page.getByRole('button', { name: 'Menu' }).click()
-        const list = narrow ? page.getByRole('dialog', { name: 'Menu' }) : page.getByRole('navigation', { name: 'Members' })
-        await list.getByRole('link', { name, exact: true }).click()
+        if (name === 'Refer someone') await goRefer(page)
+        else {
+          if (narrow) await page.getByRole('button', { name: 'Menu' }).click()
+          const list = narrow ? page.getByRole('dialog', { name: 'Menu' }) : page.getByRole('navigation', { name: 'Members' })
+          await list.getByRole('link', { name, exact: true }).click()
+        }
 
-        await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+        await isAt(page, name)
         await expect(page.getByRole('dialog')).toHaveCount(0)
         await expect(page.locator('main [aria-busy=true]').first()).toBeAttached()
         const before = await places()
         letGo()
         await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
-        await expect(page).toHaveTitle(name === 'Membership' ? 'Test Garden Members' : `${name} · Test Garden Members`)
+        await expect(page).toHaveTitle(name === 'Home' ? 'Test Garden Members' : `${name} · Test Garden Members`)
         const after = await places()
-        // Under a profile comes what the id service can say of them. Who is in the list is not known before, nor whose name takes two lines, or has something under it: so down to where the first of them is.
+        // Under a profile comes what the id service can say of them, and on the first page what they did. Who is in the list is not known before, nor whose name takes two lines, or has something under it: so down to where the first of them is.
         const known = name === 'Member list' ? 7 : before.length
-        expect(after.slice(0, name === 'Refer someone' || name === 'Membership' ? undefined : known), name).toEqual(before.slice(0, known))
+        expect(after.slice(0, name === 'Refer someone' ? undefined : known), name).toEqual(before.slice(0, known))
         await page.unrouteAll({ behavior: 'wait' })
       }
     })
@@ -331,15 +336,15 @@ test.describe('the members service', () => {
     // One group says what is loading, however many parts of the page there are.
     await expect(page.locator('main [role=status]')).toHaveCount(1)
 
-    await list.getByRole('link', { name: 'Membership', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Membership', level: 1 })).toBeVisible()
-    await expect(list.getByRole('link', { name: 'Membership', exact: true })).toHaveAttribute('aria-current', 'page')
+    await list.getByRole('link', { name: 'Home', exact: true }).click()
+    await atHome(page)
+    await expect(list.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
     await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
     letGo()
     await page.waitForTimeout(500)
     await expect(page).toHaveURL('/')
-    await expect(page.getByRole('heading', { name: 'Membership', level: 1 })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Manage Your Account' })).toBeVisible()
+    await atHome(page)
+    await expect(page.getByRole('main').getByRole('heading', { name: 'Your hours' })).toBeVisible()
   })
 
   test('offers no control on a page that is not there yet', async ({ page }) => {
@@ -587,7 +592,7 @@ test.describe("an organization's documents on joining", () => {
     await expect(theirs.locator('#applicants li').filter({ hasText: name })).toHaveCount(0)
 
     await applicant.reload()
-    await expect(applicant.getByRole('heading', { name: 'Membership' })).toBeVisible()
+    await atHome(applicant)
     await expect(applicant.getByText('Probationary')).toBeVisible()
 
     // A probationary member's referral does not count.

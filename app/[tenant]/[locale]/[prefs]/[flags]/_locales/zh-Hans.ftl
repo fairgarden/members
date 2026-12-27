@@ -84,7 +84,6 @@ withdraw-request = 撤回我的申请
 turned-down = 您的加入申请于{ $day }未获接受。
 turned-down-note = 您可以再次申请。
 joining-unavailable = 目前无法加入。请稍后再试。
-membership = 会员资格
 member-status-probationary = 见习
 member-status-active = 有效
 member-status-lapsed = 已过期
@@ -92,7 +91,6 @@ member-status-suspended = 已暂停
 membership-status = 状态
 member-since = 入会日期
 member-roles = 职务
-membership-note = 您选择分享会员资格的服务，可以看到此信息。
 
 ## Their profile
 
@@ -118,10 +116,12 @@ way-paper = 用纸笔
 way-paper-note = 比起屏幕，您更喜欢在纸上读和写。
 way-talking = 交谈
 way-talking-note = 比起写下来，您更喜欢当面说。
-shows = 除了姓名，会员名单还应显示什么？
+shows = 其他会员还应看到什么？
 shows-note = 可以接纳新会员的人始终能看到您的职务、加入日期和会员资格状态。
 shows-roles = 我的职务
 shows-since = 我的加入日期
+shows-work = 我做的志愿服务
+shows-work-note = 在他们的首页和“最新动态”中：您最近三个月和今后记录的内容，附日期，都是您的原话。绝不显示用了多长时间。
 signed-out = 您已退出登录。请在新标签页中重新登录，再回到这里保存。您写的内容还在。
 sign-in-new-tab = 在新标签页中登录
 not-sent = 没有发送成功。请检查网络连接，然后再次保存。您写的内容还在。
@@ -178,7 +178,8 @@ breadcrumb = 本页所在位置
 ## Volunteer hours
 
 volunteer-hours = 志愿服务时间
-hours-lede = 记录您为组织做的事。只有您和可以接纳新会员的人能看到您的时间。
+hours-lede = 记录您为组织做的事。除非您在个人资料中选择显示，否则只有您和可以接纳新会员的人能看到。
+hours-lede-shown = 记录您为组织做的事。按您在个人资料中的选择，其他会员能看到您写的话和日期。只有您和可以接纳新会员的人能看到用了多长时间。
 go-log-hours = 记录时间
 see-everyones-hours = 查看所有人的时间
 this-month = 本月
@@ -208,8 +209,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = 查看申请
 your-account = 您的账户
-your-account-note = 您的电子邮箱地址、姓名、性别、语言、电话号码和地址都保存在您的账户中。还有谁可以看到，也在账户中决定。
-manage-account = 管理您的账户
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -372,18 +371,21 @@ dues-none = 尚无记录
 dues-so-far = 到目前已付
 dues-settled = 部分已处理
 parts-of = { $all } 期中的 { $done } 期
-your-status = 状态和职务
+your-status = 您的状态
 your-status-lede = 您在组织中的身份，以及每次变动。
-see-your-status = 查看状态和职务
+see-your-status = 查看您的状态
 send-reminder = 发送提醒
 remind-hours-gentle = 您今年的志愿服务时间还没有全部记录。如果已经做了一些，请记录下来。如果还没有，方便时欢迎来。
 remind-hours-talk = 如果很难抽出时间做志愿服务，请告诉我们。我们可以找到适合您的安排。
-remind-hours-thanks = 感谢您所做的一切。您今年的志愿服务时间还没有全部记录。如果已经做了一些，请记录下来。
+remind-hours-thanks = 您今年的志愿服务时间还没有全部记录。如果已经做了一些，请记录下来。感谢您所做的一切。
 remind-dues-gentle = 我们还没有您今年会费的任何记录。如果您已经付了，请告诉保管记录的人。
 remind-dues-gentle-some = 您今年的会费还没有全部记录。如果您还付过其他款项，请告诉保管记录的人。
 remind-dues-talk = 如果今年的会费付起来有困难，请告诉我们。我们可以一起想办法。
-remind-dues-thanks = 感谢您所做的一切。我们还没有您今年会费的任何记录。如果您已经付了，请告诉保管记录的人。
-remind-dues-thanks-some = 感谢您所做的一切。您今年的会费还没有全部记录。如果您还付过其他款项，请告诉保管记录的人。
+remind-dues-thanks = 我们还没有您今年会费的任何记录。如果您已经付了，请告诉保管记录的人。感谢您所做的一切。
+remind-dues-thanks-some = 您今年的会费还没有全部记录。如果您还付过其他款项，请告诉保管记录的人。感谢您所做的一切。
+remind-hours-line = 志愿服务时间：“{ $line }”
+remind-dues-line = 会费：“{ $line }”
+read-it = 查看全文
 put-away = 收起
 who-asks = 有哪些要求由组织决定。
 as-of = 截至{ $day }
@@ -410,3 +412,68 @@ roles-taken = 不再担任：{ $roles }
 changed-by = { $name }，{ $day }
 changed-by-operator = 此服务的管理者，{ $day }
 changed-by-list = 来自组织最初的名单，{ $day }
+
+home = 首页
+dues-asks = 有 { $asking } 位会员写了关于会费的留言。
+see-dues-asks = 阅读留言
+app-procedure = 规章和程序
+events = 最新动态
+events-all = 全部
+reminders = 提醒
+activity = 活动
+show-more = 显示更多
+show-all-reminders = 显示全部 { $count } 条
+nothing-waits = 目前没有需要您处理的事。
+no-activity-yet = 您或其他会员做了志愿服务，就会显示在这里。
+cannot-show = 目前无法在这里显示全部内容。请稍后重新加载页面。
+rules-changed = 您组织规则的新版本已生效。
+show-older = 查看更早的
+back-to-newest = 回到最新的
+up-to = 截至 { $day }
+that-is-all = 最近三个月的就是这些。
+everybodys-hours = 所有人的志愿服务时间
+everybodys-note = 最近十二个已结束的月份，各以{ $step }为单位取整。断开处是时间很少的月份，或记录时间的会员少于 { $few } 位的月份。
+too-few-months = 等到有几个月各有 { $few } 位或更多会员记录志愿服务时间，这里就会显示大家的时间图表。
+column-about-hours = 大约时间
+your-latest-hours = 您最近的时间记录
+column-day = 日期
+column-what = 内容
+column-how-long = 时长
+see-all-your-hours = 查看您的全部时间
+dues-this-year = 今年所有人的会费
+the-members = 会员
+members-now = 现有会员
+joined-this-year = 今年加入
+see-member-list = 查看会员名单
+your-hours = 您的时间
+no-hours-yet = 今年您还没有记录志愿服务时间。
+about-length = 约{ $length }
+your-busiest = 您时间最多的月份：{ $month }，{ $length }
+their-busiest = 所有人时间最多的月份：{ $month }，{ $length }
+column-month = 月份
+column-hours = 时间
+show-table = 以表格显示
+hide-table = 隐藏表格
+you-logged = 您记录了{ $length }：{ $what }
+logged-for-you = 有人为您记录了{ $length }：{ $what }
+volunteered = 做了志愿服务：{ $what }
+another-member = 另一位会员
+others = { $others ->
+   *[other] 另外 { $others } 位会员
+}
+together-with = { $people ->
+    [1] 和 { $name } 一起
+   *[other] 一起的还有 { $name }
+}
+together-with-another = 和另一位会员一起
+lately-note = 其他人中，您只看到选择公开的人。您也可以公开。
+on-your-phone = 把它放到您的手机上
+on-your-phone-note = 之后它就在手机或电脑的应用之中，并在自己的窗口里打开。
+on-iphone = iPhone 或 iPad
+on-iphone-how = 在 Safari 中轻点“共享”，再轻点“添加到主屏幕”，然后轻点“添加”。
+on-android = Android
+on-android-how = 在 Chrome 中打开三个点的菜单，点按“添加到主屏幕”，然后点按“安装”。
+on-computer = 电脑
+on-computer-how = 在 Chrome 或 Edge 中，按地址栏末尾的安装按钮。在 Mac 的 Safari 中，打开“文件”菜单，选择“添加到程序坞”。
+install = 安装
+installed = 完成。它现在就在您的应用之中。

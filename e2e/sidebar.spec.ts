@@ -34,8 +34,8 @@ test.describe('the sidebar', () => {
     }
 
     const plain = await as(member)
-    await expect(group(plain, 'Your membership')).toHaveText(['Membership', 'Your profile', 'Your name tag', 'Volunteer hours', 'Dues', 'Terms of membership'])
-    await expect(group(plain, 'People')).toHaveText(['Member list', 'Friends', 'Refer someone'])
+    await expect(group(plain, 'Your membership')).toHaveText(['Home', 'Your status', 'Your profile', 'Your name tag', 'Volunteer hours', 'Dues', 'Terms of membership'])
+    await expect(group(plain, 'People')).toHaveText(['Member list', 'Friends'])
     await expect(sidebar(plain).getByRole('list', { name: 'Your duties' })).toHaveCount(0)
     await expect(sidebar(plain)).not.toContainText('Your duties')
 
@@ -61,6 +61,8 @@ test.describe('the sidebar', () => {
       ['/dues/totals', "Everyone's dues"],
       ['/reminders/hours', "Everyone's volunteer hours"],
       ['/dues', 'Dues'],
+      ['/', 'Home'],
+      ['/status', 'Your status'],
       ['/tag', 'Your name tag'],
     ]) {
       await page.goto(path)

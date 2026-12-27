@@ -43,6 +43,8 @@ export type Wrongs = Partial<Record<Box, Wrong>>
 export const MOST_MINUTES = 24 * 60
 export const LONGEST_WHAT = 500
 export const LONGEST_REASON = 300
+/** The heading of the form, for a link to it. */
+export const LOG_ID = 'log-hours'
 /** Nobody logs from before: a year of two digits is a slip. */
 export const FIRST_YEAR = 2000
 
@@ -108,7 +110,7 @@ export const minutesIn = ({ hours, minutes }: Pick<Typed, 'hours' | 'minutes'>):
 
 const minutesAt = (clock: string): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5))
 
-const isDay = (day: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day)
+export const isDay = (day: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day)
 
 /** The day somebody worked and for how long, against what the clock says where they are. */
 export const whenWrong = (day: string, startedAt: string | null, minutes: number, latest: string): Wrongs => {
@@ -184,6 +186,13 @@ export const dayIn = (locale: string, day: string | Date): string => {
   const own = OWN[locale]
   return own ? `${own.day(date.getUTCDate())} ${own.months[date.getUTCMonth()]} ${date.getUTCFullYear()}` : formatOf(locale, { dateStyle: 'long' }).format(date)
 }
+/** The same where there is little room, as in a table: “Dec 25”, with its year where that is not `year`. */
+export const dayShort = (locale: string, day: string, year: number): string => {
+  const date = new Date(day)
+  const isOther = yearOf(day) !== year
+  const own = OWN[locale]
+  return own ? `${own.day(date.getUTCDate())} ${own.months[date.getUTCMonth()]}${isOther ? ` ${date.getUTCFullYear()}` : ''}` : formatOf(locale, { month: 'short', day: 'numeric', ...(isOther ? { year: 'numeric' as const } : {}) }).format(date)
+}
 export const clockIn = (locale: string, clock: string): string => formatOf(locale, { timeStyle: 'short' }).format(new Date(`2000-01-01T${clock}:00Z`))
 /** `2026-12`, or the month something was in: “December 2026”. */
 export const monthIn = (locale: string, month: string | Date): string => {
@@ -193,6 +202,12 @@ export const monthIn = (locale: string, month: string | Date): string => {
 }
 /** A month by its name, January as 1, as it stands alone. */
 export const monthNamed = (locale: string, month: number): string => OWN[locale]?.months[month - 1] ?? formatOf(locale, { month: 'long' }).format(new Date(Date.UTC(2001, month - 1, 15)))
+/** The same in short, where there is little room: “Apr”. */
+export const monthShort = (locale: string, month: number): string => OWN[locale]?.months[month - 1] ?? formatOf(locale, { month: 'short' }).format(new Date(Date.UTC(2001, month - 1, 15)))
+
+/** What somebody wrote, or goes by, between what it is put in, so that where it is written the other way it moves nothing beside it. */
+export const isolated = (theirs: string): string => `\u2068${theirs}\u2069`
+
 /** Several, one after another: “April, May, and June”. */
 export const listIn = (locale: string, words: readonly string[], type: 'conjunction' | 'disjunction' = 'conjunction'): string => {
   const own = OWN[locale]
@@ -207,6 +222,7 @@ export const minutesOf = (entries: readonly { minutes: number; kind: HoursKind; 
   entries.reduce((sum, { minutes, kind, struckAt }) => (struckAt ? sum : { ...sum, [kind]: sum[kind] + minutes }), NO_MINUTES)
 
 export const together = ({ open, work }: Minutes): number => open + work
+export const sumOf = (all: readonly Minutes[]): Minutes => all.reduce((sum, { open, work }) => ({ open: sum.open + open, work: sum.work + work }), NO_MINUTES)
 
 /** Entries by month, in the order they come, each month with what counts of it. */
 export const byMonth = <Entry extends { day: string; minutes: number; kind: HoursKind; struckAt: Date | null }>(entries: readonly Entry[]): { month: string; entries: Entry[]; minutes: number }[] => {

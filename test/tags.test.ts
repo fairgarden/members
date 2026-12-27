@@ -38,16 +38,9 @@ const readBack = (address: string, cover?: (x: number, y: number, across: number
 
 describe('the address on a name tag', () => {
   it('is read however it was typed', () => {
-    for (const typed of ['maya-o', 'Maya-O', 'MAYA O.', ' maya  o ', 'maya_o', 'Mäya-Ó', 'maya%2Do']) expect(usernameIn(typed)).toBe('maya-o')
-    expect(usernameIn('María José')).toBe('maria-jose')
-    expect(usernameIn('Ñ. Ruiz')).toBe('n-ruiz')
-    expect(usernameIn("O’Neil D'Arcy")).toBe('oneil-darcy')
-    expect(usernameIn('İpek Işık')).toBe('ipek-isik')
-    expect(usernameIn('Łukasz Groß')).toBe('lukasz-gross')
-    for (const same of ['李伟', 'алёна-й', 'মায়া', 'محمد-علی', '김-민지']) expect(usernameIn(encodeURIComponent(same))).toBe(same)
-    for (const none of ['', '-', '...', '%E0%A4%A', '%zz', 'maya-o%zz', 'x'.repeat(5000)]) expect(usernameIn(none)).toBeUndefined()
-    // Its digits are read, and so it is nobody's: not somebody else's.
-    expect(usernameIn('maya-o2')).toBe('maya-o2')
+    // Every way there is to: `username.test.ts`.
+    for (const typed of ['maya-o', 'MAYA O.', ' maya  o ', 'Mäya-Ó', 'maya%2Do']) expect(usernameIn(typed)).toBe('maya-o')
+    for (const none of ['', '%E0%A4%A', 'x'.repeat(5000), 'maya-o2']) expect(usernameIn(none)).toBeUndefined()
   })
 
   it('is never one of our own pages', () => {
@@ -169,6 +162,20 @@ describe('whoever a name tag leads to', () => {
     expect(await whoGoesBy('other.test', 'ren')).toBeUndefined()
   })
 
+  it('is found by what a keyboard has for a letter, and never where that could be two people', async () => {
+    await add('fedor', 'Фёдор С.', 'фёдор-с')
+    await add('ahmad', 'أحمد', 'أحمد')
+    for (const [typed, sub] of [['федор-с', 'fedor'], ['ФЁДОР С.', 'fedor'], ['احمد', 'ahmad'], [encodeURIComponent('احمد'), 'ahmad']]) expect((await whoGoesBy(TENANT, typed))?.sub, typed).toBe(sub)
+    expect(isElsewhere('фёдор-с', encodeURIComponent('федор-с'))).toBe(true)
+    // Two of the same person's are one of theirs.
+    await refreshMember(TENANT, 'fedor', { name: null, nickname: 'Федор С.', username: 'федор-с' })
+    expect((await whoGoesBy(TENANT, 'фёдор-с'))?.sub).toBe('fedor')
+    // The id service gives nobody one that looks like another's. Where it had, the address would be nobody's.
+    await add('other', 'Ахмад', 'احمد')
+    for (const typed of ['احمد', 'أحمد']) expect(await whoGoesBy(TENANT, typed)).toBeUndefined()
+    for (const sub of ['fedor', 'ahmad', 'other']) await (await db()).delete(members).where(eq(members.sub, sub))
+  })
+
   it('is shown by who looks', async () => {
     const guest = { as: 'guest', name: 'Maya O.', username: 'maya-o' }
     const advisor = { name: 'Ada' } as Viewer['advisor']
@@ -230,7 +237,8 @@ describe('whoever a name tag leads to', () => {
     ]
     for (const [viewer, looking] of lookers) {
       const none = await questions(viewer, looking, 'no-such-name')
-      expect(none).toHaveLength(1)
+      // Who goes by what, and then the one.
+      expect(none).toHaveLength(2)
       expect(await questions(viewer, looking, 'other')).toEqual(none)
     }
     stop()

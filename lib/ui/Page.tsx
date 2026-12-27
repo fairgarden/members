@@ -13,11 +13,14 @@ export const Sheet = ({ children }: { children?: ReactNode }) => <div className=
 export function Page({
   eyebrow,
   title,
+  beside,
   lede,
   children,
 }: {
   eyebrow?: ReactNode
   title: ReactNode
+  /** At the end of the title's line. */
+  beside?: ReactNode
   lede?: ReactNode
   children?: ReactNode
 }) {
@@ -25,7 +28,14 @@ export function Page({
     <Sheet>
       <header className={styles.header}>
         {eyebrow ? <p className={type.typeEyebrow}>{eyebrow}</p> : null}
-        <h1 className={type.typeH2}>{title}</h1>
+        {beside ? (
+          <div className={styles.titled}>
+            <h1 className={type.typeH2}>{title}</h1>
+            {beside}
+          </div>
+        ) : (
+          <h1 className={type.typeH2}>{title}</h1>
+        )}
         {lede ? <p className={type.typeLead}>{lede}</p> : null}
       </header>
       {children}
@@ -33,14 +43,15 @@ export function Page({
   )
 }
 
-/** A titled part of a page. With an `id` it is one that a screen reader finds by its title. */
-export function Section({ title, id, children, ...rest }: { title: ReactNode } & Omit<ComponentProps<'section'>, 'title' | 'className'>) {
+/** A titled part of a page, or of such a part: `within`. With an `id` it is one that a screen reader finds by its title. */
+export function Section({ title, id, within = false, children, ...rest }: { title: ReactNode; within?: boolean } & Omit<ComponentProps<'section'>, 'title' | 'className'>) {
   const named = id && `${id}-title`
+  const Heading = within ? 'h3' : 'h2'
   return (
-    <section {...rest} id={id} aria-labelledby={named} className={styles.section}>
-      <h2 id={named} className={type.typeSubhead}>
+    <section {...rest} id={id} aria-labelledby={named} className={within ? styles.tight : styles.section}>
+      <Heading id={named} className={within ? type.typeFieldLabel : type.typeSubhead}>
         {title}
-      </h2>
+      </Heading>
       {children}
     </section>
   )

@@ -10,7 +10,7 @@ const form = (entries: [string, string][]) => {
   return data
 }
 
-const nobody: Profile = { bio: null, skills: [], notice: null, ways: [], showsRoles: false, showsSince: false }
+const nobody: Profile = { bio: null, skills: [], notice: null, ways: [], showsRoles: false, showsSince: false, showsWork: false }
 
 describe('a profile somebody fills in', () => {
   const sent = form([
@@ -29,6 +29,7 @@ describe('a profile somebody fills in', () => {
     ways: ['paper', 'talking'],
     showsRoles: false,
     showsSince: true,
+    showsWork: false,
   }
 
   const read = (data: FormData) => profileIn({ ...typedOf(nobody, 'en'), ...typedIn(data) })
@@ -38,6 +39,7 @@ describe('a profile somebody fills in', () => {
   })
 
   it('takes an answer to nothing at all, which shows nobody', () => {
+    expect(read(form([['showsWork', 'yes']]))).toEqual({ ...nobody, showsWork: true })
     expect(read(form([]))).toEqual(nobody)
     expect(read(form([['notice', 'never']]))).toMatchObject({ notice: null })
   })

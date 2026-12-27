@@ -22,6 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TagPage({ params }: PageProps) {
   const { site, place, member } = await memberInStanding(params, '/tag')
   const [name, brand] = [nameToAnybody(member), await brandOf(site, place)]
+  // The id service has yet to answer that they are a member, and says their address with it.
+  const isComing = !member.username && member.toldIdAt === null
   return (
     // Without an address there is no code to say anything of.
     <Page title={<Locale.NameTag />} lede={name && member.username ? <Locale.NameTagLede /> : undefined}>
@@ -49,13 +51,15 @@ export default async function TagPage({ params }: PageProps) {
       ) : (
         <>
           <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<LocaleTag.NoAddress />}>
-            <LocaleTag.NoAddressNote />
+            {isComing ? <LocaleTag.AddressComing /> : <LocaleTag.NoAddressNote />}
           </Alert>
-          <Stack row>
-            <Button render={<a href={idHref(site.issuer, '/account', place.locale)} />} nativeButton={false}>
-              <Locale.GoToAccount />
-            </Button>
-          </Stack>
+          {isComing ? null : (
+            <Stack row>
+              <Button render={<a href={idHref(site.issuer, '/account', place.locale)} />} nativeButton={false}>
+                <Locale.GoToAccount />
+              </Button>
+            </Stack>
+          )}
         </>
       )}
     </Page>

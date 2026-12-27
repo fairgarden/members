@@ -10,7 +10,7 @@ some-written-down = 이미 일부를 낸 사람은 아직 다 적히지 않았�
 once-a-month = 이번 달에 이미 알림을 받은 회원:
 which-words = 어떤 말로 보낼까요?
 your-line = 직접 쓰는 한 줄
-your-line-note = 비워 두셔도 됩니다. 쓰신 그대로 읽습니다.
+your-line-note = 비워 두셔도 됩니다. 쓰신 그대로 읽습니다. 첫 페이지에는 고르신 말 대신 나오고, 열면 그 말 아래에 나옵니다.
 reminders-sent =
     { $count ->
         [0] 아무에게도 보내지 않았습니다.

@@ -10,7 +10,7 @@ some-written-down = Chi ha già pagato una parte legge che la quota non è ancor
 once-a-month = Già avvisati questo mese:
 which-words = Quali parole?
 your-line = Una riga sua
-your-line-note = Può lasciare vuoto. Si legge come lei la scrive.
+your-line-note = Può lasciare vuoto. Si legge come lei la scrive: sulla prima pagina al posto delle parole scelte, e sotto di esse quando si apre.
 reminders-sent =
     { $count ->
         [0] Nessun promemoria inviato.

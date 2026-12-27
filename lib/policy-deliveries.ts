@@ -39,6 +39,9 @@ const store = drizzleDeliveries(db, deliveredPolicies)
 
 export const policies = delivered({ store })
 
+/** When the documents that are in force now were adopted, as far as this service was told: undefined where it never was. */
+export const adoptedLast = async (tenant: string): Promise<Date | undefined> => (await store.last(tenant))?.adoptedAt
+
 /** `POST /api/v1alpha1/policydeliveries`: procedure saying which version is in force. */
 export const takeDelivery = async (request: Request, segment: unknown): Promise<Response> => {
   const site = resolveSite(segment, request.headers)

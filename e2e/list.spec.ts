@@ -693,7 +693,7 @@ test.describe('a member’s profile', () => {
     }
     await page.keyboard.press('Space')
     // Each question once, for whoever hears the page.
-    await expect(page.getByRole('checkbox')).toHaveCount(5)
+    await expect(page.getByRole('checkbox')).toHaveCount(6)
     await expect(page.getByRole('radio')).toHaveCount(4)
     await save(page)
     await expect(page.getByRole('main').getByText('Saved.')).toBeVisible()

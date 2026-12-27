@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
-import { dayIn } from '@fairgarden/members/lib/hours-written'
+import { dayIn, LOG_ID } from '@fairgarden/members/lib/hours-written'
 import { Link } from '@fairgarden/members/lib/link'
 import type { Reminder, ReminderAbout, ReminderWords } from '@fairgarden/members/lib/reminder-written'
 import { Note, Stack } from './Page'
@@ -15,7 +15,13 @@ export const REMINDERS: Record<ReminderAbout, Record<ReminderWords, { none: Reac
   dues: { gentle: { none: <Locale.RemindDuesGentle />, some: <Locale.RemindDuesGentleSome /> }, talk: either(<Locale.RemindDuesTalk />), thanks: { none: <Locale.RemindDuesThanks />, some: <Locale.RemindDuesThanksSome /> } },
 }
 
-/** On a member's first page: what whoever keeps the hours or the dues reminds them of. It goes as they put it away, or as the thing is done. */
+/** The one thing there is to do about each, wherever it is said. */
+export const WAYS: Record<ReminderAbout, { href: string; words: ReactNode }> = {
+  hours: { href: `/hours#${LOG_ID}`, words: <Locale.GoLogHours /> },
+  dues: { href: '/dues', words: <Locale.Dues /> },
+}
+
+/** On the page of somebody's reminders: what whoever keeps the hours or the dues reminds them of. It goes as they put it away, or as the thing is done. */
 export function Reminders({ reminders, locale, away }: { reminders: readonly Reminder[]; locale: string; /** The form that puts one away; what stands in for the page has the button alone. */ away: (id: string, button: ReactNode) => ReactNode }) {
   return reminders.map(({ id, about, words, isBegun, line, by, sentAt }) => (
     <aside key={id} className={styles.reminder}>
@@ -31,8 +37,8 @@ export function Reminders({ reminders, locale, away }: { reminders: readonly Rem
         {dayIn(locale, sentAt.toISOString().slice(0, 10))}
       </Note>
       <Stack row>
-        <Button render={<Link href={`/${about}`} />} nativeButton={false}>
-          {about === 'hours' ? <Locale.VolunteerHours /> : <Locale.Dues />}
+        <Button render={<Link href={WAYS[about].href} />} nativeButton={false}>
+          {WAYS[about].words}
         </Button>
         {away(
           id,

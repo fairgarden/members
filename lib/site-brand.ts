@@ -18,6 +18,8 @@ import type { Site } from './site.ts'
 /** Asked again once it is this old, or sooner when there was no answer. */
 const KEPT_MS = 5 * 60_000
 const FAILED_MS = 15_000
+/** Another service that the id service knows nothing of has no logo: whether that is so still is asked once in so long, whichever language it is in. */
+const NONE_MS = 60 * 60_000
 /** A page never waits long for a picture. */
 const PATIENCE_MS = 1_500
 
@@ -28,15 +30,22 @@ interface Kept {
 
 const kept = new Map<string, Kept>()
 const asking = new Map<string, Promise<Kept>>()
+/** Until when it is not asked of those again. */
+const none = new Map<string, number>()
 
-const ask = async ({ issuer }: Site, locale: string | undefined, before: Brand | undefined): Promise<Kept> => {
+const ask = async ({ issuer }: Site, client: string, locale: string | undefined, before: Brand | undefined): Promise<Kept> => {
   try {
-    const response = await fetch(`${issuer}/api/v1alpha1/brands/${encodeURIComponent(getConfig().clientId)}`, {
+    const response = await fetch(`${issuer}/api/v1alpha1/brands/${encodeURIComponent(client)}`, {
       // The site may be called something else in another language.
       headers: { accept: 'application/json', ...(locale ? { 'accept-language': locale } : {}) },
       signal: AbortSignal.timeout(PATIENCE_MS),
       cache: 'no-store',
     })
+    if (response.status === 404 && client !== getConfig().clientId) {
+      console.warn(`[members] ${issuer} has no logo for ${client}, which is shown without one.`)
+      none.set(`${issuer} ${client}`, Date.now() + NONE_MS)
+      return { brand: undefined, until: 0 }
+    }
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const { spec } = (await response.json()) as { spec: { displayName: string; logo: Brand['logo'] } }
     return { brand: { name: spec.displayName, logo: spec.logo }, until: Date.now() + KEPT_MS }
@@ -47,19 +56,21 @@ const ask = async ({ issuer }: Site, locale: string | undefined, before: Brand |
 }
 
 /** What the id service says, or undefined where the id service has never said. */
-const askedBrand = async (site: Site, locale: string | undefined): Promise<Brand | undefined> => {
-  const key = `${site.issuer} ${locale}`
+const askedBrand = async (site: Site, client: string, locale: string | undefined): Promise<Brand | undefined> => {
+  if (Date.now() < (none.get(`${site.issuer} ${client}`) ?? 0)) return undefined
+  const key = `${site.issuer} ${client} ${locale}`
   const known = kept.get(key)
   if (known && Date.now() < known.until) return known.brand
   // However many pages want it at once, it is asked once.
   let answer = asking.get(key)
   if (!answer) {
-    answer = ask(site, locale, known?.brand).finally(() => asking.delete(key))
+    answer = ask(site, client, locale, known?.brand).finally(() => asking.delete(key))
     asking.set(key, answer)
   }
   const found = await answer
   // Kept small: a preview can be asked for any number of hostnames.
   if (kept.size > 1000) kept.clear()
+  if (none.size > 1000) none.clear()
   kept.set(key, found)
   return found.brand
 }
@@ -76,11 +87,11 @@ const sameOrigin = (image: LogoImage, site: Site, place: Place): LogoImage => {
   return file ? { ...image, url: href(`/brand/${file}`, place) } : image
 }
 
-/** What to show on a page, or undefined where the id service has never said: it then goes by this service's own name. */
-export const brandOf = async (site: Site, place: Place): Promise<Brand | undefined> => {
-  const built = site.single ? builtBrand(getConfig().clientId, place.locale) : undefined
+/** What to show on a page, or undefined where the id service has never said: it then goes by this service's own name. Of another service on the site, by its client ID, what that shows. */
+export const brandOf = async (site: Site, place: Place, client = getConfig().clientId): Promise<Brand | undefined> => {
+  const built = site.single ? builtBrand(client, place.locale) : undefined
   if (built) return built
-  const brand = await askedBrand(site, place.locale)
+  const brand = await askedBrand(site, client, place.locale)
   if (!brand?.logo) return brand
   const { light, dark } = brand.logo
   return { ...brand, logo: { light: sameOrigin(light, site, place), dark: dark && sameOrigin(dark, site, place) } }

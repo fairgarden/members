@@ -3,7 +3,7 @@ import path from 'node:path'
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import pg from 'pg'
 import { yearNow, yearOf } from '../lib/hours-written.ts'
-import { arrived, join, signIn, test, uniqueEmail } from './people'
+import { arrived, goRefer, join, signIn, test, uniqueEmail } from './people'
 
 /** Going by documents that ask for hours: see e2e/documents. */
 const CLUB = 'http://localhost:3122'
@@ -65,7 +65,7 @@ test.describe('volunteer hours', () => {
     const ana = uniqueEmail('logs')
     add(ana)
     await signIn(page, ana)
-    await expect(page.getByRole('main').getByText('Volunteer hours: 0 hours this year')).toBeVisible()
+    await expect(page.getByRole('main').getByText("You haven't logged any volunteer hours this year yet.")).toBeVisible()
     await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Volunteer hours' }).click()
     await expect(page).toHaveURL('/hours')
     await arrived(page)
@@ -145,7 +145,7 @@ test.describe('volunteer hours', () => {
     await signIn(page, ana)
     await page.goto('/hours')
     await fill(page, { what: 'Pruned the roses', hours: '3', day: '2025-04-05' })
-    await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Refer someone' }).click()
+    await goRefer(page)
     await expect(page).toHaveURL('/referrals')
     await arrived(page)
     await page.goBack()
@@ -226,8 +226,8 @@ test.describe('volunteer hours', () => {
     expect([await logged(bo), await logged(cy)]).toEqual([[], []])
 
     const yes = await somebody(browser, bo)
-    await expect(yes.getByText('Somebody says you worked together.')).toBeVisible()
-    await yes.getByRole('link', { name: 'Answer them' }).click()
+    await expect(yes.getByText('Somebody says you worked together.').filter({ visible: true })).toBeVisible()
+    await yes.getByRole('link', { name: 'Answer Them' }).filter({ visible: true }).click()
     await arrived(yes)
     const asked = yes.locator('form').filter({ hasText: what })
     await expect(asked.getByText(new RegExp(`^${nameOf(ana)} says you worked together on `))).toBeVisible()
@@ -302,7 +302,7 @@ test.describe('volunteer hours', () => {
     await asked('Mended the gate').getByRole('button', { name: 'Add to My Hours' }).click()
     await expect(asked('Mended the gate').getByRole('alert').filter({ hasText: "It didn't get through." })).toHaveCount(1)
     await page.context().setOffline(false)
-    await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Refer someone' }).click()
+    await goRefer(page)
     await expect(page).toHaveURL('/referrals')
     await arrived(page)
     await page.goBack()
@@ -412,7 +412,7 @@ test.describe('volunteer hours', () => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/hours')
       // The way to the form, which is far down.
-      await page.getByRole('link', { name: 'Log Hours' }).click()
+      await page.getByRole('main').getByRole('link', { name: 'Log Hours' }).click()
       const heading = page.getByRole('heading', { name: 'Log volunteer hours' })
       await expect(heading).toBeInViewport()
       const top = (of = heading) => of.evaluate((element) => Math.round(element.getBoundingClientRect().top + window.scrollY))
@@ -716,8 +716,10 @@ test.describe('volunteer hours', () => {
           await route.continue()
         }
       )
-      await page.getByRole('main').getByRole('link', { name: 'Volunteer hours' }).click()
+      if (width < 1024) await page.getByRole('button', { name: 'Menu' }).click()
+      await (width < 1024 ? page.getByRole('dialog', { name: 'Menu' }) : page.getByRole('navigation', { name: 'Members' })).getByRole('link', { name: 'Volunteer hours', exact: true }).click()
       await expect(page.getByRole('heading', { name: 'Volunteer hours', level: 1 })).toBeVisible()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
       await expect(page.locator('main [aria-busy=true]').first()).toBeAttached()
       const before = await places()
       expect(before.length).toBeGreaterThan(12)

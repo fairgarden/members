@@ -23,3 +23,5 @@ changed-since = Somebody else changed this after you opened the page. Load it ag
 not-your-own = Nobody changes their own status or roles.
 renewal = Renewal
 renewal-note = Your organization decides when a membership is renewed.
+# Under what they are.
+membership-note = Services you share your membership with see this.

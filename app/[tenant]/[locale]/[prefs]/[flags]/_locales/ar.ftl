@@ -84,7 +84,6 @@ withdraw-request = سحب طلبي
 turned-down = لم يُقبل طلب انضمامك، وكان القرار في { $day }.
 turned-down-note = يمكنك تقديم الطلب مرة أخرى.
 joining-unavailable = الانضمام غير متاح الآن. يرجى المحاولة لاحقًا.
-membership = العضوية
 member-status-probationary = عضوية تحت التجربة
 member-status-active = عضوية نشطة
 member-status-lapsed = عضوية منتهية
@@ -92,7 +91,6 @@ member-status-suspended = عضوية معلّقة
 membership-status = الحالة
 member-since = تاريخ بدء العضوية
 member-roles = الأدوار
-membership-note = الخدمات التي اخترت مشاركة عضويتك معها ترى ذلك.
 
 ## Their profile
 
@@ -118,10 +116,12 @@ way-paper = على الورق
 way-paper-note = تفضّل القراءة والكتابة على الورق بدلًا من الشاشة.
 way-talking = بالحديث
 way-talking-note = تفضّل الحديث عن الأمر بدلًا من كتابته.
-shows = ماذا يجب أن تعرض قائمة الأعضاء أيضًا بجانب اسمك؟
+shows = ماذا يجب أن يرى الأعضاء الآخرون أيضًا؟
 shows-note = من يمكنهم قبول أعضاء جدد يرون دائمًا أدوارك وتاريخ بدء عضويتك وحالتها.
 shows-roles = أدواري
 shows-since = تاريخ بدء عضويتي
+shows-work = ما أتطوع به
+shows-work-note = في صفحتهم الرئيسية وتحت «الجديد»: ما سجّلته في الأشهر الثلاثة الأخيرة، وما تسجّله من الآن، بكلماتك ومع اليوم. ولا تظهر المدة أبدًا.
 signed-out = انتهت جلستك. سجّل الدخول من جديد في علامة تبويب جديدة، ثم عد إلى هنا واحفظ. ما كتبته لا يزال هنا.
 sign-in-new-tab = تسجيل الدخول في علامة تبويب جديدة
 not-sent = لم يصل ما أرسلته. تحقق من اتصالك واحفظ مرة أخرى. ما كتبته لا يزال هنا.
@@ -187,7 +187,8 @@ breadcrumb = مكان هذه الصفحة
 ## Volunteer hours
 
 volunteer-hours = ساعات التطوع
-hours-lede = سجّل ما تفعله من أجل منظمتك. لا يرى ساعاتك إلا أنت ومن يمكنهم قبول أعضاء جدد.
+hours-lede = سجّل ما تفعله من أجل منظمتك. لا يراه إلا أنت ومن يمكنهم قبول أعضاء جدد، ما لم تُظهره في ملفك الشخصي.
+hours-lede-shown = سجّل ما تفعله من أجل منظمتك. يرى الأعضاء الآخرون كلماتك واليوم، كما اخترت في ملفك الشخصي. ولا يرى المدة إلا أنت ومن يمكنهم قبول أعضاء جدد.
 go-log-hours = تسجيل الساعات
 see-everyones-hours = عرض ساعات الجميع
 this-month = هذا الشهر
@@ -222,8 +223,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = عرض الطلبات
 your-account = حسابك
-your-account-note = بريدك الإلكتروني واسمك وجنسك ولغتك ورقم هاتفك وعناوينك محفوظة في حسابك، وإعدادات حسابك هي التي تحدد من يمكنه رؤيتها.
-manage-account = إدارة حسابك
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -420,18 +419,21 @@ dues-none = لم يُسجّل شيء بعد
 dues-so-far = مدفوع حتى الآن
 dues-settled = سُوّي جزئيًا
 parts-of = الأقساط: { $done } من { $all }
-your-status = الحالة والأدوار
+your-status = حالتك
 your-status-lede = ما أنت في المنظمة، وكل مرة تغيّر فيها ذلك.
-see-your-status = عرض الحالة والأدوار
+see-your-status = عرض حالتك
 send-reminder = إرسال تذكير
 remind-hours-gentle = لم تُسجَّل بعد كل ساعات تطوعك لهذه السنة. إن كنت قد أنجزت بعضها، فسجّلها. وإن لم تفعل، فتعال متى ناسبك.
 remind-hours-talk = إن كان من الصعب إيجاد وقت للتطوع، فأخبرنا. يمكننا أن نجد ما يناسبك.
-remind-hours-thanks = شكرًا على كل ما تفعله. لم تُسجَّل بعد كل ساعات تطوعك لهذه السنة. إن كنت قد أنجزت بعضها، فسجّلها.
+remind-hours-thanks = لم تُسجَّل بعد كل ساعات تطوعك لهذه السنة. إن كنت قد أنجزت بعضها، فسجّلها. شكرًا على كل ما تفعله.
 remind-dues-gentle = ليس لدينا بعد شيء مسجّل عن اشتراكك لهذه السنة. إن كنت قد دفعت، فأخبر من يحفظ السجل.
 remind-dues-gentle-some = لم يُسجَّل بعد اشتراكك لهذه السنة كله. إن كنت قد دفعت أكثر، فأخبر من يحفظ السجل.
 remind-dues-talk = إن كان من الصعب دفع اشتراك هذا العام، فأخبرنا. يمكننا أن نجد حلًا معًا.
-remind-dues-thanks = شكرًا على كل ما تفعله. ليس لدينا بعد شيء مسجّل عن اشتراكك لهذه السنة. إن كنت قد دفعت، فأخبر من يحفظ السجل.
-remind-dues-thanks-some = شكرًا على كل ما تفعله. لم يُسجَّل بعد اشتراكك لهذه السنة كله. إن كنت قد دفعت أكثر، فأخبر من يحفظ السجل.
+remind-dues-thanks = ليس لدينا بعد شيء مسجّل عن اشتراكك لهذه السنة. إن كنت قد دفعت، فأخبر من يحفظ السجل. شكرًا على كل ما تفعله.
+remind-dues-thanks-some = لم يُسجَّل بعد اشتراكك لهذه السنة كله. إن كنت قد دفعت أكثر، فأخبر من يحفظ السجل. شكرًا على كل ما تفعله.
+remind-hours-line = ساعات التطوع: «{ $line }»
+remind-dues-line = الاشتراك: «{ $line }»
+read-it = قراءته
 put-away = وضعه جانبًا
 who-asks = المنظمة هي التي تقرر ما تطلبه.
 as-of = حتى { $day }
@@ -458,3 +460,80 @@ roles-taken = لم يعد لديه: { $roles }
 changed-by = { $name }، { $day }
 changed-by-operator = من يدير هذه الخدمة، { $day }
 changed-by-list = من القائمة التي بدأت بها المنظمة، { $day }
+
+home = الصفحة الرئيسية
+dues-asks = { $asking ->
+    [zero] لم يكتب أحد عن رسومه.
+    [one] كتب عضو واحد عن رسومه.
+    [two] كتب عضوان عن رسومهما.
+    [few] كتب { $asking } أعضاء عن رسومهم.
+    [many] كتب { $asking } عضوًا عن رسومهم.
+   *[other] كتب { $asking } عضو عن رسومهم.
+}
+see-dues-asks = قراءة ما كتبوه
+app-procedure = الإجراءات
+events = الجديد
+events-all = الكل
+reminders = التذكيرات
+activity = النشاط
+show-more = عرض المزيد
+show-all-reminders = عرض الكل ({ $count })
+nothing-waits = لا شيء مطلوب منك الآن.
+no-activity-yet = حين تتطوع أنت أو الآخرون، يظهر ذلك هنا.
+cannot-show = لا يمكن عرض كل شيء هنا الآن. حمّل الصفحة مرة أخرى بعد قليل.
+rules-changed = بدأ العمل بنسخة جديدة من قواعد منظمتك.
+show-older = عرض الأقدم
+back-to-newest = العودة إلى الأحدث
+up-to = حتى { $day }
+that-is-all = هذا كل شيء من الأشهر الثلاثة الأخيرة.
+everybodys-hours = ساعات تطوع الجميع
+everybodys-note = آخر اثني عشر شهرًا انتهت، وكل منها مقرّب إلى { $step }. والفجوة شهر ساعاته قليلة جدًا، أو سجّل فيه ساعات أقل من { $few } أعضاء.
+too-few-months = حين يسجّل { $few } أعضاء أو أكثر ساعات تطوع على مدى بضعة أشهر، يظهر هنا رسم بياني لساعات الجميع.
+column-about-hours = الساعات تقريبًا
+your-latest-hours = أحدث ساعاتك
+column-day = اليوم
+column-what = العمل
+column-how-long = المدة
+see-all-your-hours = عرض كل ساعاتك
+dues-this-year = اشتراكات الجميع هذه السنة
+the-members = الأعضاء
+members-now = الأعضاء الآن
+joined-this-year = انضموا هذه السنة
+see-member-list = عرض قائمة الأعضاء
+your-hours = ساعاتك
+no-hours-yet = لم تُسجَّل لك ساعات تطوع هذه السنة بعد.
+about-length = نحو { $length }
+your-busiest = أكثر شهر تطوعت فيه: { $month }، { $length }
+their-busiest = أكثر شهر تطوع فيه الجميع: { $month }، { $length }
+column-month = الشهر
+column-hours = الساعات
+show-table = عرض كجدول
+hide-table = إخفاء الجدول
+you-logged = سجّلت { $length }: { $what }
+logged-for-you = سُجّل لك { $length }: { $what }
+volunteered = – عمل تطوعي: { $what }
+another-member = عضو آخر
+others = { $others ->
+    [zero] لا أحد غيرهم
+    [one] شخص آخر
+    [two] شخصان آخران
+    [few] { $others } أشخاص آخرين
+    [many] { $others } شخصًا آخر
+   *[other] { $others } شخص آخر
+}
+together-with = { $people ->
+    [1] مع { $name }
+   *[other] معك: { $name }
+}
+together-with-another = مع عضو آخر
+lately-note = لا ترى من الآخرين إلا من اختار أن يعرض ما يتطوع به. ويمكنك ذلك أيضًا.
+on-your-phone = ضع هذا على هاتفك
+on-your-phone-note = يصبح عندها بين تطبيقاتك، على هاتف أو حاسوب، ويُفتح في نافذة خاصة به.
+on-iphone = iPhone أو iPad
+on-iphone-how = في Safari، اضغط على «مشاركة»، ثم «إضافة إلى الشاشة الرئيسية»، ثم «إضافة».
+on-android = Android
+on-android-how = في Chrome، افتح قائمة النقاط الثلاث، ثم اضغط على «الإضافة إلى الشاشة الرئيسية»، ثم «تثبيت».
+on-computer = حاسوب
+on-computer-how = في Chrome أو Edge، اضغط على زر التثبيت في نهاية شريط العنوان. وفي Safari على Mac، افتح قائمة «ملف» ثم اختر «إضافة إلى Dock».
+install = تثبيت
+installed = تم. أصبح الآن بين تطبيقاتك.

@@ -18,3 +18,4 @@ changed-since = Ktoś inny zmienił to po otwarciu strony. Wczytaj ją ponownie,
 not-your-own = Nikt nie zmienia własnego statusu ani ról.
 renewal = Odnowienie
 renewal-note = Twoja organizacja decyduje, kiedy odnawia się członkostwo.
+membership-note = Usługi, którym udostępniasz informacje o członkostwie, widzą to.

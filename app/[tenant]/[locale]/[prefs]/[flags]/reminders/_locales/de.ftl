@@ -10,7 +10,7 @@ some-written-down = Wer schon einen Teil bezahlt hat, liest, dass der Beitrag no
 once-a-month = Diesen Monat schon erinnert:
 which-words = Welche Worte?
 your-line = Eine eigene Zeile
-your-line-note = Sie können das leer lassen. Es wird gelesen, wie Sie es schreiben.
+your-line-note = Sie können das leer lassen. Es wird gelesen, wie Sie es schreiben: auf der ersten Seite anstelle der gewählten Worte und nach dem Öffnen darunter.
 reminders-sent =
     { $count ->
         [0] Niemand wurde erinnert.

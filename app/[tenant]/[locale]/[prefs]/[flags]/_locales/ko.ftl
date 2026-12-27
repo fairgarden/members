@@ -84,7 +84,6 @@ withdraw-request = 신청 취소하기
 turned-down = { $day }에 가입 신청이 받아들여지지 않았습니다.
 turned-down-note = 다시 신청하실 수 있습니다.
 joining-unavailable = 지금은 가입하실 수 없습니다. 나중에 다시 시도해 주세요.
-membership = 회원 자격
 member-status-probationary = 수습
 member-status-active = 활동 중
 member-status-lapsed = 만료됨
@@ -92,7 +91,6 @@ member-status-suspended = 정지됨
 membership-status = 상태
 member-since = 가입일
 member-roles = 역할
-membership-note = 회원 자격을 공유하시는 서비스에서는 이 정보를 볼 수 있습니다.
 
 ## Their profile
 
@@ -118,10 +116,12 @@ way-paper = 종이로
 way-paper-note = 화면보다 종이로 읽고 쓰는 것을 더 좋아합니다.
 way-talking = 대화로
 way-talking-note = 글로 쓰기보다 말로 이야기하는 것을 더 좋아합니다.
-shows = 회원 명단에서 이름 옆에 무엇을 더 표시할까요?
+shows = 다른 회원에게 무엇을 더 보여 줄까요?
 shows-note = 새 회원을 받을 수 있는 사람은 회원님의 역할, 가입일, 회원 자격 상태를 항상 볼 수 있습니다.
 shows-roles = 내 역할
 shows-since = 내 가입일
+shows-work = 내가 하는 자원봉사
+shows-work-note = 다른 회원의 홈과 ‘새 소식’에, 지난 석 달 동안 기록하신 일과 앞으로 기록하실 일이 쓰신 말 그대로 날짜와 함께 보입니다. 얼마나 오래 했는지는 보이지 않습니다.
 signed-out = 세션이 끝났습니다. 새 탭에서 다시 로그인한 뒤 여기로 돌아와 저장해 주세요. 쓰신 내용은 그대로 있습니다.
 sign-in-new-tab = 새 탭에서 로그인
 not-sent = 전송되지 않았습니다. 연결을 확인하고 다시 저장해 주세요. 쓰신 내용은 그대로 있습니다.
@@ -178,7 +178,8 @@ breadcrumb = 이 페이지의 위치
 ## Volunteer hours
 
 volunteer-hours = 자원봉사 시간
-hours-lede = 단체를 위해 하신 일을 기록하세요. 회원님의 시간은 회원님과 새 회원을 받을 수 있는 사람만 볼 수 있습니다.
+hours-lede = 단체를 위해 하신 일을 기록하세요. 프로필에서 보여 주기로 하지 않으시면 회원님과 새 회원을 받을 수 있는 사람만 볼 수 있습니다.
+hours-lede-shown = 단체를 위해 하신 일을 기록하세요. 프로필에서 정하신 대로 다른 회원에게 쓰신 말과 날짜가 보입니다. 얼마나 오래 했는지는 회원님과 새 회원을 받을 수 있는 사람만 볼 수 있습니다.
 go-log-hours = 시간 기록하기
 see-everyones-hours = 모두의 시간 보기
 this-month = 이번 달
@@ -208,8 +209,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = 신청 보기
 your-account = 내 계정
-your-account-note = 이메일 주소, 이름, 성별, 언어, 전화번호, 주소는 계정에 보관됩니다. 이 정보를 누가 더 볼 수 있는지도 계정에서 정합니다.
-manage-account = 내 계정 관리
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -372,18 +371,21 @@ dues-none = 아직 기록 없음
 dues-so-far = 지금까지 납부함
 dues-settled = 일부 해결됨
 parts-of = { $all }회 중 { $done }회
-your-status = 상태와 역할
+your-status = 내 상태
 your-status-lede = 단체에서 회원님이 맡은 것과, 그것이 바뀐 때마다의 기록입니다.
-see-your-status = 상태와 역할 보기
+see-your-status = 내 상태 보기
 send-reminder = 알림 보내기
 remind-hours-gentle = 올해의 봉사 시간이 아직 모두 기록되지 않았습니다. 이미 하신 시간이 있으면 기록해 주세요. 없으면 편하실 때 오세요.
 remind-hours-talk = 자원봉사할 시간을 내기 어려우시면 말씀해 주세요. 맞는 일을 함께 찾을 수 있습니다.
-remind-hours-thanks = 늘 애써 주셔서 감사합니다. 올해의 봉사 시간이 아직 모두 기록되지 않았습니다. 이미 하신 시간이 있으면 기록해 주세요.
+remind-hours-thanks = 올해의 봉사 시간이 아직 모두 기록되지 않았습니다. 이미 하신 시간이 있으면 기록해 주세요. 늘 애써 주셔서 감사합니다.
 remind-dues-gentle = 올해 회비에 관해 아직 적힌 것이 없습니다. 이미 내셨다면 회비 기록을 맡은 사람에게 알려 주세요.
 remind-dues-gentle-some = 올해 회비가 아직 다 적히지 않았습니다. 더 내신 것이 있다면 회비 기록을 맡은 사람에게 알려 주세요.
 remind-dues-talk = 올해 회비를 내기 어려우시면 말씀해 주세요. 함께 방법을 찾을 수 있습니다.
-remind-dues-thanks = 늘 애써 주셔서 감사합니다. 올해 회비에 관해 아직 적힌 것이 없습니다. 이미 내셨다면 회비 기록을 맡은 사람에게 알려 주세요.
-remind-dues-thanks-some = 늘 애써 주셔서 감사합니다. 올해 회비가 아직 다 적히지 않았습니다. 더 내신 것이 있다면 회비 기록을 맡은 사람에게 알려 주세요.
+remind-dues-thanks = 올해 회비에 관해 아직 적힌 것이 없습니다. 이미 내셨다면 회비 기록을 맡은 사람에게 알려 주세요. 늘 애써 주셔서 감사합니다.
+remind-dues-thanks-some = 올해 회비가 아직 다 적히지 않았습니다. 더 내신 것이 있다면 회비 기록을 맡은 사람에게 알려 주세요. 늘 애써 주셔서 감사합니다.
+remind-hours-line = 자원봉사 시간: “{ $line }”
+remind-dues-line = 회비: “{ $line }”
+read-it = 읽기
 put-away = 치우기
 who-asks = 무엇을 요청할지는 단체에서 정합니다.
 as-of = { $day } 기준
@@ -410,3 +412,71 @@ roles-taken = 더는 맡지 않음: { $roles }
 changed-by = { $name }, { $day }
 changed-by-operator = 이 서비스를 운영하는 사람, { $day }
 changed-by-list = 단체가 시작할 때 쓴 명단에서, { $day }
+
+home = 홈
+dues-asks = 회원 { $asking }명이 회비에 대해 글을 남겼습니다.
+see-dues-asks = 글 읽기
+app-procedure = 규정과 절차
+events = 새 소식
+events-all = 전체
+reminders = 알림
+activity = 활동
+show-more = 더 보기
+show-all-reminders = { $count }개 모두 보기
+nothing-waits = 지금 하실 일이 없습니다.
+no-activity-yet = 회원님이나 다른 회원이 자원봉사를 하면 여기에 나옵니다.
+cannot-show = 지금은 여기에 모두 보여 드릴 수 없습니다. 잠시 후 페이지를 다시 불러와 주세요.
+rules-changed = 단체 규칙의 새 판이 시행 중입니다.
+show-older = 이전 소식 보기
+back-to-newest = 최신 소식으로 돌아가기
+up-to = { $day }까지
+that-is-all = 지난 석 달의 소식은 여기까지입니다.
+everybodys-hours = 모두의 자원봉사 시간
+everybodys-note = 이미 끝난 최근 열두 달을 각각 { $step } 단위로 반올림했습니다. 선이 끊긴 곳은 시간이 아주 적거나, 시간을 기록한 회원이 { $few }명보다 적은 달입니다.
+too-few-months = 회원 { $few }명 이상이 몇 달 동안 자원봉사 시간을 기록하면 여기에 모두의 시간이 그래프로 나옵니다.
+column-about-hours = 대략의 시간
+your-latest-hours = 최근 내 시간
+column-day = 날짜
+column-what = 한 일
+column-how-long = 시간
+see-all-your-hours = 내 시간 모두 보기
+dues-this-year = 올해 모두의 회비
+the-members = 회원
+members-now = 현재 회원 수
+joined-this-year = 올해 가입한 회원 수
+see-member-list = 회원 명단 보기
+your-hours = 내 시간
+no-hours-yet = 올해는 아직 기록한 자원봉사 시간이 없습니다.
+about-length = 약 { $length }
+your-busiest = 가장 많이 한 달: { $month }, { $length }
+their-busiest = 모두가 가장 많이 한 달: { $month }, { $length }
+column-month = 월
+column-hours = 시간
+show-table = 표로 보기
+hide-table = 표 숨기기
+you-logged = { $length } 기록하셨습니다: { $what }
+logged-for-you = 회원님 앞으로 기록된 { $length }: { $what }
+volunteered = { $people ->
+    [1] 님의 자원봉사: { $what }
+   *[other] – 자원봉사: { $what }
+}
+another-member = 다른 회원
+others = { $others ->
+   *[other] 그 외 { $others }명
+}
+together-with = { $people ->
+    [1] { $name } 님과 함께
+   *[other] 함께: { $name }
+}
+together-with-another = 다른 회원과 함께
+lately-note = 다른 회원의 일은 보여 주기로 한 사람의 것만 보입니다. 회원님도 그렇게 할 수 있습니다.
+on-your-phone = 휴대전화에 추가하기
+on-your-phone-note = 그러면 휴대전화나 컴퓨터의 앱 사이에 놓이고, 자체 창에서 열립니다.
+on-iphone = iPhone 또는 iPad
+on-iphone-how = Safari에서 공유를 누르고 ‘홈 화면에 추가’, ‘추가’를 차례로 누르세요.
+on-android = Android
+on-android-how = Chrome에서 점 세 개 메뉴를 열고 ‘홈 화면에 추가’, ‘설치’를 차례로 누르세요.
+on-computer = 컴퓨터
+on-computer-how = Chrome이나 Edge에서는 주소창 끝에 있는 설치 버튼을 누르세요. Mac의 Safari에서는 파일 메뉴를 열고 ‘Dock에 추가’를 고르세요.
+install = 설치하기
+installed = 끝났습니다. 이제 앱 사이에 있습니다.

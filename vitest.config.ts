@@ -3,7 +3,7 @@ import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config
 import { MOMENTS } from './test/helpers/clock.ts'
 
 /** What goes by the month and the year: on each of the days there are for it, and never on today's. */
-const DATED = ['test/dues.test.ts', 'test/hours.test.ts', 'test/hours-written.test.ts']
+const DATED = ['test/dues.test.ts', 'test/home.test.ts', 'test/hours.test.ts', 'test/hours-written.test.ts']
 
 // Unit tests: test/**/*.test.ts. The browser tests are Playwright's, in e2e/.
 const project = (test: TestProjectInlineConfiguration['test']): TestProjectInlineConfiguration => ({

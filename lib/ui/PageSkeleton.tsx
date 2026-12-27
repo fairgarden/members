@@ -2,30 +2,30 @@
 
 import type { ReactNode } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
-import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Skeleton, SkeletonGroup } from '@fairgarden/design/feedback/skeleton'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { ListNote, MemberList } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/list/_ui/MemberList'
 import { PersonHeader } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/list/_ui/PersonHeader'
 import { DidYouMeetWaiting, NotConfirmedYetWaiting } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/tag/_ui/Meetings'
 import { ProfileFormWaiting } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/ProfileForm'
-import { Link, useLocale } from '@fairgarden/members/lib/link'
-import type { Shown } from '@fairgarden/members/lib/dues-ways'
-import type { Reminder } from '@fairgarden/members/lib/reminder-written'
-import type { Claimed, Met } from '@fairgarden/members/lib/meetings'
+import { useLocale } from '@fairgarden/members/lib/link'
 import type { Member } from '@fairgarden/members/lib/members'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { isPersons } from '@fairgarden/members/lib/username'
+import type { Waiting } from '@fairgarden/members/lib/waits'
 import { isBegunBy } from './begun'
-import { DuesLine } from './DuesState'
-import { FriendAsks } from './FriendAsks'
+import { CodeWay } from './CodeWay'
+import { AllEvents, AllReminders, Events, EventsPages, eventsWaiting } from './Events'
 import { FromAccount } from './FromAccount'
-import { HoursLine } from './HoursLine'
+import { HomeSheet } from './HomeSheet'
+import { HoursLede } from './HoursLede'
 import { HoursTotalsWaiting } from './HoursTotals'
 import { HoursWays } from './HoursWays'
 import { MembershipFacts } from './MembershipFacts'
 import { Note, Page, Section, Sheet, Stack } from './Page'
 import { Reminders } from './Reminders'
+import { StatusBar } from './StatusBar'
+import { WaitsForYou } from './WaitsForYou'
 
 /** What the frame knows of a member from the start, so a page that says it need not wait to. */
 export interface KnownMember extends Pick<Member, 'status' | 'joinedAt' | 'roles'> {
@@ -38,22 +38,17 @@ export interface KnownMember extends Pick<Member, 'status' | 'joinedAt' | 'roles
   confirms: boolean
   /** They may see the list of members. */
   seesList: boolean
-  /** Somebody waits for them to say whether they worked together. */
-  isAsked: boolean
-  /** Who says that they met. */
-  claimed: readonly Claimed[]
-  /** Somebody asks to be friends. */
-  isFriendAsking: boolean
-  /** Whom they said they met before they joined, and who has not confirmed it. */
-  met: readonly Met[]
-  /** They have an address, and so a code on their name tag. */
+  /** They have an address, and so a code on their name tag, to hold up. */
   hasTag: boolean
-  /** How this year's dues stand: null where the documents speak of none. */
-  dues: Shown | null
+  /** They show the others what they volunteer for. */
+  showsWork: boolean
+  /** The documents speak of dues. */
+  owes: boolean
   /** They keep the record of dues. */
   keepsDues: boolean
-  /** What they are reminded of. */
-  reminders: readonly Reminder[]
+  waits: Waiting
+  /** How many things happened of late that their first page tells of. */
+  happened: number
 }
 
 const Loading = ({ children }: { children: ReactNode }) => (
@@ -68,7 +63,7 @@ const covered = (words: ReactNode) => (
 )
 
 /** They are known from the start: only what puts one away is still to come. */
-const RemindersWaiting = ({ reminders }: Pick<KnownMember, 'reminders'>) => <Reminders reminders={reminders} locale={useLocale()} away={(id, button) => <Skeleton shape="round">{button}</Skeleton>} />
+const RemindersWaiting = ({ reminders }: Pick<Waiting, 'reminders'>) => <Reminders reminders={reminders} locale={useLocale()} away={(id, button) => <Skeleton shape="round">{button}</Skeleton>} />
 
 /**
  * Each of a member's pages as it will be, while the server makes it: what is
@@ -76,31 +71,44 @@ const RemindersWaiting = ({ reminders }: Pick<KnownMember, 'reminders'>) => <Rem
  * changed here too: `e2e/members.spec.ts` measures one against the other.
  */
 const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
-  '/': ({ name, status, joinedAt, roles, isAsked, claimed, isFriendAsking, met, dues, reminders }) => (
-    <Page title={<Locale.Membership />} lede={name}>
-      <RemindersWaiting reminders={reminders} />
-      <MembershipFacts status={status} joinedAt={joinedAt} roles={roles} />
-      <Note>
-        <Locale.MembershipNote />{' '}
-        <TextLink render={<Link href="/status" />}>
-          <Locale.SeeYourStatus />
-        </TextLink>
-      </Note>
+  // Down to what waits for them, and as much room for what happened as it takes: what there is to look at under it, or beside it, and whose hours are the first of that, is not known before.
+  '/': ({ name, status, joinedAt, waits, happened }) => (
+    <HomeSheet bar={<StatusBar name={name} status={status} joinedAt={joinedAt} />} events={inStanding({ status }) ? <Loading><Events waits={waits} activity={eventsWaiting(happened)} /></Loading> : undefined}>
       <Loading>
-        <HoursLine sum={<Skeleton width="14ch" />} isAsked={isAsked} />
-        {dues ? <DuesLine {...dues} /> : null}
-        <DidYouMeetWaiting claimed={claimed} />
-        {isFriendAsking ? <FriendAsks /> : null}
-        <NotConfirmedYetWaiting met={met} />
+        <Section title={inStanding({ status }) ? <Skeleton width="18ch" /> : <Locale.YourHours />}>
+          <Skeleton shape="box" height={320} />
+        </Section>
       </Loading>
-      <Section title={<Locale.YourAccount />}>
-        <Note>
-          <Locale.YourAccountNote />
-        </Note>
+    </HomeSheet>
+  ),
+  '/events': ({ waits, happened }) => (
+    <Page title={<Locale.Events />}>
+      <EventsPages at="all" />
+      <Section title={<Locale.Reminders />}>
+        <AllReminders waits={waits} />
+      </Section>
+      <Section title={<Locale.Activity />}>
         <Loading>
-          <Stack row>{covered(<Locale.ManageAccount />)}</Stack>
+          <AllEvents rows={eventsWaiting(happened)} nothing={<Locale.NoActivityYet />} />
         </Loading>
       </Section>
+    </Page>
+  ),
+  '/events/reminders': ({ waits: { reminders, claimed, met, ...waits } }) => (
+    <Page title={<Locale.Reminders />}>
+      <EventsPages at="reminders" />
+      <Loading>
+        <WaitsForYou {...waits} reminders={<RemindersWaiting reminders={reminders} />} meetings={<DidYouMeetWaiting claimed={claimed} />} />
+        <NotConfirmedYetWaiting met={met} />
+      </Loading>
+    </Page>
+  ),
+  '/events/activity': ({ happened }) => (
+    <Page title={<Locale.Activity />}>
+      <EventsPages at="activity" />
+      <Loading>
+        <AllEvents rows={eventsWaiting(happened)} nothing={<Locale.NoActivityYet />} />
+      </Loading>
     </Page>
   ),
   // Everything but who is in it, however many they are.
@@ -112,8 +120,8 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
       </Loading>
     </Page>
   ),
-  '/profile': ({ id, status, roles, joinedAt, goesBy }) => (
-    <Page title={<Locale.YourProfile />} lede={inStanding({ status }) ? <Locale.ProfileLede /> : <Locale.ProfileLedeOnHold />}>
+  '/profile': ({ id, status, roles, joinedAt, goesBy, hasTag }) => (
+    <Page title={<Locale.YourProfile />} beside={hasTag ? <CodeWay /> : undefined} lede={inStanding({ status }) ? <Locale.ProfileLede /> : <Locale.ProfileLedeOnHold />}>
       <Loading>
         {inStanding({ status }) ? <Stack row>{covered(<Locale.SeeYourPage />)}</Stack> : null}
         <ProfileFormWaiting showable={{ roles, joinedAt }} isBegun={isBegunBy(id)} />
@@ -122,8 +130,8 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
     </Page>
   ),
   // Down to the hours there are: what is asked of them, and of whom, is not known before.
-  '/hours': ({ status, confirms }) => (
-    <Page title={<Locale.VolunteerHours />} lede={<Locale.HoursLede />}>
+  '/hours': ({ status, confirms, showsWork }) => (
+    <Page title={<Locale.VolunteerHours />} lede={<HoursLede showsWork={showsWork} />}>
       <HoursWays logs={inStanding({ status })} confirms={confirms} />
       <Loading>
         <HoursTotalsWaiting />

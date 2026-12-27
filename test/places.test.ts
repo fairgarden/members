@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { listedFor } from '@fairgarden/members/lib/ui/places'
 
-const OWN = ['/', '/profile', '/tag', '/hours', '/dues', '/policy', '/list', '/friends', '/referrals']
+const OWN = ['/', '/status', '/profile', '/tag', '/hours', '/dues', '/policy', '/list', '/friends']
 const DUTIES = ['/applicants', '/hours/everyone', '/dues/everyone', '/advisors', '/application-form']
 
 describe('which of the sidebar’s pages a page is at', () => {
   it.each([
     ['/', '/'],
+    ['/events', '/'],
+    ['/events/activity/2026-12-01', '/'],
+    ['/referrals', '/'],
     ['/hours', '/hours'],
     ['/hours/2025', '/hours'],
     ['/hours/with/7f3a', '/hours'],
@@ -14,7 +17,7 @@ describe('which of the sidebar’s pages a page is at', () => {
     ['/dues/2025', '/dues'],
     ['/list/7f3a', '/list'],
     ['/sam-rivera', '/list'],
-    ['/status', '/'],
+    ['/status', '/status'],
     ['/status/member/7f3a', '/list'],
     ['/roll', '/list'],
     ['/roll/7f3a', '/list'],

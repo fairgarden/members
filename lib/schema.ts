@@ -66,11 +66,12 @@ export const members = pgTable(
     ways: jsonb('ways').$type<Way[]>().notNull().default([]),
     /**
      * What other members see of their membership beside their name, each only
-     * once they say so: what they are to the organization, and when they
-     * became a member.
+     * once they say so: what they are to the organization, when they became a
+     * member, and what they volunteer for, as it is logged.
      */
     showsRoles: boolean('shows_roles').notNull().default(false),
     showsSince: boolean('shows_since').notNull().default(false),
+    showsWork: boolean('shows_work').notNull().default(false),
     /**
      * What the organization's documents say a newcomer is, then whatever the
      * organization sets; never the member.
@@ -81,6 +82,8 @@ export const members = pgTable(
     referredBy: text('referred_by'),
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    /** When the id service was told that they are one, and so may have a username: null until it has answered. See `joining.ts`. */
+    toldIdAt: timestamp('told_id_at', { withTimezone: true }),
   },
   (table) => [primaryKey({ columns: [table.tenant, table.sub] }), uniqueIndex('members_members_id').on(table.tenant, table.id)]
 )
@@ -254,6 +257,8 @@ export const hours = pgTable(
     loggedBy: text('logged_by'),
     /** Whoever they worked with, who logged theirs first and asked them: they said yes. */
     askedBy: text('asked_by'),
+    /** Which entry of theirs that was, for as long as this one is kept: all that came of one go by it. */
+    askedAbout: uuid('asked_about'),
     /** When whose it is last changed it: the words are theirs since, whoever logged it. */
     changedAt: timestamp('changed_at', { withTimezone: true }),
     /** Struck, by whom and why: all three, or none, where it counts. */
@@ -356,6 +361,8 @@ export const applications = pgTable(
     declinedAt: timestamp('declined_at', { withTimezone: true }),
     appliedAt: timestamp('applied_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    /** When the id service was told that they are joining, as of a member. */
+    toldIdAt: timestamp('told_id_at', { withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.tenant, table.sub] }),

@@ -34,6 +34,9 @@ export const MOST_NAMED = 10
  */
 export const nameToAnybody = ({ nickname, name, username }: Pick<Member, 'nickname' | 'name' | 'username'>): string | null => seenName(nickname) ?? (username ? seenName(name) : null)
 
+/** Whether they have an address, and so a code on their name tag for anybody to scan. */
+export const hasTag = (member: Pick<Member, 'nickname' | 'name' | 'username'>): boolean => member.username !== null && nameToAnybody(member) !== null
+
 /** What the member is told of whoever says so: what they go by, as to the other members once they are one. */
 export const nameGiven = (person: Parameters<typeof calledBy>[0]): string | null => calledBy(person)?.slice(0, 200) ?? null
 

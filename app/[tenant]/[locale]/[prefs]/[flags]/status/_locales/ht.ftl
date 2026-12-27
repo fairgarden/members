@@ -18,3 +18,4 @@ changed-since = Yon lòt moun te chanje sa apre ou te louvri paj la. Chaje l ank
 not-your-own = Pèsonn pa chanje pwòp estati li oswa pwòp wòl li.
 renewal = Renouvèlman
 renewal-note = Òganizasyon ou deside ki lè yon manm renouvle.
+membership-note = Sèvis ou pataje estati manm ou avèk yo ap wè sa.

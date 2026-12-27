@@ -10,7 +10,7 @@ some-written-down = Kto zapłacił już część, przeczyta, że składka nie je
 once-a-month = W tym miesiącu już przypomniano:
 which-words = Jakie słowa?
 your-line = Twój własny wiersz
-your-line-note = Możesz zostawić to puste. Zostanie przeczytane tak, jak napiszesz.
+your-line-note = Możesz zostawić to puste. Zostanie przeczytane tak, jak napiszesz: na pierwszej stronie zamiast wybranych słów, a po otwarciu pod nimi.
 reminders-sent =
     { $count ->
         [0] Nikomu nie przypomniano.

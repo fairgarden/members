@@ -84,7 +84,6 @@ withdraw-request = 撤回我的申請
 turned-down = 您的加入申請於{ $day }未獲接受。
 turned-down-note = 您可以再次申請。
 joining-unavailable = 目前無法加入。請稍後再試。
-membership = 會員資格
 member-status-probationary = 見習
 member-status-active = 有效
 member-status-lapsed = 已過期
@@ -92,7 +91,6 @@ member-status-suspended = 已暫停
 membership-status = 狀態
 member-since = 入會日期
 member-roles = 職務
-membership-note = 您選擇分享會員資格的服務，可以看到這項資料。
 
 ## Their profile
 
@@ -118,10 +116,12 @@ way-paper = 用紙筆
 way-paper-note = 比起螢幕，您更喜歡在紙上讀和寫。
 way-talking = 交談
 way-talking-note = 比起寫下來，您更喜歡當面說。
-shows = 除了姓名，會員名單還應顯示什麼？
+shows = 其他會員還應看到什麼？
 shows-note = 可以接納新會員的人始終能看到您的職務、加入日期和會員資格狀態。
 shows-roles = 我的職務
 shows-since = 我的加入日期
+shows-work = 我做的志工服務
+shows-work-note = 在他們的首頁和「最新動態」中：您最近三個月和今後記錄的內容，附日期，都是您的原話。絕不顯示用了多長時間。
 signed-out = 您已登出。請在新分頁中重新登入，再回到這裡儲存。您寫的內容還在。
 sign-in-new-tab = 在新分頁中登入
 not-sent = 沒有傳送成功。請檢查網路連線，然後再次儲存。您寫的內容還在。
@@ -178,7 +178,8 @@ breadcrumb = 本頁所在位置
 ## Volunteer hours
 
 volunteer-hours = 志工服務時間
-hours-lede = 記錄您為組織做的事。只有您和可以接納新會員的人能看到您的時間。
+hours-lede = 記錄您為組織做的事。除非您在個人檔案中選擇顯示，否則只有您和可以接納新會員的人能看到。
+hours-lede-shown = 記錄您為組織做的事。依您在個人檔案中的選擇，其他會員能看到您寫的話和日期。只有您和可以接納新會員的人能看到用了多長時間。
 go-log-hours = 記錄時間
 see-everyones-hours = 查看所有人的時間
 this-month = 本月
@@ -208,8 +209,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = 查看申請
 your-account = 您的帳戶
-your-account-note = 您的電子郵件地址、姓名、性別、語言、電話號碼和地址都保存在您的帳戶中。還有誰可以看到，也在帳戶中決定。
-manage-account = 管理您的帳戶
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -372,18 +371,21 @@ dues-none = 尚無記錄
 dues-so-far = 到目前已付
 dues-settled = 部分已處理
 parts-of = { $all } 期中的 { $done } 期
-your-status = 狀態和職務
+your-status = 您的狀態
 your-status-lede = 您在組織中的身分，以及每次變動。
-see-your-status = 查看狀態和職務
+see-your-status = 查看您的狀態
 send-reminder = 傳送提醒
 remind-hours-gentle = 您今年的志願服務時間還沒有全部記錄。如果已經做了一些，請記錄下來。如果還沒有，方便時歡迎來。
 remind-hours-talk = 如果很難抽出時間做志工服務，請告訴我們。我們可以找到適合您的安排。
-remind-hours-thanks = 感謝您所做的一切。您今年的志願服務時間還沒有全部記錄。如果已經做了一些，請記錄下來。
+remind-hours-thanks = 您今年的志願服務時間還沒有全部記錄。如果已經做了一些，請記錄下來。感謝您所做的一切。
 remind-dues-gentle = 我們還沒有您今年會費的任何記錄。如果您已經付了，請告訴保管記錄的人。
 remind-dues-gentle-some = 您今年的會費還沒有全部記錄。如果您還付過其他款項，請告訴保管記錄的人。
 remind-dues-talk = 如果今年的會費付起來有困難，請告訴我們。我們可以一起想辦法。
-remind-dues-thanks = 感謝您所做的一切。我們還沒有您今年會費的任何記錄。如果您已經付了，請告訴保管記錄的人。
-remind-dues-thanks-some = 感謝您所做的一切。您今年的會費還沒有全部記錄。如果您還付過其他款項，請告訴保管記錄的人。
+remind-dues-thanks = 我們還沒有您今年會費的任何記錄。如果您已經付了，請告訴保管記錄的人。感謝您所做的一切。
+remind-dues-thanks-some = 您今年的會費還沒有全部記錄。如果您還付過其他款項，請告訴保管記錄的人。感謝您所做的一切。
+remind-hours-line = 志工服務時間：「{ $line }」
+remind-dues-line = 會費：「{ $line }」
+read-it = 查看全文
 put-away = 收起
 who-asks = 有哪些要求由組織決定。
 as-of = 截至{ $day }
@@ -410,3 +412,68 @@ roles-taken = 不再擔任：{ $roles }
 changed-by = { $name }，{ $day }
 changed-by-operator = 此服務的管理者，{ $day }
 changed-by-list = 來自組織最初的名單，{ $day }
+
+home = 首頁
+dues-asks = 有 { $asking } 位會員寫了關於會費的留言。
+see-dues-asks = 閱讀留言
+app-procedure = 規章和程序
+events = 最新動態
+events-all = 全部
+reminders = 提醒
+activity = 活動
+show-more = 顯示更多
+show-all-reminders = 顯示全部 { $count } 則
+nothing-waits = 目前沒有需要您處理的事。
+no-activity-yet = 您或其他會員做了志工服務，就會顯示在這裡。
+cannot-show = 目前無法在這裡顯示全部內容。請稍後重新載入頁面。
+rules-changed = 您組織規則的新版本已生效。
+show-older = 查看更早的
+back-to-newest = 回到最新的
+up-to = 截至 { $day }
+that-is-all = 最近三個月的就是這些。
+everybodys-hours = 所有人的志工服務時間
+everybodys-note = 最近十二個已結束的月份，各以{ $step }為單位取整。斷開處是時間很少的月份，或記錄時間的會員少於 { $few } 位的月份。
+too-few-months = 等到有幾個月各有 { $few } 位或更多會員記錄志工服務時間，這裡就會顯示大家的時間圖表。
+column-about-hours = 大約時間
+your-latest-hours = 您最近的時間記錄
+column-day = 日期
+column-what = 內容
+column-how-long = 時長
+see-all-your-hours = 查看您的全部時間
+dues-this-year = 今年所有人的會費
+the-members = 會員
+members-now = 現有會員
+joined-this-year = 今年加入
+see-member-list = 查看會員名單
+your-hours = 您的時間
+no-hours-yet = 今年您還沒有記錄志工服務時間。
+about-length = 約{ $length }
+your-busiest = 您時間最多的月份：{ $month }，{ $length }
+their-busiest = 所有人時間最多的月份：{ $month }，{ $length }
+column-month = 月份
+column-hours = 時間
+show-table = 以表格顯示
+hide-table = 隱藏表格
+you-logged = 您記錄了{ $length }：{ $what }
+logged-for-you = 有人為您記錄了{ $length }：{ $what }
+volunteered = 做了志工服務：{ $what }
+another-member = 另一位會員
+others = { $others ->
+   *[other] 另外 { $others } 位會員
+}
+together-with = { $people ->
+    [1] 和 { $name } 一起
+   *[other] 一起的還有 { $name }
+}
+together-with-another = 和另一位會員一起
+lately-note = 其他人中，您只看到選擇公開的人。您也可以公開。
+on-your-phone = 把它放到您的手機上
+on-your-phone-note = 之後它就在手機或電腦的應用程式之中，並在自己的視窗裡開啟。
+on-iphone = iPhone 或 iPad
+on-iphone-how = 在 Safari 中點一下「分享」，再點「加入主畫面」，然後點「加入」。
+on-android = Android
+on-android-how = 在 Chrome 中開啟三個點的選單，輕觸「加到主畫面」，然後輕觸「安裝」。
+on-computer = 電腦
+on-computer-how = 在 Chrome 或 Edge 中，按網址列末端的安裝按鈕。在 Mac 的 Safari 中，打開「檔案」選單，選擇「加入 Dock」。
+install = 安裝
+installed = 完成。它現在就在您的應用程式之中。

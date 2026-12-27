@@ -120,7 +120,7 @@ describe('the member list', () => {
       expect(membership).toBeNull()
       return { roles, joinedAt, email }
     }
-    const off = { showsRoles: false, showsSince: false }
+    const off = { showsRoles: false, showsSince: false, showsWork: false }
     expect(await shown()).toEqual(nothing)
     // Whoever may let people in is told of it apart, as what the others do not see.
     expect(await personFor(TENANT, OFFICER, id)).toMatchObject({ ...nothing, membership: { status: 'active', roles: ['Secretary'], joinedAt: expect.any(Date) } })

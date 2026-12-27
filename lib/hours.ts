@@ -39,6 +39,9 @@ const hash = (...parts: (string | number | null)[]): string => createHash('sha25
 /** The same ID each time for the same. */
 const idFrom = (...parts: string[]): string => hash(...parts).replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, '$1-$2-8$3-8$4-$5')
 
+/** What the entry goes by that somebody has from saying yes to another's. */
+export const addedFrom = (tenant: string, sub: string, id: string): string => idFrom('asked', tenant, sub, id)
+
 const said = ({ day, startedAt, minutes, kind, what }: Written) => [day, startedAt?.slice(0, 5) ?? null, minutes, kind, what] as const
 
 /** How an entry stands, to tell whether it was changed since somebody had it before them. */
@@ -259,7 +262,7 @@ export const answerAsked = async (
 ): Promise<'done' | 'gone' | 'theirs' | { changed: Written } | { wrong: Wrongs }> =>
   (await db()).transaction(async (tx) => {
     if (!UUID.test(id)) return 'gone'
-    const theirs = idFrom('asked', tenant, sub, id)
+    const theirs = addedFrom(tenant, sub, id)
     const entry = await heldFor(tx, tenant, id)
     const asked = and(waitingFor(tenant, sub), eq(hoursAsked.entry, id))
     if (!entry || (await tx.select().from(hoursAsked).where(asked)).length === 0) {
@@ -271,7 +274,7 @@ export const answerAsked = async (
       const { day, startedAt, kind, what } = entry
       const wrong = whenWrong(day, startedAt, answer.minutes, answer.latest)
       if (Object.keys(wrong).length > 0) return { wrong }
-      await tx.insert(hours).values({ tenant, id: theirs, sub, day, startedAt, minutes: answer.minutes, kind, what, askedBy: entry.sub }).onConflictDoNothing()
+      await tx.insert(hours).values({ tenant, id: theirs, sub, day, startedAt, minutes: answer.minutes, kind, what, askedBy: entry.sub, askedAbout: id }).onConflictDoNothing()
     }
     await tx.update(hoursAsked).set({ answeredAt: sql`now()` }).where(asked)
     return 'done'

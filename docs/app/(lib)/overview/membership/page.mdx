@@ -12,7 +12,7 @@ make anyone a member; joining does, when the policy admits them.
 | `referredBy` | the member whose referral link they joined with |
 | `joinedAt` | joining |
 | `bio`, `skills`, `notice`, `ways` | the member, in their profile |
-| `shows_roles`, `shows_since` | the member, in their profile: off until they turn each on |
+| `shows_roles`, `shows_since`, `shows_work` | the member, in their profile: off until they turn each on |
 | `nickname`, `shown_email`, `shown_phone` | the member, at the id service: the name they prefer, and what other members may be shown. Refreshed at every sign-in, and cleared at the first where they no longer share it |
 | `id` | random, for the address of their page in the member list |
 | `email`, `name` | the id service, refreshed at every sign-in, for showing |
@@ -61,16 +61,63 @@ see [`member-list`](/overview/policy#member-list).
 
 By default the name is all there is. A member's page, `/list/<id>`, has what they wrote in
 their profile: about them, what they can help with, how much notice they need, how they
-like to take part. Their roles and when they joined are there only once they turn each on.
-Their email address and phone number are there only while they
-[tell the id service](/overview/signing-in#showing-how-to-reach-them) that Members may show
-them to other members, and are never in the list itself. What a member does
-not show is not in what the server sends, so looking for it in the list finds nobody.
+like to take part. Their roles and when they joined are there only once they turn each on, and
+what they volunteer for is on the others' [first page](#the-first-page) only then. Their email
+address and phone number are there only while they [tell the id
+service](/overview/signing-in#showing-how-to-reach-them) that Members may show them to other
+members, and are never in the list itself. What a member does not show is not in what the
+server sends, so looking for it in the list finds nobody.
 
 Whoever may let people in sees everybody's roles, when they joined and how their
 membership stands, and lapsed and suspended members in a section of their own. Those are
 in nobody else's list, and theirs is not open to them. Of an address or a number they see
 no more than anybody else.
+
+## The first page
+
+What a member finds at `/`, from the top:
+
+- **How they stand**: a bar in the color of their status, with their name, the status and since
+  when. It leads to `/status`, which has the rest.
+- **What's new**: one list, with a tab for what waits for them and one for what was done.
+  - **Reminders** each have the one way on: a reminder of hours or dues, somebody who says that they
+    worked together or met, somebody who asks to be friends. Whoever may let people in reads how many
+    ask to join, and whoever keeps the dues how many wrote about theirs. Each stays until it is done.
+    Where whoever sent a reminder wrote a line of their own, it is that line, and leads to all of it.
+  - **Activity** is what they did, and what others did who [show it](#the-member-list), in the last
+    three months. Of somebody else there are their words and the day, never how long it was. That the
+    organization's rules changed is there too, and leads to procedure, once procedure has
+    [said so](/overview/policy#what-is-adopted-since).
+- **Everybody's volunteer hours**, as a line over the last twelve months that are over. Each month is
+  one sum, rounded, with nobody named. A month in which fewer than five people logged any is a gap,
+  since somebody who knows them could work out whose hours those are. Rounding doesn't keep the sum
+  itself a secret: a member who changes an entry of their own, and looks when it goes up, can work
+  it out. Until there are three such months, which in a small organization may be never, their own
+  hours come first, and a sentence about the line is under them.
+- **Their own**: by month this year, how far along they are with what the documents ask of them, and
+  the last five.
+- **How many** members' dues stand how, for whoever keeps the dues, and how many members there are,
+  for whoever may see the list.
+
+On a phone the events are first, over about half of the window; where there is room for three
+columns they are the last one. `/events`, `/events/reminders` and `/events/activity` have all of
+them. While a membership is on hold there are only how it stands, and its own hours. Where what
+waits, or what was done, can't be looked up, the list says so, and the rest of the page is there.
+
+The bar over every page has the way to log hours, and the account menu the way to
+[refer someone](#referrals).
+
+### On a phone's home screen
+
+The site can be put among the apps of a phone or a computer, by the organization's name and with
+its mark, and opens at the first page in a window of its own. The page says how at its foot, and
+has a button for it where the browser offers one. In a monolith every app of the site is in that
+window. Where they are apart, the window shows where one is.
+
+`/manifest/<language>` is what a browser reads for it. Its icons are drawn as the app is built,
+from the logo in `brand/`; a deployment that serves many sites is built with none, and has the
+logo as it is. There is no service worker: nothing of anybody's is kept on the device, and
+without a connection there is the browser's own page.
 
 ## Volunteer hours
 
@@ -92,7 +139,8 @@ goes by UTC.
   strike one that is wrong: it counts for nothing, and stays with who, when and why, which
   its owner reads. They can put it back too, and the entry keeps both.
 
-Nobody else sees anybody's hours, and no other service is told of them. While a membership
+Nobody else sees anybody's hours, but for the words and the day of a member who
+[shows them](#the-first-page), and no other service is told of them. While a membership
 is on hold, its hours are there to read and nothing can be added. They are deleted with the
 member.
 
@@ -170,13 +218,19 @@ A member whose id service gives them a username (`preferred_username`, with `pro
 address here: `members.acme.org/maya-o`, or `acme.org/members/maya-o` where members is mounted.
 It is on their name tag, as a QR code and for a chip, and what it shows goes by who looks:
 
-- **Themselves**: their page, with the way to log hours, and to their code.
+- **Themselves**: their page, with the way to log hours, and to their code, which is beside
+  their name on their profile too.
 - **Another member** who may see the list: that person's page, with “Log Hours Together” and
   “Add as a Friend”. `/list/<id>` leads on to it.
 - **Anybody else**: the name they go by, the organization's name, and “I Met Maya O.” Nothing
   more, and no search engine keeps it. For nobody, for somebody on hold, and for the name of a
   page here it says the same: nobody goes by this. Its status is 200, since Next's page for a 404
   is empty without JavaScript. Whoever has chosen no language reads it in their browser's.
+
+The id service gives one to whoever starts to join, and to nobody before, so members tells it:
+when somebody asks to join, and when they become a member in any other way. That is behind
+whatever they are doing. Where it can't be told, it is told when they are next here, as it is of
+those who were members before.
 
 A username changes as their name does, at the next sign-in. The ones before it still lead to them.
 

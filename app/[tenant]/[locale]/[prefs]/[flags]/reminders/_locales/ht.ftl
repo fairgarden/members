@@ -10,7 +10,7 @@ some-written-down = Moun ki deja peye yon pati ap li ke se pa tout ki ekri ankò
 once-a-month = Yo resevwa youn deja mwa sa a:
 which-words = Ki mo?
 your-line = Yon liy pa w
-your-line-note = Ou ka kite sa vid. Yo li l jan ou ekri l.
+your-line-note = Ou ka kite sa vid. Yo li l jan ou ekri l: sou premye paj la nan plas mo ou chwazi yo, epi anba mo sa yo lè yo louvri l.
 reminders-sent =
     { $count ->
         [0] Pèsonn pa resevwa rapèl.

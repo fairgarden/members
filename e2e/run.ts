@@ -3,14 +3,14 @@ import path from 'node:path'
 import { MOMENTS, ORDINARY } from '../test/helpers/clock.ts'
 
 /**
- * The browser tests, all of them on an ordinary day; and then those of dues
- * and hours once more on each day that a year turns on, with the build that
- * the first made. Told what to run, as `pnpm test:e2e e2e/sidebar.spec.ts`, it runs that
- * alone, on `E2E_DAY`.
+ * The browser tests, all of them on an ordinary day; and then those of dues,
+ * hours and the first page once more on each day that a year turns on, with
+ * the build that the first made. Told what to run, as
+ * `pnpm test:e2e e2e/sidebar.spec.ts`, it runs that alone, on `E2E_DAY`.
  */
 
 /** By where they are: a word alone is looked for in all of a path, the folder this is in as well. */
-const DATED = ['e2e/dues.spec.ts', 'e2e/hours.spec.ts']
+const DATED = ['e2e/dues.spec.ts', 'e2e/home.spec.ts', 'e2e/hours.spec.ts']
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const run = (args: string[], env: Record<string, string> = {}) => {

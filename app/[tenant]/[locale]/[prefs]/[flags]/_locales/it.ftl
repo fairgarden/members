@@ -88,7 +88,6 @@ withdraw-request = Ritira la richiesta
 turned-down = La Sua richiesta non è stata accettata. Lo si è deciso il { $day }.
 turned-down-note = Può chiedere di nuovo.
 joining-unavailable = Al momento non è possibile iscriversi. Riprovi più tardi.
-membership = Iscrizione
 member-status-probationary = In prova
 member-status-active = Attiva
 member-status-lapsed = Scaduta
@@ -96,7 +95,6 @@ member-status-suspended = Sospesa
 membership-status = Stato
 member-since = Data di iscrizione
 member-roles = Ruoli
-membership-note = I servizi con cui condivide l’iscrizione vedono questi dati.
 
 ## Their profile
 
@@ -122,10 +120,12 @@ way-paper = Su carta
 way-paper-note = Preferisce leggere e scrivere su carta anziché su uno schermo.
 way-talking = A voce
 way-talking-note = Preferisce parlarne anziché scriverlo.
-shows = Che cos’altro deve mostrare l’elenco dei membri accanto al suo nome?
+shows = Che cos’altro devono vedere gli altri membri?
 shows-note = Chi può ammettere nuovi membri vede sempre i suoi ruoli, da quando è membro e lo stato della sua iscrizione.
 shows-roles = I miei ruoli
 shows-since = Da quando sono membro
+shows-work = Che cosa faccio come volontariato
+shows-work-note = Nella loro pagina iniziale e in «Novità»: ciò che ha annotato negli ultimi tre mesi, e ciò che annoterà d’ora in poi, con le sue parole e il giorno. Mai per quanto tempo.
 signed-out = La sua sessione è terminata. Acceda di nuovo in un’altra scheda, poi torni qui e salvi. Ciò che ha scritto è ancora qui.
 sign-in-new-tab = Accedi in un’altra scheda
 not-sent = L’invio non è riuscito. Controlli la connessione e salvi di nuovo. Ciò che ha scritto è ancora qui.
@@ -184,7 +184,8 @@ breadcrumb = Dove si trova questa pagina
 ## Volunteer hours
 
 volunteer-hours = Ore di volontariato
-hours-lede = Annoti ciò che fa per la sua organizzazione. Vedono le sue ore solo lei e chi può ammettere nuovi membri.
+hours-lede = Annoti ciò che fa per la sua organizzazione. Lo vede solo lei, e chi può ammettere nuovi membri, a meno che non lo mostri nel suo profilo.
+hours-lede-shown = Annoti ciò che fa per la sua organizzazione. Gli altri membri vedono le sue parole e il giorno, come ha scelto nel suo profilo. Quanto tempo è durato lo vede solo lei, e chi può ammettere nuovi membri.
 go-log-hours = Annota ore
 see-everyones-hours = Vedi le ore di tutti
 this-month = Questo mese
@@ -215,8 +216,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = Vedi le richieste
 your-account = Il suo account
-your-account-note = Email, nome, genere, lingua, numero di telefono e indirizzi sono conservati nel suo account, dove decide chi altro può vederli.
-manage-account = Gestisci l’account
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -395,18 +394,21 @@ dues-none = Ancora niente di annotato
 dues-so-far = Pagata finora
 dues-settled = Risolta in parte
 parts-of = { $done } di { $all } rate
-your-status = Stato e ruoli
+your-status = Il suo stato
 your-status-lede = Che cosa è lei nell’organizzazione, e ogni volta che è cambiato.
-see-your-status = Vedi stato e ruoli
+see-your-status = Vedi il suo stato
 send-reminder = Invia un promemoria
 remind-hours-gentle = Le ore di volontariato di quest’anno non sono ancora tutte annotate. Se ne ha già fatte, le annoti. Altrimenti venga quando le fa comodo.
 remind-hours-talk = Se è difficile trovare il tempo per il volontariato, ce lo dica. Possiamo trovare qualcosa di adatto.
-remind-hours-thanks = Grazie per tutto quello che fa. Le ore di volontariato di quest’anno non sono ancora tutte annotate. Se ne ha già fatte, le annoti.
+remind-hours-thanks = Le ore di volontariato di quest’anno non sono ancora tutte annotate. Se ne ha già fatte, le annoti. Grazie per tutto quello che fa.
 remind-dues-gentle = Per la sua quota di quest’anno non abbiamo ancora annotato niente. Se ha già pagato, lo dica a chi tiene il registro.
 remind-dues-gentle-some = La sua quota di quest’anno non è ancora annotata per intero. Se ha pagato altro, lo dica a chi tiene il registro.
 remind-dues-talk = Se la quota di quest’anno è difficile da pagare, ce lo dica. Possiamo trovare una soluzione.
-remind-dues-thanks = Grazie per tutto quello che fa. Per la sua quota di quest’anno non abbiamo ancora annotato niente. Se ha già pagato, lo dica a chi tiene il registro.
-remind-dues-thanks-some = Grazie per tutto quello che fa. La sua quota di quest’anno non è ancora annotata per intero. Se ha pagato altro, lo dica a chi tiene il registro.
+remind-dues-thanks = Per la sua quota di quest’anno non abbiamo ancora annotato niente. Se ha già pagato, lo dica a chi tiene il registro. Grazie per tutto quello che fa.
+remind-dues-thanks-some = La sua quota di quest’anno non è ancora annotata per intero. Se ha pagato altro, lo dica a chi tiene il registro. Grazie per tutto quello che fa.
+remind-hours-line = Ore di volontariato: «{ $line }»
+remind-dues-line = Quota: «{ $line }»
+read-it = Leggi
 put-away = Metti via
 who-asks = L’organizzazione decide che cosa chiede.
 as-of = Al { $day }
@@ -433,3 +435,73 @@ roles-taken = Non più: { $roles }
 changed-by = { $name }, { $day }
 changed-by-operator = Chi gestisce questo servizio, { $day }
 changed-by-list = Dall’elenco con cui l’organizzazione ha iniziato, { $day }
+
+home = Pagina iniziale
+dues-asks = { $asking ->
+    [one] Un membro ha scritto a proposito della sua quota.
+    [many] { $asking } di membri hanno scritto a proposito della loro quota.
+   *[other] { $asking } membri hanno scritto a proposito della loro quota.
+}
+see-dues-asks = Leggi i messaggi
+app-procedure = Procedure
+events = Novità
+events-all = Tutto
+reminders = Promemoria
+activity = Attività
+show-more = Mostra altro
+show-all-reminders = Mostra tutto ({ $count })
+nothing-waits = Nulla in sospeso.
+no-activity-yet = Quando lei o altri fanno volontariato, compare qui.
+cannot-show = In questo momento non è possibile mostrare tutto qui. Ricarichi la pagina tra poco.
+rules-changed = È in vigore una nuova versione delle regole della sua organizzazione.
+show-older = Mostra i precedenti
+back-to-newest = Torna ai più recenti
+up-to = Fino al giorno { $day }
+that-is-all = È tutto per gli ultimi tre mesi.
+everybodys-hours = Le ore di volontariato di tutti
+everybodys-note = Gli ultimi dodici mesi conclusi, ciascuno arrotondato a { $step }. Un vuoto è un mese con pochissime ore, o con ore di meno di { $few } membri.
+too-few-months = Quando almeno { $few } membri avranno annotato ore di volontariato per qualche mese, qui comparirà un grafico delle ore di tutti.
+column-about-hours = Ore, circa
+your-latest-hours = Le sue ore più recenti
+column-day = Giorno
+column-what = Che cosa
+column-how-long = Durata
+see-all-your-hours = Vedi tutte le sue ore
+dues-this-year = Quote di tutti quest’anno
+the-members = Membri
+members-now = Membri ora
+joined-this-year = Adesioni quest’anno
+see-member-list = Vedi l’elenco dei membri
+your-hours = Le sue ore
+no-hours-yet = Quest’anno non ha ancora annotato ore di volontariato.
+about-length = circa { $length }
+your-busiest = Il suo mese con più ore: { $month }, { $length }
+their-busiest = Il mese con più ore di tutti: { $month }, { $length }
+column-month = Mese
+column-hours = Ore
+show-table = Mostra come tabella
+hide-table = Nascondi la tabella
+you-logged = Lei ha annotato { $length }: { $what }
+logged-for-you = Hanno annotato { $length } per lei: { $what }
+volunteered = { $people ->
+    [one] ha fatto volontariato: { $what }
+   *[other] hanno fatto volontariato: { $what }
+}
+another-member = Un altro membro
+others = { $others ->
+    [one] un’altra persona
+   *[other] altre { $others } persone
+}
+together-with = Insieme a { $name }
+together-with-another = Insieme a un altro membro
+lately-note = Degli altri vede solo chi ha scelto di mostrare che cosa fa. Può farlo anche lei.
+on-your-phone = Lo metta sul suo telefono
+on-your-phone-note = Lo trova poi tra le sue app, su un telefono o un computer, e si apre in una finestra propria.
+on-iphone = iPhone o iPad
+on-iphone-how = In Safari tocchi Condividi, poi «Aggiungi alla schermata Home», poi «Aggiungi».
+on-android = Android
+on-android-how = In Chrome apra il menu con i tre puntini, tocchi «Aggiungi a schermata Home», poi «Installa».
+on-computer = Computer
+on-computer-how = In Chrome o Edge prema il pulsante di installazione alla fine della barra degli indirizzi. In Safari su un Mac apra il menu File, poi scelga «Aggiungi al Dock».
+install = Installa
+installed = Fatto. Ora è tra le sue app.

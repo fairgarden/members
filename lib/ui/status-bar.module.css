@@ -1,0 +1,102 @@
+/* On a phone the way on is at the end of the name's line, or under it where the name's words need all of that, and how it stands is under both. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--size-px-3);
+  padding: var(--size-px-2-5) var(--size-px-3);
+}
+
+.name {
+  flex: 1 1 min-content;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+.facts {
+  display: flex;
+  flex: 1 0 100%;
+  order: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--size-px-3);
+  margin: 0;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-px-1);
+  font-weight: var(--font-weight-7);
+}
+
+/* In the bar's own ink, with what is cut out of it in the bar's ground: it has one of each. */
+.shape {
+  flex: none;
+  inline-size: var(--fgd-size-icon-inline);
+  block-size: var(--fgd-size-icon-inline);
+  overflow: visible;
+  color: var(--primary12);
+  fill: var(--role-ground);
+  stroke: var(--role-ground);
+  stroke-width: var(--border-size-1-5);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.way {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: min(9rem, 100%);
+  min-block-size: var(--fgd-size-hit);
+}
+
+/* All of it on one line, as far as it fits. */
+@media (min-width: 48rem) {
+  .bar {
+    gap: 0 var(--size-px-5);
+    padding-inline: var(--size-px-5);
+  }
+
+  .name,
+  .facts {
+    flex: 0 1 auto;
+  }
+
+  .facts {
+    order: 0;
+  }
+
+  .way {
+    max-inline-size: none;
+    margin-inline-start: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .shape {
+    forced-color-adjust: none;
+    color: CanvasText;
+    fill: Canvas;
+    stroke: Canvas;
+  }
+}
+
+/* A line of words, with a rule under it. */
+@media print {
+  .bar {
+    align-items: baseline;
+    gap: 0 var(--size-px-5);
+    padding: 0 0 var(--size-px-2);
+    border-width: 0 0 var(--border-size-1);
+    border-radius: 0;
+  }
+
+  .name,
+  .facts {
+    flex: 0 1 auto;
+  }
+
+  .way {
+    display: none;
+  }
+}

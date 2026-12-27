@@ -84,7 +84,6 @@ withdraw-request = Wycofaj prośbę
 turned-down = Prośba o przyjęcie została odrzucona { $day }.
 turned-down-note = Możesz poprosić ponownie.
 joining-unavailable = Teraz nie można dołączyć. Spróbuj ponownie później.
-membership = Członkostwo
 member-status-probationary = Okres próbny
 member-status-active = Aktywne
 member-status-lapsed = Wygasło
@@ -92,7 +91,6 @@ member-status-suspended = Zawieszone
 membership-status = Status
 member-since = Początek członkostwa
 member-roles = Role
-membership-note = Usługi, którym udostępniasz informacje o członkostwie, widzą to.
 
 ## Their profile
 
@@ -118,10 +116,12 @@ way-paper = Na papierze
 way-paper-note = Wolisz czytać i pisać na papierze niż na ekranie.
 way-talking = W rozmowie
 way-talking-note = Wolisz coś omówić, niż to zapisać.
-shows = Co jeszcze lista członków ma pokazywać obok Twojego imienia i nazwiska?
+shows = Co jeszcze mają widzieć inni członkowie?
 shows-note = Osoby, które mogą przyjmować nowych członków, zawsze widzą Twoje funkcje, datę przyjęcia i stan Twojego członkostwa.
 shows-roles = Moje funkcje
 shows-since = Od kiedy należę
+shows-work = Co robię jako wolontariat
+shows-work-note = Na ich stronie głównej i w „Co nowego”: Twoje wpisy z ostatnich trzech miesięcy i wszystkie następne, Twoimi słowami i z dniem. Nigdy, ile to trwało.
 signed-out = Twoja sesja się skończyła. Zaloguj się ponownie w nowej karcie, a potem wróć tutaj i zapisz. Wpisany tekst nadal tu jest.
 sign-in-new-tab = Zaloguj się w nowej karcie
 not-sent = Nie udało się wysłać. Sprawdź połączenie i zapisz jeszcze raz. Wpisany tekst nadal tu jest.
@@ -184,7 +184,8 @@ breadcrumb = Gdzie jest ta strona
 ## Volunteer hours
 
 volunteer-hours = Godziny wolontariatu
-hours-lede = Zapisuj, co robisz dla swojej organizacji. Twoje godziny widzisz tylko Ty i osoby, które mogą przyjmować nowych członków.
+hours-lede = Zapisuj, co robisz dla swojej organizacji. Widzisz to tylko Ty i osoby, które mogą przyjmować nowych członków, chyba że pokażesz to w swoim profilu.
+hours-lede-shown = Zapisuj, co robisz dla swojej organizacji. Inni członkowie widzą Twoje słowa i dzień, zgodnie z Twoim wyborem w profilu. Ile to trwało, widzisz tylko Ty i osoby, które mogą przyjmować nowych członków.
 go-log-hours = Zapisz godziny
 see-everyones-hours = Zobacz godziny wszystkich
 this-month = W tym miesiącu
@@ -217,8 +218,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = Zobacz prośby
 your-account = Twoje konto
-your-account-note = Twój adres e-mail, imię, płeć, język, numer telefonu i adresy są przechowywane na Twoim koncie. Tam też ustala się, kto jeszcze je widzi.
-manage-account = Zarządzaj swoim kontem
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -409,18 +408,21 @@ dues-none = Nic jeszcze nie zapisano
 dues-so-far = Zapłacona do tej pory
 dues-settled = Załatwiona częściowo
 parts-of = { $done } z { $all } rat
-your-status = Status i role
+your-status = Twój status
 your-status-lede = Kim jesteś w organizacji i każda zmiana tego.
-see-your-status = Zobacz status i role
+see-your-status = Zobacz swój status
 send-reminder = Wyślij przypomnienie
 remind-hours-gentle = Nie wszystkie godziny wolontariatu z tego roku są już zapisane. Jeśli masz jakieś za sobą, zapisz je. Jeśli nie, przyjdź, kiedy Ci pasuje.
 remind-hours-talk = Jeśli trudno Ci znaleźć czas na wolontariat, powiedz nam. Znajdziemy coś, co pasuje.
-remind-hours-thanks = Dziękujemy za wszystko, co robisz. Nie wszystkie godziny wolontariatu z tego roku są już zapisane. Jeśli masz jakieś za sobą, zapisz je.
+remind-hours-thanks = Nie wszystkie godziny wolontariatu z tego roku są już zapisane. Jeśli masz jakieś za sobą, zapisz je. Dziękujemy za wszystko, co robisz.
 remind-dues-gentle = Nie mamy jeszcze nic zapisanego o Twojej składce za ten rok. Jeśli jest już zapłacona, powiedz o tym osobie, która zapisuje składki.
 remind-dues-gentle-some = Twoja składka za ten rok nie jest jeszcze zapisana w całości. Jeśli zapłacono więcej, powiedz o tym osobie, która zapisuje składki.
 remind-dues-talk = Jeśli trudno Ci zapłacić składkę za ten rok, powiedz nam. Znajdziemy rozwiązanie.
-remind-dues-thanks = Dziękujemy za wszystko, co robisz. Nie mamy jeszcze nic zapisanego o Twojej składce za ten rok. Jeśli jest już zapłacona, powiedz o tym osobie, która zapisuje składki.
-remind-dues-thanks-some = Dziękujemy za wszystko, co robisz. Twoja składka za ten rok nie jest jeszcze zapisana w całości. Jeśli zapłacono więcej, powiedz o tym osobie, która zapisuje składki.
+remind-dues-thanks = Nie mamy jeszcze nic zapisanego o Twojej składce za ten rok. Jeśli jest już zapłacona, powiedz o tym osobie, która zapisuje składki. Dziękujemy za wszystko, co robisz.
+remind-dues-thanks-some = Twoja składka za ten rok nie jest jeszcze zapisana w całości. Jeśli zapłacono więcej, powiedz o tym osobie, która zapisuje składki. Dziękujemy za wszystko, co robisz.
+remind-hours-line = Godziny wolontariatu: „{ $line }”
+remind-dues-line = Składka: „{ $line }”
+read-it = Przeczytaj
 put-away = Odłóż
 who-asks = O tym, o co prosi, decyduje organizacja.
 as-of = Stan na: { $day }
@@ -447,3 +449,80 @@ roles-taken = Już nie: { $roles }
 changed-by = { $name }, { $day }
 changed-by-operator = Osoba prowadząca tę usługę, { $day }
 changed-by-list = Z listy, od której zaczęła organizacja, { $day }
+
+home = Strona główna
+dues-asks = { $asking ->
+    [one] { $asking } osoba napisała w sprawie swojej składki.
+    [few] { $asking } osoby napisały w sprawie swojej składki.
+    [many] { $asking } osób napisało w sprawie swojej składki.
+   *[other] { $asking } osoby napisało w sprawie swojej składki.
+}
+see-dues-asks = Przeczytaj wiadomości
+app-procedure = Procedury
+events = Co nowego
+events-all = Wszystko
+reminders = Przypomnienia
+activity = Aktywność
+show-more = Pokaż więcej
+show-all-reminders = Pokaż wszystko ({ $count })
+nothing-waits = Nie masz teraz nic do zrobienia.
+no-activity-yet = Gdy Ty lub inne osoby zajmiecie się wolontariatem, pojawi się to tutaj.
+cannot-show = Nie można tu teraz pokazać wszystkiego. Załaduj stronę ponownie za chwilę.
+rules-changed = Obowiązuje nowa wersja zasad Twojej organizacji.
+show-older = Pokaż starsze
+back-to-newest = Wróć do najnowszych
+up-to = Do { $day }
+that-is-all = To wszystko z ostatnich trzech miesięcy.
+everybodys-hours = Godziny wolontariatu wszystkich
+everybodys-note = Ostatnie dwanaście miesięcy, które już minęły, każdy w zaokrągleniu do { $step }. Przerwa to miesiąc, w którym godzin było bardzo mało albo zapisało je mniej niż { $few } członków.
+too-few-months = Gdy co najmniej { $few } członków będzie przez kilka miesięcy zapisywać godziny wolontariatu, pojawi się tu wykres godzin wszystkich.
+column-about-hours = Godziny, około
+your-latest-hours = Twoje najnowsze godziny
+column-day = Dzień
+column-what = Co
+column-how-long = Jak długo
+see-all-your-hours = Zobacz wszystkie swoje godziny
+dues-this-year = Składki wszystkich w tym roku
+the-members = Członkowie
+members-now = Członków obecnie
+joined-this-year = Dołączyło w tym roku
+see-member-list = Zobacz listę członków
+your-hours = Twoje godziny
+no-hours-yet = W tym roku nie masz jeszcze zapisanych godzin wolontariatu.
+about-length = około { $length }
+your-busiest = Twój miesiąc z największą liczbą godzin: { $month }, { $length }
+their-busiest = Miesiąc z największą liczbą godzin wszystkich: { $month }, { $length }
+column-month = Miesiąc
+column-hours = Godziny
+show-table = Pokaż jako tabelę
+hide-table = Ukryj tabelę
+you-logged = { $gender ->
+    [male] Zapisałeś { $length }: { $what }
+    [female] Zapisałaś { $length }: { $what }
+   *[other] Zapisano u Ciebie { $length }: { $what }
+}
+logged-for-you = Ktoś zapisał Ci { $length }: { $what }
+volunteered = – wolontariat: { $what }
+another-member = Inna osoba
+others = { $others ->
+    [one] jeszcze jedna osoba
+    [few] jeszcze { $others } osoby
+    [many] jeszcze { $others } osób
+   *[other] jeszcze { $others } osoby
+}
+together-with = { $people ->
+    [1] Razem: Ty i { $name }
+   *[other] Razem: Ty, { $name }
+}
+together-with-another = Razem z inną osobą
+lately-note = Spośród innych widzisz tylko osoby, które chcą to pokazywać. Ty też możesz.
+on-your-phone = Umieść to na swoim telefonie
+on-your-phone-note = Znajdziesz to potem wśród swoich aplikacji, na telefonie lub komputerze, i otworzy się we własnym oknie.
+on-iphone = iPhone lub iPad
+on-iphone-how = W Safari stuknij Udostępnij, potem „Do ekranu początkowego”, potem „Dodaj”.
+on-android = Android
+on-android-how = W Chrome otwórz menu z trzema kropkami, stuknij „Dodaj do ekranu głównego”, potem „Zainstaluj”.
+on-computer = Komputer
+on-computer-how = W Chrome lub Edge naciśnij przycisk instalacji na końcu paska adresu. W Safari na Macu otwórz menu Plik i wybierz „Dodaj do Docka”.
+install = Zainstaluj
+installed = Gotowe. Jest teraz wśród Twoich aplikacji.

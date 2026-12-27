@@ -15,7 +15,9 @@ import { mockProcedure } from './mock-procedure.ts'
  * whether they have a username of it, and
  * what they would tick when they are asked what Members may show. It takes an
  * invitation as the id service does, and `GET /test/invited` is who was; `GET
- * /test/told` is who procedure was told to have sign in again.
+ * /test/told` is who procedure was told to have sign in again. It takes the
+ * word of each service that somebody joins there, and `GET /test/joining` is
+ * who does, at which; with `unheard` in the login it answers with an error.
  * Procedure is under `/procedure`: see `mock-procedure.ts`.
  *
  * Whatever login is typed is the account and its email address, and it says
@@ -50,17 +52,19 @@ interface Shown {
 interface Shares extends Shown {
   /** The name they prefer. */
   nickname?: string
-  /** Whether they have a username. An account from before there were any has none until its owner is next there, and neither has somebody whose name is taken. */
-  username?: boolean
+  /** Whether they have a username: from the first, or once a service has said that they join. An account from before there were any has none until its owner is next there, and neither has somebody whose name is taken. */
+  username?: boolean | 'once joining'
 }
 const shares = new Map<string, Shares>()
 
 /** Everybody who has ever had a username, by it: it is never anybody else's again. */
 const usernames = new Map<string, string>()
+/** Who joins somewhere, in the order that was said: each service says it once. */
+const joining: { client: string; subject: string }[] = []
 /** The one somebody has now, made from the name they prefer: never typed, and not told of the earlier ones, nor of why there is none. */
 const usernameOf = (sub: string): string | undefined => {
   const { nickname, username: has } = shares.get(sub) ?? {}
-  if (!nickname || !has) return undefined
+  if (!nickname || !has || (has === 'once joining' && !joining.some(({ subject }) => subject === sub))) return undefined
   const made = nickname
     .toLowerCase()
     .normalize('NFD')
@@ -181,6 +185,22 @@ const takeInvitation = async (req: http.IncomingMessage, res: http.ServerRespons
   res.end('{}')
 }
 
+/** Take a service's word that somebody joins there, as the id service would, and answer with their username. */
+const takeJoining = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  const { kind, spec } = await bodyOf(req)
+  const token = String(req.headers.authorization).replace('Bearer ', '')
+  const client = String(decodeJwt(token).iss)
+  await jwtVerify(token, createRemoteJWKSet(new URL(`${SERVERS[client as keyof typeof SERVERS]}/auth/jwks`)), { issuer: client, audience: ISSUER, typ: 'fg-username+jwt', subject: spec.subject })
+  res.setHeader('content-type', 'application/json')
+  if (kind !== 'Username' || spec.subject.includes('unheard')) {
+    res.statusCode = 503
+    res.end(JSON.stringify({ kind: 'Status', status: 'Failure', message: 'Not now' }))
+    return
+  }
+  joining.push({ client, subject: spec.subject })
+  res.end(JSON.stringify({ kind, spec, status: { username: usernameOf(spec.subject) ?? null } }))
+}
+
 /** Sign and send a ClaimsReview to members, as the id service would. */
 const sendReview = async (req: http.IncomingMessage, res: http.ServerResponse) => {
   const { subject, client = { id: 'events', name: 'Events' }, purpose = 'Release', to = 'members' } = await bodyOf(req)
@@ -221,8 +241,9 @@ const callback = provider.callback()
 const procedure = mockProcedure(`${ISSUER}/procedure`, SERVERS.club)
 
 http
-  .createServer((req, res) => {
-    const taking = req.method === 'POST' ? ({ '/test/claimsreviews': sendReview, '/api/v1alpha1/invitations': takeInvitation } as const)[req.url as '/test/claimsreviews'] : undefined
+  // A connection that is let go just as a test asks again is an error there.
+  .createServer({ keepAliveTimeout: 30 * 60_000 }, (req, res) => {
+    const taking = req.method === 'POST' ? ({ '/test/claimsreviews': sendReview, '/api/v1alpha1/invitations': takeInvitation, '/api/v1alpha1/usernames': takeJoining } as const)[req.url as '/test/claimsreviews'] : undefined
     if (taking) {
       taking(req, res).catch((error: unknown) => {
         res.statusCode = 500
@@ -244,6 +265,7 @@ http
     if (procedure(req, res)) return
     if (req.url === '/health') return res.end('ok')
     if (req.url === '/test/invited') return res.end(JSON.stringify(invited))
+    if (req.url === '/test/joining') return res.end(JSON.stringify(joining))
     if (req.url === '/test/told') return res.end(JSON.stringify(told))
     if (req.url?.startsWith('/test/asked/')) return res.end(asked.get(req.url.slice('/test/asked/'.length)))
     // What members goes by on this site, as the id service keeps it for every app.

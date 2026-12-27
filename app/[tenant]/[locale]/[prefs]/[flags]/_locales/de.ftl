@@ -84,7 +84,6 @@ withdraw-request = Anfrage zurückziehen
 turned-down = Ihre Anfrage wurde am { $day } abgelehnt.
 turned-down-note = Sie können noch einmal anfragen.
 joining-unavailable = Ein Beitritt ist gerade nicht möglich. Versuchen Sie es später noch einmal.
-membership = Mitgliedschaft
 member-status-probationary = Auf Probe
 member-status-active = Aktiv
 member-status-lapsed = Abgelaufen
@@ -92,7 +91,6 @@ member-status-suspended = Gesperrt
 membership-status = Status
 member-since = Mitglied seit
 member-roles = Rollen
-membership-note = Dienste, mit denen Sie Ihre Mitgliedschaft teilen, sehen das.
 
 ## Their profile
 
@@ -118,10 +116,12 @@ way-paper = Auf Papier
 way-paper-note = Sie lesen und schreiben lieber auf Papier als am Bildschirm.
 way-talking = Im Gespräch
 way-talking-note = Sie besprechen etwas lieber, als es aufzuschreiben.
-shows = Was soll die Mitgliederliste außer Ihrem Namen zeigen?
+shows = Was sollen die anderen Mitglieder noch sehen?
 shows-note = Personen, die neue Mitglieder aufnehmen können, sehen immer Ihre Aufgaben, seit wann Sie Mitglied sind und wie es um Ihre Mitgliedschaft steht.
 shows-roles = Meine Aufgaben
 shows-since = Seit wann ich Mitglied bin
+shows-work = Was ich ehrenamtlich mache
+shows-work-note = Auf deren Startseite und unter „Neues“: was Sie in den letzten drei Monaten eingetragen haben und ab jetzt eintragen, in Ihren Worten und mit dem Tag. Nie, wie lange es gedauert hat.
 signed-out = Sie sind abgemeldet. Melden Sie sich in einem neuen Tab wieder an, kommen Sie dann hierher zurück und speichern Sie. Was Sie geschrieben haben, ist noch da.
 sign-in-new-tab = In neuem Tab anmelden
 not-sent = Das ist nicht angekommen. Prüfen Sie Ihre Verbindung und speichern Sie noch einmal. Was Sie geschrieben haben, ist noch da.
@@ -180,7 +180,8 @@ breadcrumb = Wo diese Seite ist
 ## Volunteer hours
 
 volunteer-hours = Ehrenamtliche Stunden
-hours-lede = Tragen Sie ein, was Sie für Ihre Organisation tun. Ihre Stunden sehen nur Sie und Personen, die neue Mitglieder aufnehmen können.
+hours-lede = Tragen Sie ein, was Sie für Ihre Organisation tun. Das sehen nur Sie und Personen, die neue Mitglieder aufnehmen können, außer Sie zeigen es in Ihrem Profil.
+hours-lede-shown = Tragen Sie ein, was Sie für Ihre Organisation tun. Die anderen Mitglieder sehen Ihre Worte und den Tag, wie Sie es in Ihrem Profil gewählt haben. Wie lange es gedauert hat, sehen nur Sie und Personen, die neue Mitglieder aufnehmen können.
 go-log-hours = Stunden eintragen
 see-everyones-hours = Stunden von allen ansehen
 this-month = Diesen Monat
@@ -211,8 +212,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = Anfragen ansehen
 your-account = Ihr Konto
-your-account-note = Ihre E-Mail-Adresse, Ihr Name, Ihr Geschlecht, Ihre Sprache, Ihre Telefonnummer und Ihre Anschriften sind in Ihrem Konto gespeichert. Dort wird auch festgelegt, wer sie sonst noch sehen darf.
-manage-account = Konto verwalten
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -391,18 +390,21 @@ dues-none = Noch nichts notiert
 dues-so-far = Bisher bezahlt
 dues-settled = Teilweise erledigt
 parts-of = { $done } von { $all } Raten
-your-status = Status und Rollen
+your-status = Ihr Status
 your-status-lede = Was Sie in der Organisation sind und jedes Mal, wenn sich das geändert hat.
-see-your-status = Status und Rollen ansehen
+see-your-status = Ihren Status ansehen
 send-reminder = Erinnerung senden
 remind-hours-gentle = Ihre ehrenamtlichen Stunden für dieses Jahr sind noch nicht alle eingetragen. Wenn Sie schon welche geleistet haben, tragen Sie sie ein. Wenn nicht, kommen Sie, wann es Ihnen passt.
 remind-hours-talk = Wenn es schwer ist, Zeit für ehrenamtliche Stunden zu finden, sagen Sie es uns. Wir finden etwas, das passt.
-remind-hours-thanks = Danke für alles, was Sie tun. Ihre ehrenamtlichen Stunden für dieses Jahr sind noch nicht alle eingetragen. Wenn Sie schon welche geleistet haben, tragen Sie sie ein.
+remind-hours-thanks = Ihre ehrenamtlichen Stunden für dieses Jahr sind noch nicht alle eingetragen. Wenn Sie schon welche geleistet haben, tragen Sie sie ein. Danke für alles, was Sie tun.
 remind-dues-gentle = Für Ihren Beitrag dieses Jahr ist bei uns noch nichts notiert. Wenn Sie schon bezahlt haben, sagen Sie bitte der Person Bescheid, die die Beiträge notiert.
 remind-dues-gentle-some = Ihr Beitrag für dieses Jahr ist noch nicht ganz notiert. Wenn Sie mehr bezahlt haben, sagen Sie bitte der Person Bescheid, die die Beiträge notiert.
 remind-dues-talk = Wenn der Beitrag für dieses Jahr schwer zu bezahlen ist, sagen Sie es uns. Wir finden eine Lösung.
-remind-dues-thanks = Danke für alles, was Sie tun. Für Ihren Beitrag dieses Jahr ist bei uns noch nichts notiert. Wenn Sie schon bezahlt haben, sagen Sie bitte der Person Bescheid, die die Beiträge notiert.
-remind-dues-thanks-some = Danke für alles, was Sie tun. Ihr Beitrag für dieses Jahr ist noch nicht ganz notiert. Wenn Sie mehr bezahlt haben, sagen Sie bitte der Person Bescheid, die die Beiträge notiert.
+remind-dues-thanks = Für Ihren Beitrag dieses Jahr ist bei uns noch nichts notiert. Wenn Sie schon bezahlt haben, sagen Sie bitte der Person Bescheid, die die Beiträge notiert. Danke für alles, was Sie tun.
+remind-dues-thanks-some = Ihr Beitrag für dieses Jahr ist noch nicht ganz notiert. Wenn Sie mehr bezahlt haben, sagen Sie bitte der Person Bescheid, die die Beiträge notiert. Danke für alles, was Sie tun.
+remind-hours-line = Ehrenamtliche Stunden: „{ $line }“
+remind-dues-line = Beitrag: „{ $line }“
+read-it = Lesen
 put-away = Weglegen
 who-asks = Was erwartet wird, entscheidet die Organisation.
 as-of = Stand: { $day }
@@ -429,3 +431,75 @@ roles-taken = Nicht mehr: { $roles }
 changed-by = { $name }, { $day }
 changed-by-operator = Wer diesen Dienst betreibt, { $day }
 changed-by-list = Aus der Liste, mit der die Organisation angefangen hat, { $day }
+
+home = Start
+dues-asks = { $asking ->
+    [one] Ein Mitglied hat wegen seines Beitrags geschrieben.
+   *[other] { $asking } Mitglieder haben wegen ihres Beitrags geschrieben.
+}
+see-dues-asks = Nachrichten lesen
+app-procedure = Verfahren
+events = Neues
+events-all = Alles
+reminders = Erinnerungen
+activity = Aktivitäten
+show-more = Mehr zeigen
+show-all-reminders = Alle { $count } zeigen
+nothing-waits = Für Sie ist gerade nichts zu tun.
+no-activity-yet = Wenn Sie oder andere sich ehrenamtlich engagieren, steht es hier.
+cannot-show = Hier lässt sich gerade nicht alles zeigen. Laden Sie die Seite in Kürze noch einmal.
+rules-changed = Eine neue Fassung der Regeln Ihrer Organisation ist in Kraft.
+show-older = Ältere zeigen
+back-to-newest = Zurück zu den neuesten
+up-to = Bis { $day }
+that-is-all = Das ist alles aus den letzten drei Monaten.
+everybodys-hours = Ehrenamtliche Stunden von allen
+everybodys-note = Die letzten zwölf Monate, die vorbei sind, jeweils auf { $step } gerundet. Eine Lücke ist ein Monat mit sehr wenigen Stunden oder mit Stunden von weniger als { $few } Mitgliedern.
+too-few-months = Sobald mindestens { $few } Mitglieder einige Monate lang ehrenamtliche Stunden eintragen, steht hier ein Diagramm der Stunden von allen.
+column-about-hours = Stunden, etwa
+your-latest-hours = Ihre neuesten Stunden
+column-day = Tag
+column-what = Was
+column-how-long = Wie lange
+see-all-your-hours = Alle Ihre Stunden ansehen
+dues-this-year = Beiträge von allen in diesem Jahr
+the-members = Mitglieder
+members-now = Mitglieder jetzt
+joined-this-year = Dieses Jahr beigetreten
+see-member-list = Mitgliederliste ansehen
+your-hours = Ihre Stunden
+no-hours-yet = Sie haben dieses Jahr noch keine ehrenamtlichen Stunden eingetragen.
+about-length = etwa { $length }
+your-busiest = Ihr Monat mit den meisten Stunden: { $month }, { $length }
+their-busiest = Der Monat mit den meisten Stunden aller: { $month }, { $length }
+column-month = Monat
+column-hours = Stunden
+show-table = Als Tabelle zeigen
+hide-table = Tabelle ausblenden
+you-logged = Sie haben { $length } eingetragen: { $what }
+logged-for-you = Für Sie eingetragen, { $length }: { $what }
+volunteered = { $people ->
+    [one] hat sich ehrenamtlich engagiert: { $what }
+   *[other] haben sich ehrenamtlich engagiert: { $what }
+}
+another-member = Ein anderes Mitglied
+others = { $others ->
+    [one] eine weitere Person
+   *[other] { $others } weitere
+}
+together-with = { $people ->
+    [1] Zusammen mit { $name }
+   *[other] Mit dabei: { $name }
+}
+together-with-another = Zusammen mit einem anderen Mitglied
+lately-note = Von den anderen sehen Sie nur, wer sich entschieden hat, das zu zeigen. Das können Sie auch.
+on-your-phone = Aufs Telefon holen
+on-your-phone-note = Dann ist es unter Ihren Apps, auf dem Telefon oder dem Computer, und öffnet sich in einem eigenen Fenster.
+on-iphone = iPhone oder iPad
+on-iphone-how = Tippen Sie in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“, dann auf „Hinzufügen“.
+on-android = Android
+on-android-how = Öffnen Sie in Chrome das Menü mit den drei Punkten, tippen Sie auf „Zum Startbildschirm hinzufügen“, dann auf „Installieren“.
+on-computer = Computer
+on-computer-how = Drücken Sie in Chrome oder Edge die Installationsschaltfläche am Ende der Adressleiste. Öffnen Sie in Safari auf einem Mac das Menü „Ablage“ und wählen Sie „Zum Dock hinzufügen“.
+install = Installieren
+installed = Fertig. Es ist jetzt unter Ihren Apps.

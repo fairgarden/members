@@ -97,6 +97,26 @@ describe('what members goes by on a site', () => {
     expect(await brandOf({ ...site, issuer: 'https://three.test/id' }, place)).toBeUndefined()
   })
 
+  it('is nothing for another service that the id service does not know, which it is asked once an hour, and says once', async () => {
+    const [warned, fetching] = [vi.spyOn(console, 'warn').mockImplementation(() => {}), vi.fn(async (_url: string) => new Response('Not found', { status: 404 }))]
+    vi.stubGlobal('fetch', fetching)
+    const brandOf = await freshBrandOf()
+    for (const locale of ['fr', 'en', 'ar']) expect(await brandOf(site, { ...place, locale }, 'seed-library')).toBeUndefined()
+    vi.advanceTimersByTime(59 * 60_000)
+    expect(await brandOf(site, place, 'seed-library')).toBeUndefined()
+    expect([fetching.mock.calls.length, warned.mock.calls.length]).toEqual([1, 1])
+    fetching.mockImplementation(async () => answer('One'))
+    vi.advanceTimersByTime(60_000)
+    expect((await brandOf(site, place, 'seed-library'))?.name).toBe('One')
+
+    // Of itself it is asked again soon: an id service from before it had any is updated, and then it does.
+    fetching.mockClear().mockImplementation(async () => new Response('Not found', { status: 404 }))
+    await brandOf({ ...site, issuer: 'https://two.test/id' }, place)
+    vi.advanceTimersByTime(15_000)
+    await brandOf({ ...site, issuer: 'https://two.test/id' }, place)
+    expect(fetching).toHaveBeenCalledTimes(2)
+  })
+
   it('is drawn from this service’s own address when the id service is somewhere else', async () => {
     const elsewhere = { ...site, issuer: 'https://id.one.test' }
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ spec: { displayName: 'One', logo: logoAt(`https://id.one.test/brand/${FILE}`) } })))

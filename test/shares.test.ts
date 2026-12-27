@@ -32,6 +32,9 @@ const asking = (change?: (documents: string) => void, parent?: (documents: strin
     cpSync(path.join(ROOT, 'e2e/documents'), documents, { recursive: true })
     change?.(documents)
   }, parent)
+/** Those as they are, built once for every test that goes by them. */
+let club: ReturnType<typeof asking> | undefined
+const theClubs = () => (club ??= asking())
 /** A parent organization that says what a garden gives it each year, for all that follow it: 500 hours. */
 const landTrust = (parent: string) => {
   writeFileSync(path.join(parent, '.manifest'), JSON.stringify({ metadata: { organization: 'Example Land Trust' } }))
@@ -64,7 +67,8 @@ reasons["garden"] := "Each garden gives 500 hours a year." if input.facts["work-
   )
 }
 
-describe("a member's share, by the organization's documents", () => {
+// Each set of documents is built by the opa CLI: under a second, or ten where the machine is busy with others.
+describe("a member's share, by the organization's documents", { timeout: 60_000 }, () => {
   useDatabase()
   afterEach(() => vi.restoreAllMocks())
 
@@ -74,7 +78,7 @@ describe("a member's share, by the organization's documents", () => {
   })
 
   it.runIf(hasOpa)('is each thing they ask, in their words: done or left, by how much, and what is not kept here never as undone', async () => {
-    const share = await load(asking())
+    const share = await load(theClubs())
     const open = { id: 'open-hours', words: 'Each member keeps the garden open 5 hours a year.', unkept: [] }
     const work = { id: 'work-hours', words: 'Each member gives 10 hours a year of other work.', unkept: [] }
     const committee = { id: 'committee', words: 'Each member is on a committee.', state: 'unkept', unkept: ['they are on a committee'] }
@@ -88,7 +92,7 @@ describe("a member's share, by the organization's documents", () => {
   })
 
   it.runIf(hasOpa)('is what their own organization asks, and nothing of what that gives a parent organization', async () => {
-    const own = [await (await load(asking()))('year', 0, 10), await (await load(asking()))('month', 0, 1)]
+    const own = [await (await load(theClubs()))('year', 0, 10), await (await load(theClubs()))('month', 0, 1)]
     const under = await load(asking(undefined, landTrust))
     expect([await under('year', 0, 10), await under('month', 0, 1)]).toEqual(own)
     expect(JSON.stringify(own)).toContain('Each member gives 10 hours a year of other work.')
@@ -99,7 +103,7 @@ describe("a member's share, by the organization's documents", () => {
   })
 
   it.runIf(hasOpa)('is not left to do where that turns on something not known here', async () => {
-    const share = await load(asking())
+    const share = await load(theClubs())
     const work = { id: 'work', words: 'In the season, each member gives 2 hours a month of other work.', unkept: ['it is the season'] }
     expect(await share('month', 0, 1)).toEqual([{ ...work, state: 'depends', hours: { minutes: 60, needed: 120 } }])
     // Done either way.
@@ -121,18 +125,19 @@ describe("a member's share, by the organization's documents", () => {
   const WORK = '{id: work-hours, type: number, label: their hours, unit: hours}'
   const works = (hours: number) => `{id: work, condition: {match: all, tests: [{fact: work-hours, compare: at-least, to: {number: ${hours}}}]}, reason: Each member helps.}`
 
-  it.runIf(hasOpa)('says what a rule written by hand says, and nothing where it can’t be decided', async () => {
+  it.runIf(hasOpa)('says what a rule written by hand says', async () => {
     const share = await load(ruled(`${DECISION}reasons["enough"] := "Each member helps." if input.facts["work-hours"] < 1`))
     expect(await share('year', 0, 0)).toEqual([{ id: 'enough', words: 'Each member helps.', state: 'left', unkept: [] }])
     // It says nothing once it is done, and so that is known by asking.
     const done = { id: '', words: null, state: 'met', unkept: [] }
     expect(await share('year', 0, 1)).toEqual([done])
     expect(shareIn([done as ShareAsk])).toBe('met')
+  })
 
+  it.runIf(hasOpa)('is unknown where a rule can’t be decided, and how long they worked is not in what is kept of that', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const broken = await load(ruled('decision := {"allow": true} if input.facts["work-hours"] < 100\n\ndecision := {"allow": false} if input.facts["work-hours"] < 100'))
     expect(await broken('year', 0, 41.5)).toBeUndefined()
-    // How long they worked is not in what is kept of that.
     expect(JSON.stringify(await recorded())).not.toContain('41.5')
   })
 
@@ -155,10 +160,14 @@ describe("a member's share, by the organization's documents", () => {
     const share = await load(ruled(bare, { facts: [WORK], requirements: [works(25)] }))
     expect(await share('year', 0, 0)).toEqual([{ id: 'work', words: 'Each member helps.', state: 'unsaid', unkept: [] }, silent])
     expect(await share('year', 0, 25)).toMatchObject([{ id: 'work', state: 'met' }])
-    // And where no number of hours gets a yes, that is not theirs to do here.
-    expect(await (await load(ruled('decision := {"allow": false}')))('year', 0, 0)).toEqual([{ ...silent, state: 'unkept' }])
+  })
+
+  it.runIf(hasOpa)('is not theirs to do here where the documents say no whatever they do', async () => {
+    const unkept = { id: '', words: null, state: 'unkept', unkept: [] }
+    // Where no number of hours gets a yes.
+    expect(await (await load(ruled('decision := {"allow": false}')))('year', 0, 0)).toEqual([unkept])
     // Nor what they would have to be told first, and do not say how to ask for.
-    expect(await (await load(ruled('decision := {"allow": false, "reasons": {}, "missing": ["shoe-size"]}')))('year', 0, 0)).toEqual([{ ...silent, state: 'unkept' }])
+    expect(await (await load(ruled('decision := {"allow": false, "reasons": {}, "missing": ["shoe-size"]}')))('year', 0, 0)).toEqual([unkept])
   })
 
   it.runIf(hasOpa)('is done only where that is so for every choice, and of as many things as there are', async () => {

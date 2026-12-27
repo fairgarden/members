@@ -88,7 +88,6 @@ withdraw-request = Retirar mi solicitud
 turned-down = Pidió unirse, y su solicitud no se aceptó. Se decidió el { $day }.
 turned-down-note = Puede volver a pedirlo.
 joining-unavailable = Ahora no es posible unirse. Inténtelo de nuevo más tarde.
-membership = Membresía
 member-status-probationary = En período de prueba
 member-status-active = { $gender ->
     [female] Activa
@@ -104,7 +103,6 @@ member-status-suspended = { $gender ->
 membership-status = Estado
 member-since = Miembro desde
 member-roles = Funciones
-membership-note = Los servicios con los que comparta su membresía ven esto.
 
 ## Their profile
 
@@ -130,10 +128,12 @@ way-paper = En papel
 way-paper-note = Prefiere leer y escribir en papel antes que en una pantalla.
 way-talking = Conversando
 way-talking-note = Prefiere hablar las cosas antes que escribirlas.
-shows = ¿Qué más debe mostrar la lista de miembros junto a su nombre?
+shows = ¿Qué más deben ver los demás miembros?
 shows-note = Quienes pueden admitir a nuevos miembros siempre ven sus cargos, desde cuándo es miembro y el estado de su membresía.
 shows-roles = Mis cargos
 shows-since = Desde cuándo soy miembro
+shows-work = Lo que hago como voluntariado
+shows-work-note = En la página de inicio de ellos y en «Novedades»: lo que registró en los últimos tres meses, y lo que registre desde ahora, con sus palabras y el día. Nunca cuánto tiempo fue.
 signed-out = Su sesión está cerrada. Vuelva a iniciar sesión en otra pestaña, y luego regrese aquí y guarde. Lo que escribió sigue aquí.
 sign-in-new-tab = Iniciar sesión en otra pestaña
 not-sent = No se pudo enviar. Revise su conexión y guarde de nuevo. Lo que escribió sigue aquí.
@@ -192,7 +192,8 @@ breadcrumb = Dónde está esta página
 ## Volunteer hours
 
 volunteer-hours = Horas de voluntariado
-hours-lede = Registre lo que hace por su organización. Solo usted y quienes pueden admitir a nuevos miembros ven sus horas.
+hours-lede = Registre lo que hace por su organización. Solo lo ven usted y quienes pueden admitir a nuevos miembros, a menos que lo muestre en su perfil.
+hours-lede-shown = Registre lo que hace por su organización. Los demás miembros ven sus palabras y el día, como eligió en su perfil. Solo usted y quienes pueden admitir a nuevos miembros ven cuánto tiempo fue.
 go-log-hours = Registrar horas
 see-everyones-hours = Ver las horas de todos
 this-month = Este mes
@@ -223,8 +224,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = Ver las solicitudes
 your-account = Su cuenta
-your-account-note = Su correo electrónico, nombre, género, idioma, número de teléfono y direcciones se guardan en su cuenta. Es allí donde se decide quién más puede verlos.
-manage-account = Administrar su cuenta
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -403,18 +402,21 @@ dues-none = Nada anotado todavía
 dues-so-far = Pagada hasta ahora
 dues-settled = Resuelta en parte
 parts-of = { $done } de { $all } pagos
-your-status = Estado y funciones
+your-status = Su estado
 your-status-lede = Lo que usted es en la organización, y cada vez que eso cambió.
-see-your-status = Ver el estado y las funciones
+see-your-status = Ver su estado
 send-reminder = Enviar un recordatorio
 remind-hours-gentle = Todavía no están anotadas todas las horas de voluntariado de este año. Si ya hizo algunas, anótelas. Si no, venga cuando le venga bien.
 remind-hours-talk = Si le cuesta encontrar tiempo para el voluntariado, díganoslo. Podemos encontrar algo que le convenga.
-remind-hours-thanks = Gracias por todo lo que hace. Todavía no están anotadas todas las horas de voluntariado de este año. Si ya hizo algunas, anótelas.
+remind-hours-thanks = Todavía no están anotadas todas las horas de voluntariado de este año. Si ya hizo algunas, anótelas. Gracias por todo lo que hace.
 remind-dues-gentle = Todavía no tenemos nada anotado de su cuota de este año. Si ya la pagó, avise a quien lleva el registro.
 remind-dues-gentle-some = Su cuota de este año todavía no está anotada completa. Si ya pagó algo más, avise a quien lleva el registro.
 remind-dues-talk = Si le cuesta pagar la cuota de este año, díganoslo. Podemos buscar una solución.
-remind-dues-thanks = Gracias por todo lo que hace. Todavía no tenemos nada anotado de su cuota de este año. Si ya la pagó, avise a quien lleva el registro.
-remind-dues-thanks-some = Gracias por todo lo que hace. Su cuota de este año todavía no está anotada completa. Si ya pagó algo más, avise a quien lleva el registro.
+remind-dues-thanks = Todavía no tenemos nada anotado de su cuota de este año. Si ya la pagó, avise a quien lleva el registro. Gracias por todo lo que hace.
+remind-dues-thanks-some = Su cuota de este año todavía no está anotada completa. Si ya pagó algo más, avise a quien lleva el registro. Gracias por todo lo que hace.
+remind-hours-line = Horas de voluntariado: «{ $line }»
+remind-dues-line = Cuota: «{ $line }»
+read-it = Leer
 put-away = Quitar de aquí
 who-asks = La organización decide lo que pide.
 as-of = Al { $day }
@@ -441,3 +443,73 @@ roles-taken = Ya no: { $roles }
 changed-by = { $name }, { $day }
 changed-by-operator = Quien administra este servicio, { $day }
 changed-by-list = De la lista con la que empezó la organización, { $day }
+
+home = Inicio
+dues-asks = { $asking ->
+    [one] Un miembro escribió sobre su cuota.
+    [many] { $asking } de miembros escribieron sobre su cuota.
+   *[other] { $asking } miembros escribieron sobre su cuota.
+}
+see-dues-asks = Leer lo que escribieron
+app-procedure = Procedimientos
+events = Novedades
+events-all = Todo
+reminders = Recordatorios
+activity = Actividad
+show-more = Mostrar más
+show-all-reminders = Mostrar todo ({ $count })
+nothing-waits = No tiene nada pendiente.
+no-activity-yet = Cuando usted o los demás hagan voluntariado, aparecerá aquí.
+cannot-show = Ahora mismo no se puede mostrar todo aquí. Vuelva a cargar la página dentro de un momento.
+rules-changed = Ya rige una nueva versión de las reglas de su organización.
+show-older = Mostrar anteriores
+back-to-newest = Volver a lo más reciente
+up-to = Hasta el { $day }
+that-is-all = Eso es todo de los últimos tres meses.
+everybodys-hours = Horas de voluntariado de todos
+everybodys-note = Los últimos doce meses que ya terminaron, cada uno redondeado a { $step }. Un hueco es un mes con muy pocas horas, o en que registraron horas menos de { $few } miembros.
+too-few-months = Cuando { $few } miembros o más registren horas de voluntariado durante unos meses, aquí aparecerá una gráfica de las horas de todos.
+column-about-hours = Horas aproximadas
+your-latest-hours = Sus horas más recientes
+column-day = Día
+column-what = Qué hizo
+column-how-long = Cuánto tiempo
+see-all-your-hours = Ver todas sus horas
+dues-this-year = Cuotas de todos este año
+the-members = Miembros
+members-now = Miembros ahora
+joined-this-year = Se unieron este año
+see-member-list = Ver la lista de miembros
+your-hours = Sus horas
+no-hours-yet = Todavía no ha registrado horas de voluntariado este año.
+about-length = unas { $length }
+your-busiest = Su mes con más horas: { $month }, { $length }
+their-busiest = El mes con más horas entre todos: { $month }, { $length }
+column-month = Mes
+column-hours = Horas
+show-table = Mostrar como tabla
+hide-table = Ocultar la tabla
+you-logged = Usted registró { $length }: { $what }
+logged-for-you = Le registraron { $length }: { $what }
+volunteered = { $people ->
+    [one] hizo voluntariado: { $what }
+   *[other] hicieron voluntariado: { $what }
+}
+another-member = Otro miembro
+others = { $others ->
+    [one] una persona más
+   *[other] { $others } personas más
+}
+together-with = Junto con { $name }
+together-with-another = Junto con otro miembro
+lately-note = De los demás, usted solo ve a quienes eligieron mostrar lo que hacen. Usted también puede hacerlo.
+on-your-phone = Ponga esto en su teléfono
+on-your-phone-note = Así queda entre sus aplicaciones, en un teléfono o una computadora, y se abre en su propia ventana.
+on-iphone = iPhone o iPad
+on-iphone-how = En Safari, toque Compartir, luego «Agregar a Inicio» y después «Agregar».
+on-android = Android
+on-android-how = En Chrome, abra el menú de los tres puntos, toque «Agregar a la pantalla principal» y luego «Instalar».
+on-computer = Computadora
+on-computer-how = En Chrome o Edge, pulse el botón de instalar al final de la barra de direcciones. En Safari, en una Mac, abra el menú Archivo y elija «Agregar al Dock».
+install = Instalar
+installed = Listo. Ya está entre sus aplicaciones.

@@ -38,7 +38,7 @@ export default async function RollPage({ params, searchParams }: PageProps & { s
     <Page
       eyebrow={
         <TextLink render={<Link href="/" />}>
-          {settingUp ? <Locale.SetUp /> : advisor ? <Locale.YouAdvise /> : <Locale.Membership />}
+          {settingUp ? <Locale.SetUp /> : advisor ? <Locale.YouAdvise /> : <Locale.Home />}
         </TextLink>
       }
       title={settingUp ? <LocaleRoll.List /> : <Locale.NotHereYet />}

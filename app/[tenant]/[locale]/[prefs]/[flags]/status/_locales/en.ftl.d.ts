@@ -138,6 +138,14 @@ export interface Messages {
    * ```
    */
   RenewalNote: Message<Record<never, never>>
+  /**
+   * Under what they are.
+   *
+   * ```ftl
+   * membership-note = Services you share your membership with see this.
+   * ```
+   */
+  MembershipNote: Message<Record<never, never>>
 }
 
 declare const messages: LocaleMessages<Messages>

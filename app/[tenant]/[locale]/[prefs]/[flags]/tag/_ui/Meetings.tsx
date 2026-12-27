@@ -109,7 +109,8 @@ function useInPlace<One extends { id: string }>(all: readonly One[], action: Act
   }
 }
 
-const asks = (name: string | null) => (name === null ? <Locale.DidYouMeetSomebody /> : <Locale.DidYouMeet name={name} />)
+/** Whether they met somebody, who may have given no name. */
+export const asks = (name: string | null) => (name === null ? <Locale.DidYouMeetSomebody /> : <Locale.DidYouMeet name={name} />)
 /** Neither is the one to press: a yes can't be taken back. */
 const Answers = () => (
   <Stack row>
@@ -122,14 +123,14 @@ const Answers = () => (
   </Stack>
 )
 
-/** On a member's first page: each person who wants to join and says that they met. */
+/** On the page of a member's reminders: each person who wants to join and says that they met. */
 export function DidYouMeet({ claimed, action, again }: { claimed: readonly Claimed[]; action: Action; /** Where this page is. */ again: string }) {
   const { there, gone, saysOf, refusalOf, placeOf, says, form } = useInPlace(claimed, action, again)
   return (
     <>
       {gone}
       {there.map(({ id, name }) => (
-        <Section key={id} id={`met-${id}`} title={asks(name)} aria-describedby={says(id)} {...placeOf(id)}>
+        <Section key={id} within id={`met-${id}`} title={asks(name)} aria-describedby={says(id)} {...placeOf(id)}>
           <div id={says(id)}>
             {saysOf(id) ?? (
               <Note>
@@ -186,7 +187,7 @@ const covered = (button: ReactNode) => <Skeleton shape="round">{button}</Skeleto
 /** The same two as they will be, on a page that is on its way. */
 export const DidYouMeetWaiting = ({ claimed }: { claimed: readonly Claimed[] }) =>
   claimed.map(({ id, name }) => (
-    <Section key={id} title={asks(name)}>
+    <Section key={id} within title={asks(name)}>
       <Note>
         <Locale.DidYouMeetNote />
       </Note>

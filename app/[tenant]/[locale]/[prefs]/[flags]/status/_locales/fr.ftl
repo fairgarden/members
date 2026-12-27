@@ -18,3 +18,4 @@ changed-since = Quelqu’un d’autre a changé ceci après l’ouverture de la 
 not-your-own = Personne ne change son propre statut ni ses propres rôles.
 renewal = Renouvellement
 renewal-note = Votre organisation décide quand une adhésion est renouvelée.
+membership-note = Les services avec lesquels vous partagez votre adhésion voient cette information.
