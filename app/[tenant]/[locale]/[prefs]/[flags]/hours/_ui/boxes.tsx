@@ -20,9 +20,9 @@ export const useWrongs = (what: string) => {
   const says: Partial<Record<Box, Partial<Record<Wrong, string>>>> = {
     day: {
       missing: useText(LocaleHours.DayMissing),
-      unread: useText(LocaleHours.DayUnread),
-      'long-ago': useText(LocaleHours.DayLongAgo, { year: String(FIRST_YEAR) }),
-      future: useText(LocaleHours.DayFuture),
+      unread: useText(Locale.DayUnread),
+      'long-ago': useText(Locale.DayLongAgo, { year: String(FIRST_YEAR) }),
+      future: useText(Locale.DayFuture),
     },
     start: { unread: useText(LocaleHours.StartUnread), future: useText(LocaleHours.StartFuture) },
     hours: length,
@@ -62,17 +62,4 @@ export function LengthBoxes({ hours, minutes, opensAt }: Pick<Typed, 'hours' | '
       </Field>
     </FormRow>
   )
-}
-
-/** Take somebody to a box that something is wrong with, to the end of what is in it. */
-export const goToBox = (form: HTMLFormElement | null, box: string | undefined): (() => void) | undefined => {
-  const there = box ? form?.elements.namedItem(box) : undefined
-  if (!(there instanceof HTMLInputElement || there instanceof HTMLTextAreaElement)) return undefined
-  // Base UI goes there too, just after this, and selects all of it: the next key they press would be all that is left.
-  const frame = requestAnimationFrame(() => {
-    there.focus()
-    // A date and a time have no end to go to.
-    if (there.type === 'text' || there.type === 'textarea') there.setSelectionRange(there.value.length, there.value.length)
-  })
-  return () => cancelAnimationFrame(frame)
 }

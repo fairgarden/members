@@ -21,12 +21,14 @@ import type { FormPart as WrittenPart, FormQuestion } from '@fairgarden/policy/d
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
+import { thousandthsOf, waysIn, type Way, type YearsAmount } from './dues-ways.ts'
+import { currencyIn } from './dues-written.ts'
 import { ASKED_DAYS, type Minutes } from './hours-written.ts'
 import { forgetMeetingsOf, forgetOldMeetings } from './meetings.ts'
 import type { Member } from './members.ts'
 import { policies, procedureUrl, receivingAt } from './policy-deliveries.ts'
-import { answers, applications, formDrafts, friends, hoursAsked, hoursDeleted, policyDecisions, policyRevisions } from './schema.ts'
-import { sharesOf, type Asking, type ShareAsk } from './shares.ts'
+import { answers, applications, duesAsked, formDrafts, friends, hoursAsked, hoursDeleted, policyDecisions, policyRevisions, reminders } from './schema.ts'
+import { sharesOf, type Answer, type Asking, type ShareAsk } from './shares.ts'
 import type { Site } from './site.ts'
 import { inStanding } from './standing.ts'
 
@@ -93,7 +95,7 @@ interface Asked<Told> {
 
 type Permission = { allow?: boolean; reasons?: Record<string, string>; missing?: string[] }
 type Choice = { outcome?: string | null; label?: string | null }
-type Statement = { terms?: Record<string, unknown> }
+type Statement = { statement?: string; terms?: Record<string, unknown> }
 /** A form: its parts in order, each question by its name among `terms`; and those that still need an answer, given the ones there are. */
 type Form = Statement & { form?: ({ heading: string } | { words: string } | { question: string })[]; unanswered?: string[] }
 
@@ -119,6 +121,20 @@ type MembersDecisions = {
   /** Is this member doing their share of the work in a year, or in a month? Whose hours they are is not said, and they are never recorded: see `erase` below. */
   share: { input: Asked<Facts>; result: Permission }
   monthlyShare: { input: Asked<Facts>; result: Permission }
+  /** What the dues are, in the documents' words; when somebody's are due, and when they are collected; what of them somebody pays who joined in the course of the year; and what is worked out with somebody who can't pay. Whose they are is not said. */
+  dues: { input: Asked<Facts>; result: Statement }
+  /** The ways there are to pay them, each a schedule among its terms. */
+  duesPayment: { input: Asked<Facts>; result: Statement }
+  duesTiming: { input: Asked<Facts>; result: Permission }
+  duesCollection: { input: Asked<Facts>; result: Permission }
+  duesProration: { input: Asked<Facts>; result: Choice }
+  duesRelief: { input: Asked<Facts>; result: Choice }
+  /** May somebody with these roles keep the record of dues? */
+  keepDues: { input: Asked<{ roles: string[] }> & { user: { name: string }; purpose: Purpose }; result: Permission }
+  /** Is a member in good standing, by what is known of them here? Whose standing it is is not said, and nothing comes of it: see `erase` below. */
+  goodStanding: { input: Asked<Facts>; result: Permission }
+  /** Is a membership renewed? */
+  renewal: { input: Asked<Facts>; result: Permission }
   /** May somebody with these roles change what this service goes by, as that is? */
   administer: { input: Asked<{ roles: string[]; 'which-app': 'members' }> & { user: { name: string }; purpose: Purpose }; result: Permission }
 }
@@ -133,6 +149,15 @@ const STANDARDS = {
   list: 'membership.fairgarden.org/policies/member-list',
   share: 'membership.fairgarden.org/policies/contribution',
   monthlyShare: 'membership.fairgarden.org/policies/monthly-contribution',
+  dues: 'membership.fairgarden.org/policies/dues',
+  duesPayment: 'membership.fairgarden.org/policies/dues-payment',
+  duesTiming: 'membership.fairgarden.org/policies/dues-timing',
+  duesCollection: 'membership.fairgarden.org/policies/dues-collection',
+  duesProration: 'membership.fairgarden.org/policies/dues-proration',
+  duesRelief: 'membership.fairgarden.org/policies/dues-relief',
+  keepDues: 'membership.fairgarden.org/policies/dues-keeping',
+  goodStanding: 'membership.fairgarden.org/policies/good-standing',
+  renewal: 'membership.fairgarden.org/policies/renewal',
   administer: 'procedure.fairgarden.org/policies/administering',
 } as const
 
@@ -159,6 +184,9 @@ const sweeping: DecisionLogger = async () => {
   await database.delete(hoursAsked).where(lt(hoursAsked.createdAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`))
   await database.delete(hoursDeleted).where(lt(hoursDeleted.deletedAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`))
   await forgetOldMeetings(database, APPLICATION_DAYS)
+  // What nobody settled of a year long over; and reminders, of which only a month is ever asked about.
+  await database.delete(duesAsked).where(lt(duesAsked.askedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
+  await database.delete(reminders).where(lt(reminders.sentAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
   await database.delete(friends).where(and(isNull(friends.since), lt(friends.createdAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`)))
   await database.delete(formDrafts).where(lt(formDrafts.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
 }
@@ -195,6 +223,15 @@ const builtIn: PolicyOptions<MembersDecisions>['builtIn'] = {
   list: () => ({ allow: true, reasons: {} }),
   share: () => ({ allow: true, reasons: {} }),
   monthlyShare: () => ({ allow: true, reasons: {} }),
+  dues: () => ({}),
+  duesPayment: () => ({}),
+  duesTiming: () => ({ allow: true, reasons: {} }),
+  duesCollection: () => ({ allow: true, reasons: {} }),
+  duesProration: () => ({ outcome: null }),
+  duesRelief: () => ({ outcome: null }),
+  keepDues: isOfficer,
+  goodStanding: () => ({ allow: true, reasons: {} }),
+  renewal: () => ({ allow: true, reasons: {} }),
   administer: isOfficer,
 }
 
@@ -211,7 +248,7 @@ const policyFrom = (source: PolicySource | undefined): Policy<MembersDecisions> 
     labels: { service: 'members' },
     onRevision: revisions.record,
     // What was on offer need not be kept: the result records what left. Nor is what somebody answered, nor how long they worked, wherever it is written that it could not be read.
-    erase: { release: ['/input/claims'], application: ['/input/facts'], share: ['/input/facts'], monthlyShare: ['/input/facts'] },
+    erase: { release: ['/input/claims'], application: ['/input/facts'], share: ['/input/facts'], monthlyShare: ['/input/facts'], duesTiming: ['/input/facts'], goodStanding: ['/input/facts'] },
   })
 }
 
@@ -351,12 +388,14 @@ export const decideShare = async (site: Site, of: ShareOf, minutes: Minutes): Pr
         kept.delete(key)
         return undefined
       })
-      const asks = asksIn(disclosed ?? NOTHING, STANDARDS[decision], tenant)
+      const isParents = parentsIn(disclosed ?? NOTHING)
+      const { own: asks, isTheirs } = ownAsks(disclosed ?? NOTHING, isParents, STANDARDS[decision], tenant)
       return {
         names,
         facts: once(asks.flatMap((one) => one.facts)),
         requirements: once(asks.flatMap((one) => one.requirements)),
-        decide: (facts) => policy.decide(decision, { tenant, facts }),
+        // What only a parent asks is of the organization, and nothing of a member.
+        decide: async (facts) => togetherIn(ownAnswers(await policy.decide(decision, { tenant, facts }), isParents, isTheirs)),
         found: new Map(),
       }
     }
@@ -367,6 +406,268 @@ export const decideShare = async (site: Site, of: ShareOf, minutes: Minutes): Pr
 
 /** The same of a member, for their own page, their record and the table of everybody alike. Nothing is asked of somebody whose membership is on hold: they can log none. */
 export const shareFor = async (site: Site, member: Pick<Member, 'status'>, of: ShareOf, minutes: Minutes): Promise<ShareAsk[] | undefined> => (inStanding(member) ? decideShare(site, of, minutes) : [])
+
+/** Whether somebody with these roles keeps the record of dues, as somebody looks at a page or does something. */
+export const mayKeepDues = async (site: Site, { sub, roles }: { sub: string; roles: string[] }, purpose: Purpose): Promise<boolean> => {
+  if (roles.length === 0) return false
+  const result = await deciding(async () => (await policyAt(site)).decide('keepDues', { tenant: site.tenant, user: { name: sub }, purpose, facts: { roles } }))
+  return result?.allow === true
+}
+
+/**
+ * A name in the documents, written one way: Rego has a part that is no name of
+ * its own in brackets, as every id with a hyphen or a tenant with a dot is,
+ * and what is shown of the documents has dots alone. Never compare two that
+ * have not both been through here.
+ */
+const oneWay = (name: string): string => name.replace(/\[\s*("(?:[^"\\]|\\.)*")\s*\]/g, (_, part: string) => `.${JSON.parse(part)}`)
+
+/**
+ * Whether a package is a parent organization's, by its name. What a parent
+ * says under dues or renewal is of what the organization owes it, as the
+ * license a garden pays a land trust for: nothing that a member does.
+ */
+const parentsIn = ({ layers, packages }: Disclosure): ((name: string) => boolean) => {
+  const theirs = new Set(layers.filter(({ role }) => role === 'parent').map(({ path }) => path))
+  const names = new Set(packages.filter(({ sources }) => sources.some(({ layer }) => layer !== undefined && theirs.has(layer))).map(({ name }) => oneWay(name)))
+  return (name) => names.has(oneWay(name))
+}
+
+/** Whether a parent alone answers a question, by the standard that each rule says in its METADATA that it answers. */
+const onlyParentsAnswer = ({ packages }: Disclosure, isParents: (name: string) => boolean, standard: string): boolean => {
+  const answers = new RegExp(`^#.*\\bstandard:\\s*["']?${standard.replace(/[.]/g, '\\.')}["']?(?=[\\s,}]|$)`, 'm')
+  const all = packages.filter(({ sources }) => sources.some(({ layer, text }) => layer !== undefined && answers.test(text)))
+  return all.length > 0 && all.every(({ name }) => isParents(name))
+}
+
+/** What an organization's own policies ask under one of the standards, and whether a parent alone answers it: read once, for as long as the documents are what they are. */
+interface OwnAsks {
+  own: ReturnType<typeof asksIn>
+  isTheirs: boolean
+}
+const asksRead = new WeakMap<Disclosure, Map<string, OwnAsks>>()
+/** By the tenant as well, of which one that nobody here is can be any. */
+const MOST_READ = 1000
+const ownAsks = (disclosed: Disclosure, isParents: (name: string) => boolean, standard: string, tenant: string): OwnAsks => {
+  const read = asksRead.get(disclosed) ?? new Map<string, OwnAsks>()
+  asksRead.set(disclosed, read)
+  const key = JSON.stringify([tenant, standard])
+  const found = read.get(key) ?? { own: asksIn(disclosed, standard, tenant).filter((one) => !isParents(one.package)), isTheirs: onlyParentsAnswer(disclosed, isParents, standard) }
+  if (read.size >= MOST_READ) read.clear()
+  read.set(key, found)
+  return found
+}
+
+/** What only the organization itself says to a question that several can answer: each of its own answers. With one answer alone, `isTheirs` says whose it is. */
+const ownAnswers = <Result extends object>(result: Result, isParents: (name: string) => boolean, isTheirs: boolean): Result[] => {
+  // Each by the rule that gives it, which is in its package.
+  const { by } = result as { by?: { by: string; decision: Result }[] }
+  return by ? by.filter((one) => !isParents(one.by.replace(/\.\w+$/, ''))).map(({ decision }) => decision) : isTheirs ? [] : [result]
+}
+
+/** Several answers to whether somebody has done what is asked, as one: a yes where each is. */
+const togetherIn = (answers: readonly Answer[]): Answer => ({ allow: answers.every(({ allow }) => allow === true), reasons: Object.assign({}, ...answers.map(({ reasons }) => reasons)), missing: answers.flatMap(({ missing = [] }) => missing) })
+
+export interface DuesSaid extends YearsAmount {
+  /** What the dues are. */
+  words: string
+  /** How they are paid, in the documents' words; and each way there is that can be read. */
+  payment: string | null
+  ways: Way[]
+  /** When they are collected; and when somebody's are due who has just joined, which is about nobody else. */
+  collected: string[]
+  afterJoining: string[]
+  /** Set where they say when somebody's are due, and that has not come yet. */
+  isNotDueYet?: true
+  /** What somebody pays who joined in the course of the year: what each turns on, which is not known here, and what it is then. One alone, and what it turns on is empty, where it is the same either way. */
+  prorated: { when: string; says: string }[]
+  /** What is worked out with somebody who can't pay. */
+  relief: string | null
+}
+
+/** What the documents call what the year comes to: by the standard, and as some have it from before. */
+const YEARLY = ['amount', 'annual-fee', 'dues']
+
+/** What the organization's own documents say of its members' dues, to somebody who joined on some day. Undefined where they say nothing of any: then there is nothing of dues here. */
+export const duesSaid = async (site: Site, joinedAt?: Date): Promise<DuesSaid | undefined> =>
+  deciding(async () => {
+    const policy = await policyAt(site)
+    if (policy.engine === 'builtin') return undefined
+    const { tenant } = site
+    const disclosed = (await policy.disclose().catch(() => undefined)) ?? NOTHING
+    const isParents = parentsIn(disclosed)
+    type OfDues = 'dues' | 'duesPayment' | 'duesTiming' | 'duesCollection' | 'duesProration' | 'duesRelief'
+    const own = (decision: OfDues) => ownAsks(disclosed, isParents, STANDARDS[decision], tenant).own
+    const isTheirs = (decision: OfDues) => ownAsks(disclosed, isParents, STANDARDS[decision], tenant).isTheirs
+    const statements = async (decision: 'dues' | 'duesPayment') => {
+      const all = ownAnswers(await policy.decide(decision, { tenant, facts: {} }), isParents, isTheirs(decision))
+      // Of two that settle the same, the first counts, which is the furthest there is.
+      return { words: all.map(({ statement }) => statement?.trim()).filter(Boolean).join('\n\n'), terms: Object.assign({}, ...all.map(({ terms }) => terms).reverse()) as Record<string, unknown> }
+    }
+    const [{ words, terms }, payment] = await Promise.all([statements('dues'), statements('duesPayment')])
+    if (!words) return undefined
+    const [yearly, ...others] = YEARLY.flatMap((id) => thousandthsOf(terms[id]) ?? [])
+
+    const reasons = (decision: OfDues) => own(decision).flatMap(({ requirements }) => requirements).flatMap(({ reason }) => reason ?? [])
+    const choice = async (decision: 'duesProration' | 'duesRelief', facts: Facts) =>
+      ownAnswers(await policy.decide(decision, { tenant, facts }), isParents, isTheirs(decision)).find(({ outcome }) => outcome)?.label ?? null
+    const joined = joinedAt && Math.max(0, Math.floor((Date.now() - joinedAt.getTime()) / DAY_MS))
+    const timing = joined !== undefined && reasons('duesTiming').length > 0 ? ownAnswers(await policy.decide('duesTiming', { tenant, facts: { 'days-since-joining': joined } }), isParents, false) : []
+    const [inSeason] = own('duesProration').flatMap(({ facts }) => facts).filter(({ id }) => id === 'joined-in-season')
+    const [so, otherwise] = await Promise.all([choice('duesProration', { 'joined-in-season': true }), choice('duesProration', { 'joined-in-season': false })])
+    return {
+      words,
+      currency: currencyIn(words) ?? currencyIn(payment.words),
+      // Two that could be the year's are none.
+      yearly: yearly === undefined || others.length > 0 ? null : yearly,
+      payment: payment.words || null,
+      ways: waysIn(payment.terms),
+      collected: [...new Set(reasons('duesCollection'))],
+      afterJoining: [...new Set(reasons('duesTiming'))],
+      ...(timing.some(({ allow, missing = [] }) => allow !== true && missing.length === 0) ? { isNotDueYet: true as const } : {}),
+      prorated: so && otherwise && so !== otherwise ? [{ when: inSeason?.label ?? '', says: so }, { when: inSeason?.negative ?? '', says: otherwise }] : so && so === otherwise ? [{ when: '', says: so }] : [],
+      relief: await choice('duesRelief', { 'unable-to-afford': true }),
+    }
+  })
+
+/**
+ * Whether what a member owes is not due yet, by how long ago they joined, as
+ * the documents have it: false where they don't say. Whoever has been one for
+ * longer than somebody whose dues are due has theirs due as well, so that no
+ * more is asked than there are newcomers.
+ */
+export const newcomersTime = (site: Site): ((joinedAt: Date) => Promise<boolean>) => {
+  let least = Infinity
+  const asked = new Map<number, Promise<boolean>>()
+  return async (joinedAt) => {
+    const days = Math.max(0, Math.floor((Date.now() - joinedAt.getTime()) / DAY_MS))
+    if (days >= least) return false
+    const answer = asked.get(days) ?? duesSaid(site, joinedAt).then((said) => said?.isNotDueYet === true)
+    asked.set(days, answer)
+    if (!(await answer)) least = Math.min(least, days)
+    return answer
+  }
+}
+
+/** Whether there are dues here at all. */
+export const hasDues = async (site: Site): Promise<boolean> => (await duesSaid(site)) !== undefined
+
+/** What is known here that good standing can go by. Whether dues are paid is not in it where nothing is recorded, or where whoever is looking does not keep that record. */
+const OF_DUES = ['dues-paid', 'dues-up-to-date', 'dues-waived', 'dues-waived-by-executive'] as const
+export type StandingFacts = Partial<Record<(typeof OF_DUES)[number], boolean>>
+
+/** What the documents ask of a member in good standing. */
+export interface StandingAsk extends ShareAsk {
+  /** It goes by dues, which are kept here, whether or not anything is known of them that tells. */
+  isOfDues?: true
+}
+
+/** Hours of either kind, which good standing does not tell apart: what the documents call them, and a name for the other kind that no document has. */
+const OF_STANDING = { open: 'member-hours', work: '' } as const
+
+/** How a member stands against what the documents ask of one in good standing: none where they ask nothing, and undefined where it could not be told. */
+export const decideStanding = async (site: Site, told: StandingFacts, minutes: number): Promise<StandingAsk[] | undefined> =>
+  deciding(async () => {
+    const policy = await policyAt(site)
+    if (policy.engine === 'builtin') return []
+    const { tenant } = site
+    const disclosed = (await policy.disclose().catch(() => undefined)) ?? NOTHING
+    const isParents = parentsIn(disclosed)
+    const { own: asks, isTheirs } = ownAsks(disclosed, isParents, STANDARDS.goodStanding, tenant)
+    if (isTheirs) return []
+    const kept = askings.get(policy) ?? new Map<string, Promise<Asking>>()
+    askings.set(policy, kept)
+    const facts = once(asks.flatMap((one) => one.facts))
+    const known = Object.fromEntries(Object.entries(told).filter(([id]) => facts.some((fact) => fact.id === id)))
+    // What was found out holds for whoever is as far with their dues.
+    const key = `${tenant} standing ${JSON.stringify(Object.entries(known).sort())}`
+    const asking = kept.get(key) ?? Promise.resolve<Asking>({
+      names: OF_STANDING,
+      facts,
+      requirements: once(asks.flatMap((one) => one.requirements)),
+      known: new Set(Object.keys(known)),
+      decide: async ({ [OF_STANDING.work]: _, ...tried }) => {
+        return togetherIn(ownAnswers(await policy.decide('goodStanding', { tenant, facts: { ...known, ...tried } }), isParents, false))
+      },
+      found: new Map(),
+    })
+    kept.set(key, asking)
+    const stands = await sharesOf(await asking, { open: minutes, work: 0 })
+    // A document says why somebody falls short: “This year's dues are not paid yet.” Of one who doesn't, or may not, that would be wrong: then it is what is asked about.
+    const { requirements } = await asking
+    const goesBy = (id: string) => requirements.find((one) => one.id === id)?.facts ?? []
+    const asksFor = (id: string) => facts.filter((fact) => goesBy(id).includes(fact.id)).map(({ label }) => label).join(', ')
+    return stands.map((one): StandingAsk => ({
+      ...(one.state === 'left' || one.state === 'over' ? one : { ...one, words: asksFor(one.id) || one.words }),
+      ...(OF_DUES.some((id) => goesBy(one.id).includes(id)) ? { isOfDues: true as const } : {}),
+    }))
+  })
+
+/** What the organization's own documents say of renewing a membership, in their words. This service knows of no day one ends, and so asks them nothing. */
+export const renewalSaid = async (site: Site): Promise<string[]> =>
+  (await deciding(async () => {
+    const disclosed = (await (await policyAt(site)).disclose().catch(() => undefined)) ?? NOTHING
+    const isParents = parentsIn(disclosed)
+    return [...new Set(ownAsks(disclosed, isParents, STANDARDS.renewal, site.tenant).own.flatMap(({ requirements }) => requirements).flatMap(({ reason }) => reason ?? []))]
+  })) ?? []
+
+/** A position or a committee as the documents have one: `handbook.club.positions.treasurer`, called by its title. */
+const HELD = /\.(?:positions|committees)\.[^.]+$/
+
+/** Whether a package is for one tenant, where the documents have several organizations' side by side, each under a name of its own. */
+const isFor = ({ organization: { tenants } }: Disclosure, tenant: string) => {
+  const roots = typeof tenants === 'object' && tenants !== null ? Object.entries(tenants as Record<string, string[]>).map(([root, whose]) => ({ root: root.replaceAll('/', '.'), whose })) : []
+  return (name: string): boolean => {
+    const [nearest] = roots.filter(({ root }) => name === root || name.startsWith(`${root}.`)).sort((one, other) => other.root.length - one.root.length)
+    return !nearest || nearest.whose.includes(tenant)
+  }
+}
+
+/** The roles that the organization's own documents name: each position and committee they have, and any that a rule offers to choose from. */
+export const rolesSaid = async (site: Site): Promise<string[]> =>
+  (await deciding(async () => {
+    const disclosed = (await (await policyAt(site)).disclose().catch(() => undefined)) ?? NOTHING
+    const [isParents, isOurs] = [parentsIn(disclosed), isFor(disclosed, site.tenant)]
+    const held = disclosed.packages.flatMap(({ name, title }) => (title && HELD.test(oneWay(name)) && isOurs(oneWay(name)) && !isParents(name) ? [title.trim()] : []))
+    const offered = [STANDARDS.confirm, STANDARDS.keepDues, STANDARDS.administer, STANDARDS.list].flatMap((standard) => asksIn(disclosed, standard, site.tenant)).flatMap(({ facts }) => facts).flatMap(({ id, choices = [] }) => (id === 'roles' ? choices.map(({ label }) => label) : []))
+    return [...new Set([...held, ...offered])]
+  })) ?? []
+
+/** What a role can let somebody do in this service, as `broughtBy` asks it. */
+export const RIGHTS = ['confirms', 'keeps-dues', 'administers', 'sees-list'] as const
+export type Right = (typeof RIGHTS)[number]
+
+/** What was found out of each role, by the tenant and the role: read once for as long as the documents are what they are. */
+const brought = new WeakMap<Policy<MembersDecisions>, Map<string, Promise<{ rights: Right[]; isTold: boolean }>>>()
+/** Among them are roles that somebody typed, which can be anything. */
+const MOST_BROUGHT = 500
+
+/** What one role lets somebody do here, by the documents as they are: nothing, for one that they don't know. */
+export const broughtBy = async (site: Site, role: string): Promise<Right[]> => {
+  const policy = await policyAt(site)
+  const kept = brought.get(policy) ?? new Map<string, Promise<{ rights: Right[]; isTold: boolean }>>()
+  brought.set(policy, kept)
+  const key = JSON.stringify([site.tenant, role])
+  const ask = async () => {
+    const [somebody, member] = [{ sub: '', roles: [role] }, { sub: '', roles: [], status: 'active' }]
+    const may = await Promise.all([
+      mayConfirm(site, somebody, 'Preview'),
+      hasDues(site).then((are) => are && mayKeepDues(site, somebody, 'Preview')),
+      mayAdminister(site, somebody, 'Preview'),
+      // Nothing that every member may do anyway.
+      maySeeList(site, member).then(async ({ isOpen }) => !isOpen && (await maySeeList(site, { ...member, roles: [role] })).isOpen),
+    ])
+    const rights = RIGHTS.filter((_, index) => may[index])
+    // That it is nothing can also be that it could not be told.
+    return { rights, isTold: rights.length > 0 || (await deciding(() => policy.decide('confirm', { tenant: site.tenant, user: { name: '' }, purpose: 'Preview', facts: { roles: [role] } }))) !== undefined }
+  }
+  if (kept.size >= MOST_BROUGHT) kept.clear()
+  const answer = kept.get(key) ?? ask()
+  kept.set(key, answer)
+  const { rights, isTold } = await answer
+  if (!isTold) kept.delete(key)
+  return rights
+}
 
 /** Whether somebody may see the list of members. */
 export interface ListAnswer {

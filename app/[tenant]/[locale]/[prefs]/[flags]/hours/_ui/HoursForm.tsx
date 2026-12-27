@@ -16,10 +16,11 @@ import { BLANK, BOXES, clockHere, FIRST_YEAR, isSameTyped, LONGEST_WHAT, typedIn
 import { Choices } from '@fairgarden/members/lib/ui/Choices'
 import { draftOf, keepDraft } from '@fairgarden/members/lib/ui/drafts'
 import { Note, Section } from '@fairgarden/members/lib/ui/Page'
+import { goToBox } from '@fairgarden/members/lib/ui/go-to-box'
 import { useSending } from '@fairgarden/members/lib/ui/sending'
 import type { HoursState } from '../actions'
 import { LocaleHours } from '../_locales'
-import { goToBox, LengthBoxes, saidAfter, useWrongs } from './boxes'
+import { LengthBoxes, saidAfter, useWrongs } from './boxes'
 import { HoursRefused } from './HoursRefused'
 import styles from './hours.module.css'
 
@@ -203,13 +204,13 @@ export function HoursForm({
     if (state.at === undefined || told.current === state.at) return undefined
     told.current = state.at
     if (!state.error) {
-      add({ id: 'saved', status: 'success', title: <Taken state={state} year={year} /> })
+      add({ id: 'saved', status: 'success', title: <Taken state={state} year={year} isTheirs={is === 'log-for'} /> })
       return undefined
     }
     if (first) return goToBox(form.current, first)
     refusal.current?.scrollIntoView({ block: 'nearest' })
     return undefined
-  }, [state, first, year, add])
+  }, [state, first, year, is, add])
 
   const discard = () => {
     keepDraft(key, undefined)
@@ -274,7 +275,7 @@ export function HoursForm({
             ) : null}
           </div>
         ) : null}
-        {!isFirst ? null : (refused ?? (came.at !== undefined ? <Alert status="success" statusLabel={<Locale.StatusSuccess />} title={<Taken state={came} year={year} />} /> : null))}
+        {!isFirst ? null : (refused ?? (came.at !== undefined ? <Alert status="success" statusLabel={<Locale.StatusSuccess />} title={<Taken state={came} year={year} isTheirs={is === 'log-for'} />} /> : null))}
         <div key={drawing.nth} className={styles.questions}>
           <Field name="what">
             <FieldLabel>{what}</FieldLabel>
@@ -331,7 +332,7 @@ export function HoursForm({
 }
 
 /** That it was saved; and of one that was logged, who is asked, and where it is if that is not on this page. */
-function Taken({ state: { logged }, year }: { state: HoursState; year?: number }) {
+function Taken({ state: { logged }, year, isTheirs }: { state: HoursState; year?: number; /** It was logged for somebody else. */ isTheirs: boolean }) {
   if (!logged) return <Locale.Saved />
   return (
     <>
@@ -339,7 +340,7 @@ function Taken({ state: { logged }, year }: { state: HoursState; year?: number }
       {year !== undefined && logged.year !== year ? (
         <>
           {' '}
-          <LocaleHours.LoggedIn year={String(logged.year)} />
+          {isTheirs ? <LocaleHours.LoggedInTheirs year={String(logged.year)} /> : <LocaleHours.LoggedIn year={String(logged.year)} />}
         </>
       ) : null}
     </>

@@ -1,3 +1,4 @@
+import { TENANT_MARKERS } from '@fairgarden/indicators'
 import { LANGUAGE_TAGS } from './languages.ts'
 
 /**
@@ -34,6 +35,16 @@ export const unreadRewrites = (): { source: string; destination: string }[] => [
   { source: `/:locale(${LANGUAGE_TAGS.map((tag) => tag.replaceAll('-', '\\-')).join('|')})/:unread(${UNREAD})`, destination: `/:locale/${NOBODY}` },
   { source: `/:unread(${UNREAD})`, destination: `/${NOBODY}` },
 ]
+
+/**
+ * The rewrites, for `afterFiles`: `/robots.txt`, `/sw.js` or `/.env`, where
+ * there is no such file. Nobody goes by a name with a dot in it, so it is no
+ * page that says so, but really not found, for whatever asked: no program
+ * takes a page for its file then. They see a path as the indicators leave it,
+ * and only once nothing that is served here was found by it.
+ */
+export const fileRewrites = (): { source: string; destination: string }[] =>
+  Object.values(TENANT_MARKERS).map((marker) => ({ source: `/${marker}:tenant/:locale/:prefs/:flags/:file([^/]*\\.[^/]*)`, destination: `/api/${NOBODY}/${NOBODY}` }))
 
 /** What an address asks for after its `?`, as text to look for: nothing where it says it twice, or has what is no letter in it. */
 export const askedIn = (value: string | string[] | undefined): string | undefined => (typeof value === 'string' && !value.includes('\0') ? value : undefined)

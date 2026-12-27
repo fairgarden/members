@@ -34,23 +34,23 @@ export const Others = ({ loggedBy, askedBy, changedAt }: Pick<Entry, 'loggedBy' 
     </>
   ) : null
 
-const Struck = ({ by, at, because }: { by: Somebody | null; at: Date; because: string | null }) => (
+const Struck = ({ by, at, because, locale }: { by: Somebody | null; at: Date; because: string | null; locale: string }) => (
   <>
-    {by?.name ? <LocaleHours.StruckBy name={by.name} struck={at} /> : <LocaleHours.StruckBySomebody struck={at} />} <bdi>{because}</bdi>
+    {by?.name ? <LocaleHours.StruckBy name={by.name} day={dayIn(locale, at)} /> : <LocaleHours.StruckBySomebody day={dayIn(locale, at)} />} <bdi>{because}</bdi>
   </>
 )
 
 /** Each time that an entry was struck, by whom, when and why, and put back, by whom and when: the last of them last. */
-export const Strikes = ({ struckAt, struckBy, struckBecause, undone }: Pick<Entry, 'struckAt' | 'struckBy' | 'struckBecause' | 'undone'>) => (
+export const Strikes = ({ struckAt, struckBy, struckBecause, undone, locale }: Pick<Entry, 'struckAt' | 'struckBy' | 'struckBecause' | 'undone'> & { locale: string }) => (
   <>
     {undone.map((one, index) => (
       <Fragment key={index}>
-        <Struck by={one.struckBy} at={one.struckAt} because={one.because} />{' '}
+        <Struck by={one.struckBy} at={one.struckAt} because={one.because} locale={locale} />{' '}
         {/* On a line of its own: their reason may have no full stop. */}
-        <span className={styles.line}>{one.by.name ? <LocaleHours.PutBackBy name={one.by.name} back={one.at} /> : <LocaleHours.PutBackBySomebody back={one.at} />}</span>{' '}
+        <span className={styles.line}>{one.by.name ? <LocaleHours.PutBackBy name={one.by.name} day={dayIn(locale, one.at)} /> : <LocaleHours.PutBackBySomebody day={dayIn(locale, one.at)} />}</span>{' '}
       </Fragment>
     ))}
-    {struckAt ? <Struck by={struckBy} at={struckAt} because={struckBecause} /> : null}
+    {struckAt ? <Struck by={struckBy} at={struckAt} because={struckBecause} locale={locale} /> : null}
   </>
 )
 
@@ -85,7 +85,7 @@ function Row({ entry, locale }: { entry: Entry; locale: string }) {
       </Note>
       {struckAt || undone.length > 0 ? (
         <Note>
-          <Strikes {...entry} />
+          <Strikes {...entry} locale={locale} />
         </Note>
       ) : null}
     </li>

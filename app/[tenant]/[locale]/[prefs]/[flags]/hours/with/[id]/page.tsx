@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
-import { dayNow, yearOf } from '@fairgarden/members/lib/hours-written'
+import { yearNow } from '@fairgarden/members/lib/hours-written'
 import { href, signInHref } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import { listAccess } from '@fairgarden/members/lib/list-access'
@@ -43,7 +43,7 @@ export default async function LogTogetherPage({ params }: { params: PageProps['p
       }
       title={<Locale.LogTogether />}
     >
-      <HoursForm is="log" title={<LocaleHours.LogHours />} name={`with ${id}`} action={log.bind(null, place)} whose={member?.id ?? null} form={randomUUID()} people={people} withThem={people[0]?.id === id ? [id] : []} year={yearOf(dayNow())} isOver={member !== undefined && !inStanding(member)} signIn={signInHref(place, page)} again={href(page, place)} />
+      <HoursForm is="log" title={<LocaleHours.LogHours />} name={`with ${id}`} action={log.bind(null, place)} whose={member?.id ?? null} form={randomUUID()} people={people} withThem={people[0]?.id === id ? [id] : []} year={yearNow()} isOver={member !== undefined && !inStanding(member)} signIn={signInHref(place, page)} again={href(page, place)} />
     </Page>
   )
 }

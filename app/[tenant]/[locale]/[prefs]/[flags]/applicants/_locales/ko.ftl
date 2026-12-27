@@ -1,6 +1,6 @@
 lede = 각 신청자가 마친 항목을 표시해 주세요. 모두 마친 사람은 회원이 됩니다.
 nobody = 지금은 가입을 신청한 사람이 없습니다.
-asked-on = 신청일: { DATETIME($applied, dateStyle: "long") }
+asked-on = 신청일: { $day }
 progress = { $all }개 중 { $done }개 완료
 welcomed = { $name } 님이 이제 회원입니다.
 declined = { $name } 님의 신청을 거절했습니다.

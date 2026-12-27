@@ -1,6 +1,6 @@
 lede = Segni che cosa ha fatto ogni persona. Chi ha fatto tutto diventa membro.
 nobody = Al momento nessuno chiede di iscriversi.
-asked-on = Richiesta del { DATETIME($applied, dateStyle: "long") }
+asked-on = Richiesta del { $day }
 progress = { $done } su { $all } fatti
 welcomed = { $name } ora è tra i membri.
 declined = La richiesta di { $name } non è stata accettata.

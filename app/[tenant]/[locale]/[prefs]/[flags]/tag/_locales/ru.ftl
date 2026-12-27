@@ -1,6 +1,6 @@
 ## A member's own tag
 
-since = Дата вступления: { DATETIME($joined, month: "long", year: "numeric") }
+since = Дата вступления: { $month }
 to-wear = Бейдж, который носят, делает тот, кто проверяет данные людей, и вы можете его об этом попросить.
 copy-address = Копировать адрес
 address-copied = Адрес скопирован.

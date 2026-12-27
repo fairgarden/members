@@ -6,6 +6,7 @@ import { Field, FieldDescription, FieldLabel } from '@fairgarden/design/forms/fi
 import { Input } from '@fairgarden/design/forms/input'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { Link } from '@fairgarden/members/lib/link'
 import { LONGEST_LIST } from '@fairgarden/members/lib/member-list'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
@@ -67,7 +68,7 @@ export default async function RollPage({ params, searchParams }: PageProps & { s
                     roles.length > 0 ? <bdi key="roles">{roles.join(', ')}</bdi> : null,
                     // Whoever sets it up has one, and is asked to verify it on the page they do it from.
                     email || (claimedBy === session.sub && session.email === null) ? null : <LocaleRoll.NoAddress key="address" />,
-                    invitedAt ? <LocaleRoll.InvitedOn key="invited" invited={invitedAt} /> : null,
+                    invitedAt ? <LocaleRoll.InvitedOn key="invited" day={dayIn(locale, invitedAt)} /> : null,
                   ]
                     .filter((said) => said !== null)
                     .flatMap((said, index) => (index > 0 ? [' · ', said] : [said]))}

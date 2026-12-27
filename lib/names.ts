@@ -18,3 +18,14 @@ export const isSeen = (text: string): boolean => SEEN.test(text)
 
 /** A name without what shows nothing at either end of it, or null where that is all there is. What is inside stays: some scripts are written with it. */
 export const seenName = (text: string | null): string | null => (text && isSeen(text) ? text.replace(FIRST, '').replace(LAST, '') : null)
+
+/** The scripts whose letters are told apart here. Some hold hands in one word: Japanese is written with three of them, and beside Latin letters, as Chinese and Korean are. */
+const SCRIPTS = ['Latin', 'Cyrillic', 'Greek', 'Armenian', 'Georgian', 'Cherokee', 'Coptic', 'Hebrew', 'Arabic', 'Syriac', 'Thaana', 'Nko', 'Ethiopic', 'Mongolian', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala', 'Thai', 'Lao', 'Tibetan', 'Myanmar', 'Khmer']
+const EAST = String.raw`\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Bopomofo}\p{Script=Hangul}`
+const ONE_SCRIPT = [`${EAST}\\p{Script=Latin}`, ...SCRIPTS.map((script) => `\\p{Script_Extensions=${script}}`)].map((letters) => new RegExp(`^[${letters}\\p{Script=Common}\\p{Script=Inherited}]+$`, 'u'))
+
+/** What shows nothing, but for what some letters are joined by, and an emoji drawn: where it is, a word looks like another that it isn't. */
+const UNSEEN = new RegExp(String.raw`(?<!\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator})[\uFE00-\uFE0F\u{E0020}-\u{E007F}\u{E0100}-\u{E01EF}]|(?<![\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F]|(?=\p{Script=Arabic}|\p{Script=Syriac}|\p{Script=Mongolian})\p{L})[\u200C\u200D]|(?![\u200C\u200D\uFE00-\uFE0F\u{E0020}-\u{E007F}\u{E0100}-\u{E01EF}])[\p{Default_Ignorable_Code_Point}\p{Cc}\u2800\uFFF9-\uFFFB\u{1D159}]`, 'u')
+
+/** Whether every letter of some words can be seen, and each word is written in one script: “оfficer” with a Cyrillic letter is no officer. */
+export const isClear = (text: string): boolean => !UNSEEN.test(text) && (text.match(/[\p{L}\p{M}]+/gu) ?? []).every((word) => ONE_SCRIPT.some((script) => script.test(word)))

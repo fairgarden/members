@@ -1,6 +1,6 @@
 ## A member's own tag
 
-since = Manm depi { DATETIME($joined, month: "long", year: "numeric") }
+since = Manm depi { $month }
 to-wear = Moun ki tcheke enfòmasyon moun yo fè badj pou mete sou ou a, epi ou ka mande l youn.
 copy-address = Kopye Adrès la
 address-copied = Adrès la kopye.

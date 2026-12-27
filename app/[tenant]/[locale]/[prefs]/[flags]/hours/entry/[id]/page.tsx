@@ -8,7 +8,7 @@ import { Alert } from '@fairgarden/design/feedback/alert'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import { digestOf, findHours } from '@fairgarden/members/lib/hours'
-import { clockIn, dayIn, dayNow, lengthIn, typedOf, yearOf } from '@fairgarden/members/lib/hours-written'
+import { clockIn, dayIn, lengthIn, typedOf, yearNow, yearOf } from '@fairgarden/members/lib/hours-written'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import { calledBy } from '@fairgarden/members/lib/listing'
@@ -48,7 +48,7 @@ export default async function EntryPage({ params }: { params: Params }) {
   if (!found && !isSent) redirect(href('/hours', place))
   const { entry, isYours = false, whose } = found ?? {}
   const [signIn, again] = [signInHref(place, page), href(page, place)]
-  const back = !entry || isYours ? (entry && yearOf(entry.day) !== yearOf(dayNow()) ? `/hours/${yearOf(entry.day)}` : '/hours') : `/hours/member/${whose!.id}${yearOf(entry.day) === yearOf(dayNow()) ? '' : `/${yearOf(entry.day)}`}`
+  const back = !entry || isYours ? (entry && yearOf(entry.day) !== yearNow() ? `/hours/${yearOf(entry.day)}` : '/hours') : `/hours/member/${whose!.id}${yearOf(entry.day) === yearNow() ? '' : `/${yearOf(entry.day)}`}`
   const isOpen = entry !== undefined && !entry.struckAt
   const mayChange = isOpen && isYours && member !== undefined && inStanding(member)
   const mayStrike = isOpen && !isYours
@@ -84,11 +84,11 @@ export default async function EntryPage({ params }: { params: Params }) {
           ) : null}
           {entry.struckAt ? (
             <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<LocaleHours.DoesNotCount />}>
-              <Strikes {...entry} />
+              <Strikes {...entry} locale={locale} />
             </Alert>
           ) : entry.undone.length > 0 ? (
             <Note>
-              <Strikes {...entry} />
+              <Strikes {...entry} locale={locale} />
             </Note>
           ) : null}
         </>

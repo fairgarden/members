@@ -1,11 +1,11 @@
 name = Имя
 email = Адрес электронной почты
 invite = Пригласить
-invited-on = Приглашение отправлено { DATETIME($invited, dateStyle: "long") }
+invited-on = Приглашение отправлено { $day }
 invitation-sent = Приглашение отправлено.
 invitation-not-sent = Не удалось отправить приглашение. Попробуйте ещё раз.
 nobody = У организации нет консультантов.
-since = С { DATETIME($since, dateStyle: "long") }
+since = С { $day }
 end = Прекратить
 ended = Этот человек больше не консультант.
 ask = Попросить кого-то стать консультантом

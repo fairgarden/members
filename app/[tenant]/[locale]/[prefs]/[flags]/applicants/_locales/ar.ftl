@@ -1,6 +1,6 @@
 lede = يرجى تحديد ما أنجزه كل شخص. من ينجز كل شيء يحصل على العضوية.
 nobody = لا أحد يطلب الانضمام الآن.
-asked-on = تاريخ الطلب: { DATETIME($applied, dateStyle: "long") }
+asked-on = تاريخ الطلب: { $day }
 progress = تم { $done } من { $all }
 welcomed = أصبحت العضوية الآن لـ { $name }.
 declined = رُفض طلب { $name }.

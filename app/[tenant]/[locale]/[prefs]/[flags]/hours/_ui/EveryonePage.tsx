@@ -1,12 +1,13 @@
 import { redirect } from 'next/navigation'
 import { setImmediate } from 'node:timers/promises'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
+import { Button } from '@fairgarden/design/actions/button'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeaderCell, TableRow } from '@fairgarden/design/data/table'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { confirmerOf } from '@fairgarden/members/lib/confirmer'
 import { everybodysHours, yearAt, yearsOf, type Tallied } from '@fairgarden/members/lib/hours'
-import { dayIn, dayNow, lengthIn, monthOf, yearIn, yearOf } from '@fairgarden/members/lib/hours-written'
+import { dayIn, dayNow, lengthIn, monthOf, yearIn, yearNow } from '@fairgarden/members/lib/hours-written'
 import { href } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
@@ -15,7 +16,7 @@ import { shareIn, type ShareAsk } from '@fairgarden/members/lib/shares'
 import type { Site } from '@fairgarden/members/lib/site'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { StatusBadge } from '@fairgarden/members/lib/ui/MembershipFacts'
-import { Note, Page } from '@fairgarden/members/lib/ui/Page'
+import { Note, Page, Stack } from '@fairgarden/members/lib/ui/Page'
 import { RequirementState } from '@fairgarden/members/lib/ui/Requirements'
 import figures from '@fairgarden/members/lib/ui/hours-totals.module.css'
 import { LocaleHours } from '../_locales'
@@ -44,7 +45,7 @@ export async function EveryonePage({ params, year: segment }: { params: PageProp
   const { locale } = await params
   const { site, place, member } = await confirmerOf(params, segment === undefined ? '/hours/everyone' : `/hours/everyone/${encodeURIComponent(segment)}`)
   const today = dayNow()
-  const thisYear = yearOf(today)
+  const thisYear = yearNow()
   const years = await yearsOf(site.tenant)
   const year = segment === undefined ? thisYear : yearAt(segment, thisYear, years)
   if (year === undefined) redirect(href('/hours/everyone', place))
@@ -62,13 +63,6 @@ export async function EveryonePage({ params, year: segment }: { params: PageProp
   const at = (id: string, isYou: boolean) => (isYou ? (isNow ? '/hours' : `/hours/${year}`) : `/hours/member/${id}${isNow ? '' : `/${year}`}`)
   return (
     <Page
-      eyebrow={
-        <span className={styles.notOnPaper}>
-          <TextLink render={<Link href="/hours" />}>
-            <Locale.VolunteerHours />
-          </TextLink>
-        </span>
-      }
       title={<Locale.EveryonesHours />}
       lede={
         <span className={styles.notOnPaper}>
@@ -76,7 +70,16 @@ export async function EveryonePage({ params, year: segment }: { params: PageProp
         </span>
       }
     >
-      {isUnchecked ? <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<LocaleHours.Unchecked />} /> : null}
+      {isUnchecked ? <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.Unchecked />} /> : null}
+      {rows.some(({ share }) => share === 'left') ? (
+        <div className={styles.notOnPaper}>
+          <Stack row>
+            <Button render={<Link href="/reminders/hours" />} nativeButton={false}>
+              <Locale.SendReminder />
+            </Button>
+          </Stack>
+        </div>
+      ) : null}
       <Table
         strategy="scroll"
         density="compact"
@@ -100,7 +103,7 @@ export async function EveryonePage({ params, year: segment }: { params: PageProp
           ) : undefined
         }
       >
-        <TableCaption note={isNow ? <LocaleHours.AsOf day={dayIn(locale, today)} /> : undefined}>
+        <TableCaption note={isNow ? <Locale.AsOf day={dayIn(locale, today)} /> : undefined}>
           <LocaleHours.HoursInYear year={yearIn(locale, year)} />
         </TableCaption>
         <TableHead>
@@ -118,7 +121,7 @@ export async function EveryonePage({ params, year: segment }: { params: PageProp
           ) : null}
           <TableRow>
             <TableHeaderCell className={figures.heading}>
-              <LocaleHours.Name />
+              <Locale.Name />
             </TableHeaderCell>
             {(isNow ? ['month', 'year'] : ['year']).flatMap((of) => [
               <TableHeaderCell key={`${of} open`} className={figures.figures}>

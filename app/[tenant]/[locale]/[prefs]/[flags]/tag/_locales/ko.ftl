@@ -1,6 +1,6 @@
 ## A member's own tag
 
-since = { DATETIME($joined, month: "long", year: "numeric") }부터 회원
+since = { $month }부터 회원
 to-wear = 사람들의 정보를 확인하는 분이 달고 다니는 이름표를 만들며, 그분에게 하나 부탁할 수 있습니다.
 copy-address = 주소 복사
 address-copied = 주소를 복사했습니다.

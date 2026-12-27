@@ -4,7 +4,7 @@ import { Alert } from '@fairgarden/design/feedback/alert'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import { askedOf, digestOf, hoursIn, struckLately, yearAt, yearsOf, type Entry } from '@fairgarden/members/lib/hours'
-import { clockIn, dayIn, dayNow, lengthIn, minutesOf, monthOf, yearIn, yearOf } from '@fairgarden/members/lib/hours-written'
+import { clockIn, dayIn, dayNow, lengthIn, minutesOf, monthOf, yearIn, yearNow } from '@fairgarden/members/lib/hours-written'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { listAccess } from '@fairgarden/members/lib/list-access'
 import { isAnswer, memberOf, type PageProps } from '@fairgarden/members/lib/member-page'
@@ -54,7 +54,7 @@ function Lately({ entries, locale, isBack = false }: { entries: readonly Entry[]
     >
       {entries.map((entry) => (
         <span key={entry.id}>
-          <bdi>{entry.what}</bdi> ({dayIn(locale, entry.day)}, {lengthIn(locale, entry.minutes)}). <Strikes {...entry} />{' '}
+          <bdi>{entry.what}</bdi> ({dayIn(locale, entry.day)}, {lengthIn(locale, entry.minutes)}). <Strikes {...entry} locale={locale} />{' '}
         </span>
       ))}
     </Alert>
@@ -69,7 +69,7 @@ function Lately({ entries, locale, isBack = false }: { entries: readonly Entry[]
 export async function HoursPage({ params, year: segment }: { params: PageProps['params']; year?: string }) {
   const { tenant, locale } = await params
   const place: Place = { tenant, locale }
-  const thisYear = yearOf(dayNow())
+  const thisYear = yearNow()
   // Their session ended while they wrote. Sent to sign in, as anybody else is, they would lose every word of it.
   const [{ site, session, member: viewer }, isSent] = await Promise.all([viewerOf(tenant), isAnswer()])
   const years = viewer ? await yearsOf(site.tenant, viewer.sub) : []

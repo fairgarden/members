@@ -8,10 +8,11 @@ import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags
 import { clockHere, lengthTyped, type HoursKind, type Typed } from '@fairgarden/members/lib/hours-written'
 import { draftOf, keepDraft } from '@fairgarden/members/lib/ui/drafts'
 import { Note, Section } from '@fairgarden/members/lib/ui/Page'
+import { goToBox } from '@fairgarden/members/lib/ui/go-to-box'
 import { useSending } from '@fairgarden/members/lib/ui/sending'
 import type { AnswerState } from '../actions'
 import { LocaleHours } from '../_locales'
-import { goToBox, LengthBoxes, saidAfter, useWrongs } from './boxes'
+import { LengthBoxes, saidAfter, useWrongs } from './boxes'
 import { HoursRefused } from './HoursRefused'
 import styles from './hours.module.css'
 
@@ -30,18 +31,19 @@ export interface Ask {
 }
 
 type Length = Pick<Typed, 'hours' | 'minutes'>
-type Answers = NonNullable<AnswerState['is']>
+/** What became of one: `year` is where it is theirs now, unless that is this one. */
+type Answer = Required<Pick<AnswerState, 'is'>> & Pick<AnswerState, 'year'>
 
 const isSame = (one: Ask, other: Ask) => JSON.stringify(one) === JSON.stringify(other)
 /** What was begun in one of them goes by: whoever is asked, and about what. */
 const draftFor = (whose: string | null, id: string) => `${whose} asked ${id}`
 
 /** That it was answered. */
-const Answered = ({ is }: { is: Answers }) => (
+const Answered = ({ is, year }: Answer) => (
   <Alert
     status={is === 'added' ? 'success' : 'info'}
     statusLabel={is === 'added' ? <Locale.StatusSuccess /> : <Locale.StatusInformation />}
-    title={{ added: <LocaleHours.Added />, 'not-added': <LocaleHours.NotAdded />, already: <LocaleHours.AlreadyAdded /> }[is]}
+    title={{ added: year === undefined ? <LocaleHours.Added /> : <LocaleHours.AddedIn year={String(year)} />, 'not-added': <LocaleHours.NotAdded />, already: <LocaleHours.AlreadyAdded /> }[is]}
   />
 )
 
@@ -56,14 +58,14 @@ export function Asks({ asks, action, whose, signIn, again }: { asks: readonly As
     back: (sending) => ({ entry: String(sending.get('entry')) }),
   })
   /** What each was answered with here, and how tall it was: it says so in its place, and nothing under it moves. */
-  const [done, setDone] = useState<Record<string, { is: Answers; height?: number }>>({})
+  const [done, setDone] = useState<Record<string, Answer & { height?: number }>>({})
   const [height, setHeight] = useState<number>()
   const places = useRef(new Map<string, HTMLElement>())
 
   const [settled, setSettled] = useState(state)
   if (state !== settled) {
     setSettled(state)
-    if (state.is && state.entry) setDone({ ...done, [state.entry]: { is: state.is, height } })
+    if (state.is && state.entry) setDone({ ...done, [state.entry]: { is: state.is, year: state.year, height } })
   }
 
   // As they are now, each where it was. One that was answered here stays, and so does one that is being answered, or was refused: it says why. One that has come since is under the others.
@@ -90,7 +92,7 @@ export function Asks({ asks, action, whose, signIn, again }: { asks: readonly As
   if (there.length === 0 && came.at === undefined) return null
   return (
     <Section title={<LocaleHours.WorkedTogether />}>
-      {came.is ? <Answered is={came.is} /> : null}
+      {came.is ? <Answered is={came.is} year={came.year} /> : null}
       {/* Somebody signed out as they answered, or nobody asks that any more. */}
       {came.error && !there.some(({ id }) => id === came.entry) ? <HoursRefused error={came.error} signIn={signIn} again={again} /> : null}
       {there.map((ask) => (
@@ -105,7 +107,7 @@ export function Asks({ asks, action, whose, signIn, again }: { asks: readonly As
           style={{ minBlockSize: done[ask.id]?.height }}
         >
           {done[ask.id] ? (
-            <Answered is={done[ask.id].is} />
+            <Answered {...done[ask.id]} />
           ) : (
             <OneAsk
               ask={ask}

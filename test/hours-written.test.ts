@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGE_TAGS } from '@fairgarden/members/lib/languages'
-import { BLANK, byMonth, dayNow, latestFor, lengthIn, minutesIn, minutesOf, monthOf, together, typedOf, writtenIn, yearOf, type HoursKind, type Typed } from '@fairgarden/members/lib/hours-written'
+import { BLANK, byMonth, dayIn, dayNow, latestFor, lengthIn, listIn, minutesIn, minutesOf, monthIn, monthNamed, monthOf, together, typedOf, writtenIn, yearOf, type HoursKind, type Typed } from '@fairgarden/members/lib/hours-written'
 
 const NOW = '2026-12-24T15:00'
 const typed = (more: Partial<Typed>): Typed => ({ ...BLANK, day: '2026-12-24', hours: '1', what: 'Swept the path', ...more })
@@ -62,6 +62,22 @@ describe('an entry as it is written down', () => {
   it('goes back into the form as it was', () => {
     const written = { day: '2026-12-24', startedAt: '09:05', minutes: 95, kind: 'open', what: 'Kept the gate' } as const
     expect(writtenIn(typedOf(written), NOW)).toEqual({ entry: written })
+  })
+})
+
+describe('a day, a month, and several things', () => {
+  it('are in Haitian Creole where Node has only French or English for it', () => {
+    expect([dayIn('ht', '2026-12-25'), dayIn('ht', new Date('2027-02-01T23:59:00Z')), monthIn('ht', '2026-08'), monthNamed('ht', 5)]).toEqual(['25 desanm 2026', '1ye fevriye 2027', 'out 2026', 'me'])
+    expect([listIn('ht', ['janvye', 'fevriye', 'mas'], 'conjunction'), listIn('ht', ['a', 'b'], 'disjunction'), listIn('ht', ['a'], 'conjunction')]).toEqual(['janvye, fevriye ak mas', 'a oswa b', 'a'])
+    expect([dayIn('en', '2026-12-25'), monthIn('es', '2026-08')]).toEqual(['December 25, 2026', 'agosto de 2026'])
+  })
+
+  it('have each month by a name of its own in every language, and none in another’s', () => {
+    const months = (locale: string) => Array.from({ length: 12 }, (_, at) => monthNamed(locale, at + 1))
+    for (const locale of LANGUAGE_TAGS) {
+      expect(new Set(months(locale)).size, locale).toBe(12)
+      if (locale !== 'en') expect(months(locale), locale).not.toContain('January')
+    }
   })
 })
 

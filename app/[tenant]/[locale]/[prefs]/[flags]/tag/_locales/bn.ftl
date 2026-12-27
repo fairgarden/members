@@ -1,6 +1,6 @@
 ## A member's own tag
 
-since = { DATETIME($joined, month: "long", year: "numeric") } থেকে সদস্য
+since = { $month } থেকে সদস্য
 to-wear = যিনি সবার তথ্য পরীক্ষা করেন, তিনিই পরার ব্যাজ তৈরি করেন, আর আপনি তাঁর কাছে একটি চাইতে পারেন।
 copy-address = ঠিকানা কপি করুন
 address-copied = ঠিকানা কপি হয়েছে।

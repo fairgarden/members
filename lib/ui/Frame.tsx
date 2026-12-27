@@ -15,32 +15,55 @@ import { useThemeOnPage } from '@fairgarden/members/lib/theme'
 import { AccountMenu, type AccountLinks } from './AccountMenu'
 import { BrandMark } from './BrandMark'
 import { MovingContext } from './moving'
-import { hasSkeleton, isPersons, PageSkeleton, type KnownMember } from './PageSkeleton'
+import { hasSkeleton, PageSkeleton, type KnownMember } from './PageSkeleton'
+import { listedFor } from './places'
 
-/** The sidebar: a member's pages, their volunteer hours among them, the list of them and their friends for whoever may see it, their name tag, the applicants' and the advisors' for whoever may let people in, and what they are asked for whoever looks after that. */
-const useNavigation = ({ lists, isOnHold, confirms, administers }: { lists: boolean; isOnHold: boolean; confirms: boolean; administers: boolean }): SidebarNavItem[] => {
+/** What of the sidebar's there is for whoever is looking. */
+interface Offered {
+  /** They may see the list of members. */
+  lists: boolean
+  isOnHold: boolean
+  /** The documents speak of dues. */
+  owes: boolean
+  /** They may let people in, and look after what comes of that. */
+  confirms: boolean
+  /** They keep the record of dues. */
+  keepsDues: boolean
+  /** They look after what this service goes by. */
+  administers: boolean
+}
+
+/**
+ * The sidebar: what is a member's own, who else there is, and, for whoever has
+ * any, what the organization leaves them to do for it. Most have none, and
+ * nothing is said of it.
+ */
+const useNavigation = ({ lists, isOnHold, owes, confirms, keepsDues, administers }: Offered): SidebarNavItem[] => {
+  const [yours, people, duties] = [useText(Locale.NavYours), useText(Locale.NavPeople), useText(Locale.NavDuties)]
+  const dues = { title: useText(Locale.Dues), href: '/dues' }
+  const nameTag = { title: useText(Locale.NameTag), href: '/tag' }
   const list = { title: useText(Locale.MemberList), href: '/list' }
   const friends = { title: useText(Locale.Friends), href: '/friends' }
-  const nameTag = { title: useText(Locale.NameTag), href: '/tag' }
   const applicants = { title: useText(Locale.Applicants), href: '/applicants' }
+  const everyonesHours = { title: useText(Locale.EveryonesHours), href: '/hours/everyone' }
+  const everyonesDues = { title: useText(Locale.EveryonesDues), href: '/dues/everyone' }
   const advisors = { title: useText(Locale.Advisors), href: '/advisors' }
   const applicationForm = { title: useText(Locale.ApplicationForm), href: '/application-form' }
+  const theirs = [...(confirms ? [applicants, everyonesHours] : []), ...(keepsDues ? [everyonesDues] : []), ...(confirms ? [advisors] : []), ...(administers ? [applicationForm] : [])]
   return [
     {
-      title: useText(Locale.Members),
+      title: yours,
       items: [
         { title: useText(Locale.Membership), href: '/' },
-        ...(lists ? [list] : []),
         { title: useText(Locale.YourProfile), href: '/profile' },
-        { title: useText(Locale.VolunteerHours), href: '/hours' },
-        ...(lists ? [friends] : []),
         ...(isOnHold ? [] : [nameTag]),
-        { title: useText(Locale.ReferSomeone), href: '/referrals' },
-        ...(confirms ? [applicants, advisors] : []),
-        ...(administers ? [applicationForm] : []),
+        { title: useText(Locale.VolunteerHours), href: '/hours' },
+        ...(owes ? [dues] : []),
         { title: useText(Locale.Policy), href: '/policy' },
       ],
     },
+    { title: people, items: [...(lists ? [list, friends] : []), { title: useText(Locale.ReferSomeone), href: '/referrals' }] },
+    ...(theirs.length > 0 ? [{ title: duties, items: theirs }] : []),
   ]
 }
 
@@ -68,12 +91,9 @@ export function Frame({
   // From the route, not the address: a rewrite makes those two, and only the
   // browser knows the second.
   const page = `/${(useSelectedLayoutSegments() ?? []).join('/')}`
-  const navigation = useNavigation({ lists: member?.seesList === true, isOnHold: member !== null && !inStanding(member), confirms: member?.confirms === true, administers })
+  const navigation = useNavigation({ lists: member?.seesList === true, isOnHold: member !== null && !inStanding(member), owes: Boolean(member?.dues), confirms: member?.confirms === true, keepsDues: member?.keepsDues === true, administers })
   useThemeOnPage()
-  const listed = navigation.flatMap(({ items }) => items ?? []).map(({ href }) => href)
-  // A page under one of them, as an applicant's is, is at the one it is under. What none of them lists is found from the
-  // first; and their own page in the list, for somebody who does not see that, from their profile.
-  const listedFor = (path: string) => listed.find((href) => href && href !== '/' && (path === href || path.startsWith(`${href}/`))) ?? (path.startsWith('/tags') ? '/tag' : isPersons(path) ? (listed.includes('/list') ? '/list' : path.startsWith('/list/') ? '/profile' : '/') : '/')
+  const listed = navigation.flatMap(({ items }) => items ?? []).flatMap(({ href }) => href ?? [])
   // Each page is made for whoever asks, so there is a wait for the server
   // between them. It is spent on the page that was asked for, not the last
   // one. Not in a `loading.tsx`: with one, a page has answered before it can
@@ -138,7 +158,7 @@ export function Frame({
               drawer={member ? <AppLayoutDrawer label={menu} closeLabel={<Locale.Close />} /> : undefined}
             />
           }
-          sidebar={member ? <SidebarNav label={members} items={navigation} currentPath={listedFor(shown)} renderLink={renderLink} /> : undefined}
+          sidebar={member ? <SidebarNav label={members} items={navigation} currentPath={listedFor(shown, listed)} renderLink={renderLink} /> : undefined}
           pending={member && shown !== page ? <PageSkeleton page={shown} member={member} /> : undefined}
         >
           {children}

@@ -115,6 +115,27 @@ export interface Messages {
    */
   Close: Message<Record<never, never>>
   /**
+   * The groups of the sidebar, each over its pages: what is the member's own; the other people here, and asking somebody to join them;
+   * and what the organization leaves this member to do for it, such as answering people who ask to join. Only whoever has any sees the last.
+   *
+   * ```ftl
+   * nav-yours = Your membership
+   * ```
+   */
+  NavYours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * nav-people = People
+   * ```
+   */
+  NavPeople: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * nav-duties = Your duties
+   * ```
+   */
+  NavDuties: Message<Record<never, never>>
+  /**
    * The button in the bar that says who is signed in, and signs them out.
    *
    * ```ftl
@@ -723,17 +744,17 @@ export interface Messages {
   AskToJoinNote: Message<Record<never, never>>
   /**
    * Variables:
-   *   $applied (Date) - The day they asked.
+   *   $day (String) - The day they asked.
    *
    * ```ftl
-   * asked-to-join = You asked to join on { DATETIME($applied, dateStyle: "long") }.
+   * asked-to-join = You asked to join on { $day }.
    * ```
    */
   AskedToJoin: Message<{
     /**
      * The day they asked.
      */
-    applied: Date | DateValue
+    day: string
   }>
   /**
    * ```ftl
@@ -772,17 +793,17 @@ export interface Messages {
   /**
    * For somebody whoever looks applicants over has turned down.
    * Variables:
-   *   $declined (Date) - When.
+   *   $day (String) - When.
    *
    * ```ftl
-   * turned-down = You asked to join, and were turned down on { DATETIME($declined, dateStyle: "long") }.
+   * turned-down = You asked to join, and were turned down on { $day }.
    * ```
    */
   TurnedDown: Message<{
     /**
      * When.
      */
-    declined: Date | DateValue
+    day: string
   }>
   /**
    * ```ftl
@@ -936,20 +957,6 @@ export interface Messages {
    * ```
    */
   MemberRoles: Message<Record<never, never>>
-  /**
-   * Variables:
-   *   $joined (Date) - The day they became a member.
-   *
-   * ```ftl
-   * joined-on = { DATETIME($joined, dateStyle: "long") }
-   * ```
-   */
-  JoinedOn: Message<{
-    /**
-     * The day they became a member.
-     */
-    joined: Date | DateValue
-  }>
   /**
    * ```ftl
    * membership-note = Services you share your membership with see this.
@@ -1479,17 +1486,17 @@ export interface Messages {
   You: Message<Record<never, never>>
   /**
    * Variables:
-   *   $joined (Date) - The day they became a member.
+   *   $day (String) - The day they became a member.
    *
    * ```ftl
-   * since = Member since { DATETIME($joined, dateStyle: "long") }
+   * since = Member since { $day }
    * ```
    */
   Since: Message<{
     /**
      * The day they became a member.
      */
-    joined: Date | DateValue
+    day: string
   }>
   /**
    * Under the list, for whoever may let people in.
@@ -1640,17 +1647,17 @@ export interface Messages {
   ReferNote: Message<Record<never, never>>
   /**
    * Variables:
-   *   $expires (Date) - The last day the link works.
+   *   $day (String) - The last day the link works.
    *
    * ```ftl
-   * referral-until = Until { DATETIME($expires, dateStyle: "medium") }
+   * referral-until = Until { $day }
    * ```
    */
   ReferralUntil: Message<{
     /**
      * The last day the link works.
      */
-    expires: Date | DateValue
+    day: string
   }>
   /**
    * ```ftl
@@ -2322,6 +2329,445 @@ export interface Messages {
    * ```
    */
   GoToMembers: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues = Dues
+   * ```
+   */
+  Dues: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues-lede = What this year's dues are, and what is recorded of yours. No money is paid here.
+   * ```
+   */
+  DuesLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * everyones-dues = Everyone's dues
+   * ```
+   */
+  EveryonesDues: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * everyones-dues-lede = Who has paid, for the people who keep this record. Nobody else sees it.
+   * ```
+   */
+  EveryonesDuesLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-totals = See Without Names
+   * ```
+   */
+  SeeTotals: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-everyones-dues = See Everyone's Dues
+   * ```
+   */
+  SeeEveryonesDues: Message<Record<never, never>>
+  /**
+   * How somebody's dues stand. Never as a debt: no word here shames anybody.
+   *
+   * ```ftl
+   * dues-paid = Paid
+   * ```
+   */
+  DuesPaid: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues-part = Partly paid
+   * ```
+   */
+  DuesPart: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues-arranged = Another arrangement
+   * ```
+   */
+  DuesArranged: Message<Record<never, never>>
+  /**
+   * Nothing is asked of them this year.
+   *
+   * ```ftl
+   * dues-waived = Not asked for
+   * ```
+   */
+  DuesWaived: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues-none = Nothing recorded yet
+   * ```
+   */
+  DuesNone: Message<Record<never, never>>
+  /**
+   * Each part is paid whose month is over, of dues that are paid in parts.
+   *
+   * ```ftl
+   * dues-so-far = Paid so far
+   * ```
+   */
+  DuesSoFar: Message<Record<never, never>>
+  /**
+   * Some of the parts are settled, and none of those by paying: they were not asked for, or something else was agreed.
+   *
+   * ```ftl
+   * dues-settled = Partly settled
+   * ```
+   */
+  DuesSettled: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $done (Number) - How many parts are settled.
+   *   $all (Number) - How many there are.
+   *
+   * ```ftl
+   * parts-of = { $done } of { $all } parts
+   * ```
+   */
+  PartsOf: Message<{
+    /**
+     * How many there are.
+     */
+    all: number | NumberValue
+    /**
+     * How many parts are settled.
+     */
+    done: number | NumberValue
+  }>
+  /**
+   * The page about a member's status and roles, and what changed of them.
+   *
+   * ```ftl
+   * your-status = Status and roles
+   * ```
+   */
+  YourStatus: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * your-status-lede = What you are in the organization, and each time that changed.
+   * ```
+   */
+  YourStatusLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-your-status = See Status and Roles
+   * ```
+   */
+  SeeYourStatus: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * send-reminder = Send a Reminder
+   * ```
+   */
+  SendReminder: Message<Record<never, never>>
+  /**
+   * What a member is reminded of on their first page: whoever sends it picks one of three. Kind, and never a demand.
+   *
+   * ```ftl
+   * remind-hours-gentle = Not all of this year's volunteer hours are written down yet. If you have done some, log them. If not, come along whenever it suits you.
+   * ```
+   */
+  RemindHoursGentle: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-hours-talk = If it's hard to find the time for volunteer hours, tell us. We can find something that fits.
+   * ```
+   */
+  RemindHoursTalk: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-hours-thanks = Thank you for everything you do. Not all of this year's volunteer hours are written down yet. If you have done some, log them.
+   * ```
+   */
+  RemindHoursThanks: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-dues-gentle = We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record.
+   * ```
+   */
+  RemindDuesGentle: Message<Record<never, never>>
+  /**
+   * The same, where something is written down already.
+   *
+   * ```ftl
+   * remind-dues-gentle-some = Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record.
+   * ```
+   */
+  RemindDuesGentleSome: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-dues-talk = If this year's dues are hard to pay, tell us. We can work something out.
+   * ```
+   */
+  RemindDuesTalk: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-dues-thanks = Thank you for everything you do. We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record.
+   * ```
+   */
+  RemindDuesThanks: Message<Record<never, never>>
+  /**
+   * The same, where something is written down already.
+   *
+   * ```ftl
+   * remind-dues-thanks-some = Thank you for everything you do. Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record.
+   * ```
+   */
+  RemindDuesThanksSome: Message<Record<never, never>>
+  /**
+   * The reminder goes from the page, and doesn't come back.
+   *
+   * ```ftl
+   * put-away = Put Away
+   * ```
+   */
+  PutAway: Message<Record<never, never>>
+  /**
+   * With a link after it to the terms of membership.
+   *
+   * ```ftl
+   * who-asks = The organization decides what it asks.
+   * ```
+   */
+  WhoAsks: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $day (String) - Today: “December 24, 2026”.
+   *
+   * ```ftl
+   * as-of = As of { $day }
+   * ```
+   */
+  AsOf: Message<{
+    /**
+     * Today: “December 24, 2026”.
+     */
+    day: string
+  }>
+  /**
+   * Over the columns of the table.
+   *
+   * ```ftl
+   * name = Name
+   * ```
+   */
+  Name: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * day-unread = Enter the day again.
+   * ```
+   */
+  DayUnread: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $year (String) - The first year there is.
+   *
+   * ```ftl
+   * day-long-ago = Enter a day in { $year } or later.
+   * ```
+   */
+  DayLongAgo: Message<{
+    /**
+     * The first year there is.
+     */
+    year: string
+  }>
+  /**
+   * ```ftl
+   * day-future = That day hasn't come yet. Enter today or an earlier day.
+   * ```
+   */
+  DayFuture: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * unchecked = What your organization asks can't be checked right now. Try again later.
+   * ```
+   */
+  Unchecked: Message<Record<never, never>>
+  /**
+   * In place of their words, where they say no and give none.
+   *
+   * ```ftl
+   * no-reason = The documents say no. They don't say why.
+   * ```
+   */
+  NoReason: Message<Record<never, never>>
+  /**
+   * Over those that hours have nothing to do with, as coming to meetings.
+   *
+   * ```ftl
+   * not-kept = Also asked, but not kept here
+   * ```
+   */
+  NotKept: Message<Record<never, never>>
+  /**
+   * Beside a bar that fills up.
+   * Variables:
+   *   $done (String) - How long so far: “12 hours, 30 minutes”.
+   *   $needed (String) - How long is asked.
+   *
+   * ```ftl
+   * so-far = { $done } of { $needed }
+   * ```
+   */
+  SoFar: Message<{
+    /**
+     * How long so far: “12 hours, 30 minutes”.
+     */
+    done: string
+    /**
+     * How long is asked.
+     */
+    needed: string
+  }>
+  /**
+   * Over links to them.
+   *
+   * ```ftl
+   * other-years = Other years
+   * ```
+   */
+  OtherYears: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * change-status = Change Status or Roles
+   * ```
+   */
+  ChangeStatus: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $names (String) - Who can, joined as a list with “or”.
+   *
+   * ```ftl
+   * others-can = Nobody changes their own status or roles. { $names } can change yours.
+   * ```
+   */
+  OthersCan: Message<{
+    /**
+     * Who can, joined as a list with “or”.
+     */
+    names: string
+  }>
+  /**
+   * ```ftl
+   * nobody-else-can = Nobody changes their own status or roles, and you are the only one here who can let new members in. To step down, first give somebody else a role that can.
+   * ```
+   */
+  NobodyElseCan: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * good-standing = Good standing
+   * ```
+   */
+  GoodStanding: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * good-standing-note = What your organization's documents ask of a member in good standing. Nothing changes by itself.
+   * ```
+   */
+  GoodStandingNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * what-changed = What changed
+   * ```
+   */
+  WhatChanged: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * no-changes-yet = Nothing has changed yet.
+   * ```
+   */
+  NoChangesYet: Message<Record<never, never>>
+  /**
+   * Each has a status after it: “Status before: Probationary”, “Status now: Active”.
+   *
+   * ```ftl
+   * status-was = Status before:
+   * ```
+   */
+  StatusWas: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * status-now = Status now:
+   * ```
+   */
+  StatusNow: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $roles (String) - One or more, in the organization's own words.
+   *
+   * ```ftl
+   * roles-added = New role: { $roles }
+   * ```
+   */
+  RolesAdded: Message<{
+    /**
+     * One or more, in the organization's own words.
+     */
+    roles: string
+  }>
+  /**
+   * Variables:
+   *   $roles (String) - One or more, in the organization's own words.
+   *
+   * ```ftl
+   * roles-taken = No longer: { $roles }
+   * ```
+   */
+  RolesTaken: Message<{
+    /**
+     * One or more, in the organization's own words.
+     */
+    roles: string
+  }>
+  /**
+   * Variables:
+   *   $name (String) - Who changed it.
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-by = { $name }, { $day }
+   * ```
+   */
+  ChangedBy: Message<{
+    /**
+     * When.
+     */
+    day: string
+    /**
+     * Who changed it.
+     */
+    name: string
+  }>
+  /**
+   * Of a change that nobody here made: a member is told by whom, or by what.
+   * Variables:
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-by-operator = Whoever runs this service, { $day }
+   * ```
+   */
+  ChangedByOperator: Message<{
+    /**
+     * When.
+     */
+    day: string
+  }>
+  /**
+   * Variables:
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-by-list = From the list the organization started with, { $day }
+   * ```
+   */
+  ChangedByList: Message<{
+    /**
+     * When.
+     */
+    day: string
+  }>
 }
 
 declare const messages: LocaleMessages<Messages>

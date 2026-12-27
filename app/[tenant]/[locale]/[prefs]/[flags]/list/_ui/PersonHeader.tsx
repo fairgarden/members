@@ -6,6 +6,7 @@ import { Breadcrumb } from '@fairgarden/design/navigation/breadcrumb'
 import { RecordHeader, RecordHeaderFact } from '@fairgarden/design/page/record-header'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { Link, useLocale } from '@fairgarden/members/lib/link'
 import type { Listed } from '@fairgarden/members/lib/listing'
 import { Portrait } from '@fairgarden/members/lib/ui/Portrait'
@@ -35,7 +36,7 @@ export function PersonHeader({
           <>
             {person.joinedAt ? (
               <RecordHeaderFact label={<Locale.MemberSince />}>
-                <Locale.JoinedOn joined={person.joinedAt} />
+                {dayIn(locale, person.joinedAt)}
               </RecordHeaderFact>
             ) : null}
             {person.roles.length > 0 ? (

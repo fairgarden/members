@@ -51,7 +51,9 @@ export interface Asking {
   facts: readonly AskedFact[]
   requirements: readonly AskedRequirement[]
   decide: (facts: Facts) => Promise<Answer>
-  /** What was found out about each thing whoever's hours they are: kept for as long as the rules are the same. */
+  /** Facts beside hours that `decide` knows, as whether somebody's dues are paid: they are what they are, unless it is told otherwise. */
+  known?: ReadonlySet<string>
+  /** What was found out about each thing whoever's hours they are: kept for as long as the rules, and what is known, are the same. */
   found: Map<string, Promise<unknown>>
 }
 
@@ -80,20 +82,25 @@ const namedIn = ({ allow, reasons = {} }: Answer): string[] => (allow !== true &
 const TRIED: readonly Minutes[] = [0, PLENTY * 60].flatMap((open) => [0, PLENTY * 60].map((work) => ({ open, work })))
 
 /** Each thing the documents ask, and how these hours stand against it. */
-export const sharesOf = async ({ names, facts, requirements, decide, found }: Asking, minutes: Minutes): Promise<ShareAsk[]> => {
+export const sharesOf = async ({ names, facts, requirements, decide, known, found }: Asking, minutes: Minutes): Promise<ShareAsk[]> => {
   const isHours = (id: string) => id === names.open || id === names.work
-  const others = facts.filter(({ id }) => !isHours(id))
+  const others = facts.filter(({ id }) => !isHours(id) && !known?.has(id))
   const labels = (of: readonly AskedFact[]) => of.map(({ label }) => label)
 
   const asked = requirements.map(({ id, reason, facts: by }) => {
     const unknown = others.filter((fact) => by.includes(fact.id))
-    return { id, reason, by, unknown, isTried: canTry(unknown), kinds: (['open', 'work'] as const).filter((kind) => by.includes(names[kind])) }
+    return { id, reason, by, unknown, isKnown: by.some((one) => known?.has(one)), isTried: canTry(unknown), kinds: (['open', 'work'] as const).filter((kind) => by.includes(names[kind])) }
   })
   // Everything not known filled in, every way there is. Where that is too many, each another way by itself, and all that one thing goes by together.
   const isEveryWay = canTry(others)
   const [usual, opposite] = [0, -1].map((nth): Facts => Object.fromEntries(others.map((fact) => [fact.id, answersTo(fact).at(nth)!])))
   const several = isEveryWay ? waysOf(others) : [usual, opposite, ...others.flatMap((fact) => waysOf([fact])), ...asked.flatMap(({ kinds, isTried, unknown }) => (kinds.length > 0 && isTried ? waysOf(unknown).flatMap((way) => [way, { ...opposite, ...way }]) : []))]
   const ways = [...new Map(several.map((way) => ({ ...usual, ...way })).map((way) => [JSON.stringify(way), way])).values()]
+
+  // What is known could have been otherwise: only then does a rule name what stands in the way of it, and that it doesn't now says something.
+  const ofKnown = facts.filter(({ id }) => known?.has(id))
+  const everyTurn = canTry(ofKnown) ? waysOf(ofKnown) : [{}]
+  const turned = everyTurn.length * ways.length <= MOST_WAYS * 4 ? everyTurn : [everyTurn[0], everyTurn.at(-1)!]
 
   const answers = new Map<string, Promise<Answer>>()
   const answerTo = (way: Facts, { open, work }: Minutes): Promise<Answer> => {
@@ -117,7 +124,7 @@ export const sharesOf = async ({ names, facts, requirements, decide, found }: As
   /** What is in the way together, in any of the answers there are to be had with none or plenty: each of those once. */
   const together = () =>
     once('together', async () => {
-      const tried = (await Promise.all(ways.flatMap((way) => TRIED.map((hours) => answerTo(way, hours))))).filter((answer) => !isUntold(answer))
+      const tried = (await Promise.all(ways.flatMap((way) => turned.flatMap((other) => TRIED.map((hours) => answerTo({ ...way, ...other }, hours)))))).filter((answer) => !isUntold(answer))
       return [...new Map(tried.map(namedIn).map((all) => [JSON.stringify([...all].sort()), all])).values()]
     })
 
@@ -205,9 +212,9 @@ export const sharesOf = async ({ names, facts, requirements, decide, found }: As
   // One that says nothing of what it goes by is as one that is written by hand.
   const saying = asked.filter(({ by }) => by.length > 0)
   const theirs = await Promise.all(
-    saying.map(async ({ id, reason, by, unknown, isTried, kinds }): Promise<ShareAsk> => {
+    saying.map(async ({ id, reason, by, unknown, isKnown, isTried, kinds }): Promise<ShareAsk> => {
       const words = reason ?? told.find(({ reasons }) => reasons && Object.hasOwn(reasons, id))?.reasons?.[id] ?? facts.filter((fact) => by.includes(fact.id)).map(({ label }) => label).join(', ')
-      if (kinds.length === 0) return { id, words, state: 'unkept', unkept: labels(unknown) }
+      if (kinds.length === 0 && !isKnown) return { id, words, state: 'unkept', unkept: labels(unknown) }
       /** What is known of it, in each case that it can tell apart. */
       const cases = await Promise.all(
         alike(unknown).map(async (same) => {
@@ -227,8 +234,9 @@ export const sharesOf = async ({ names, facts, requirements, decide, found }: As
       const as = async (): Promise<ShareAsk['state']> => {
         if (isAny) return 'depends'
         if (isSure && !isIn) return 'met'
-        if (isSure && !isOut) return wayOut(id)
-        if (isIn && (await goesByHours(id)) === false) return 'unkept'
+        // No number of hours changes it, and something else that is known here does.
+        if (isSure && !isOut) return isKnown && (await goesByHours(id)) === false ? 'left' : wayOut(id)
+        if (isIn && !isKnown && (await goesByHours(id)) === false) return 'unkept'
         return unknown.length > 0 || (isIn && isOut) ? 'depends' : 'unsaid'
       }
       const state = await as()

@@ -4,18 +4,11 @@
 # Variables:
 #   $year (String) - An earlier year: “2025”.
 hours-in-year = Volunteer hours in { $year }
-# Over links to them.
-other-years = Other years
 
 ## How the hours stand against what the organization's documents ask
 
 # Under it is what they ask, in their own words, by year and by month.
 what-is-asked = What your organization asks
-# Beside a bar that fills up.
-# Variables:
-#   $done (String) - How long so far: “12 hours, 30 minutes”.
-#   $needed (String) - How long is asked.
-so-far = { $done } of { $needed }
 # In its place, where how long is asked is not the same for everybody. The line “This also depends on something” is under it.
 # Variables:
 #   $done (String) - How long so far: “12 hours, 30 minutes”.
@@ -28,17 +21,10 @@ over = That's more than what is asked.
 depends-on = This also depends on something that isn't kept here: { $facts }.
 # In its place, where the documents do not say what.
 depends-on-something = This also depends on something that isn't kept here.
-# In place of their words, where they say no and give none.
-no-reason = The documents say no. They don't say why.
 # In place of them, where they say nothing of hours that are done, with “Done” beside it.
 hours-asked = The hours that are asked
-# Over those that hours have nothing to do with, as coming to meetings.
-not-kept = Also asked, but not kept here
 not-kept-note = Whether you've done these can't be seen here.
 not-kept-note-theirs = Whether they've done these can't be seen here.
-# With a link after it to the terms of membership.
-who-asks = The organization decides what it asks.
-unchecked = What your organization asks can't be checked right now. Try again later.
 
 ## What somebody is asked, whom another member says was there
 
@@ -57,6 +43,10 @@ add-to-mine = Add to My Hours
 # Nobody is told that they said so.
 was-not-there = I Wasn't There
 added = Added to your hours.
+# The same, where that is not this year.
+# Variables:
+#   $year (String) - “2025”.
+added-in = Added to your hours in { $year }.
 not-added = Nothing was logged for you.
 # To somebody who says they were not there, and had said they were.
 already-added = You added this to your hours before.
@@ -93,6 +83,10 @@ logged = { $asked ->
 # Variables:
 #   $year (String) - “2025”.
 logged-in = It's with your hours in { $year }.
+# The same, of hours that somebody logged for another member.
+# Variables:
+#   $year (String) - “2025”.
+logged-in-theirs = It's with their hours in { $year }.
 # After it comes how to keep what they wrote.
 changed = This entry was changed somewhere else after you opened this page.
 gone = That entry isn't there any more, or no longer counts, so nothing was saved.
@@ -101,11 +95,6 @@ sent-before = This was saved before, and has been changed, deleted or taken out 
 on-hold = While your membership is on hold, you can't log hours. What you logged before is still here.
 # Under a box, and over the form.
 day-missing = Enter the day.
-day-unread = Enter the day again.
-# Variables:
-#   $year (String) - The first year there is.
-day-long-ago = Enter a day in { $year } or later.
-day-future = That day hasn't come yet. Enter today or an earlier day.
 start-unread = Enter the start time again, or leave it empty.
 start-future = That start time hasn't come yet. Enter an earlier one.
 length-missing = Enter how long it took.
@@ -139,19 +128,19 @@ does-not-count = Doesn't count
 # After it comes their reason, as they wrote it.
 # Variables:
 #   $name (String) - Who.
-#   $struck (Date) - When.
-struck-by = { $name } took this out of the count on { DATETIME($struck, dateStyle: "long") }:
+#   $day (String) - When.
+struck-by = { $name } took this out of the count on { $day }:
 # Variables:
-#   $struck (Date) - When.
-struck-by-somebody = This was taken out of the count on { DATETIME($struck, dateStyle: "long") }:
+#   $day (String) - When.
+struck-by-somebody = This was taken out of the count on { $day }:
 # After the reason, where it was taken out of the count by mistake.
 # Variables:
 #   $name (String) - Who.
-#   $back (Date) - When.
-put-back-by = { $name } put it back on { DATETIME($back, dateStyle: "long") }.
+#   $day (String) - When.
+put-back-by = { $name } put it back on { $day }.
 # Variables:
-#   $back (Date) - When.
-put-back-by-somebody = It was put back on { DATETIME($back, dateStyle: "long") }.
+#   $day (String) - When.
+put-back-by-somebody = It was put back on { $day }.
 # Over what it was, for whoever logged it.
 # Variables:
 #   $struck (Number) - How many.
@@ -192,8 +181,6 @@ put-back = Count It Again
 log-for-them = Log hours for them
 log-for-them-note = This is for a member who doesn't log their own. The entry says that you logged it, and they can change or delete it.
 theirs-on-hold = This membership is on hold, so no hours can be logged for it.
-# Over the columns of the table.
-name = Name
 # “Keeping the space open”, where there is little room.
 open-short = Keeping open
 # Whether a member has done the hours that the documents ask in a year: “Done” or “Still to do”.
@@ -204,7 +191,4 @@ left-first = Members with something still to do come first.
 share-unknown = “—” means that it can't be told from the hours here.
 # After it comes what they ask, in their own words.
 share-note = This year's share goes only by the hours logged here. These also go by something that isn't kept here:
-# Variables:
-#   $day (String) - Today: “December 24, 2026”.
-as-of = As of { $day }
 print-note = To take this table to a meeting, print this page.

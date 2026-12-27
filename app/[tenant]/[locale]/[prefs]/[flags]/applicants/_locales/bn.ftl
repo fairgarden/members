@@ -1,6 +1,6 @@
 lede = প্রত্যেকে কী কী করেছেন, তা চিহ্নিত করুন। যিনি সব করেছেন, তিনি সদস্য হন।
 nobody = এখন কেউ যোগ দেওয়ার আবেদন করেননি।
-asked-on = আবেদনের তারিখ: { DATETIME($applied, dateStyle: "long") }
+asked-on = আবেদনের তারিখ: { $day }
 progress = { $all }টির মধ্যে { $done }টি হয়েছে
 welcomed = { $name } এখন সদস্য।
 declined = { $name }-এর আবেদন গৃহীত হয়নি।

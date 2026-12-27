@@ -1,6 +1,6 @@
 lede = 请标记每个人已完成的项目。全部完成的人即成为会员。
 nobody = 目前没有人申请加入。
-asked-on = 申请日期：{ DATETIME($applied, dateStyle: "long") }
+asked-on = 申请日期：{ $day }
 progress = 已完成 { $done } 项，共 { $all } 项
 welcomed = { $name } 现在是会员了。
 declined = 已拒绝 { $name } 的申请。

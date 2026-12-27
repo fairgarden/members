@@ -10,6 +10,7 @@ import { Input } from '@fairgarden/design/forms/input'
 import type from '@fairgarden/design/utils/type.module.css'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { isFound, lookedInFor, skillsFound, wordsIn } from '@fairgarden/members/lib/finding'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { Link, useLocale } from '@fairgarden/members/lib/link'
 import type { Listed, Listing } from '@fairgarden/members/lib/listing'
 import { StatusBadge } from '@fairgarden/members/lib/ui/MembershipFacts'
@@ -56,7 +57,7 @@ function Row({ person, words }: { person: Listed; words: readonly string[] }) {
         <IndexRowMeta>
           {said.length > 0 ? <bdi>{new Intl.ListFormat(locale, { type: 'unit' }).format(said)}</bdi> : null}
           {said.length > 0 && joinedAt ? ' · ' : null}
-          {joinedAt ? <Locale.Since joined={joinedAt} /> : null}
+          {joinedAt ? <Locale.Since day={dayIn(locale, joinedAt)} /> : null}
         </IndexRowMeta>
       ) : null}
     </IndexRow>

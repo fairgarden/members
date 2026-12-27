@@ -9,6 +9,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/des
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import { useText } from '@fairgarden/localization/locale'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { useLocale } from '@fairgarden/members/lib/link'
 import { ANSWERS, askedOf, LONGEST, tidied, typedIn, type Answer, type Typed, type Written } from '@fairgarden/members/lib/profile'
 import type { Drawn } from '@fairgarden/members/lib/saving'
@@ -183,7 +184,7 @@ function Questions({ values, asked, showable: { roles, joinedAt }, opensAt, answ
         cover={answer}
         choices={[
           { name: 'showsRoles', value: 'yes', label: <Locale.ShowsRoles />, note: roles.length > 0 ? <bdi>{new Intl.ListFormat(locale, { type: 'unit' }).format(roles)}</bdi> : undefined },
-          { name: 'showsSince', value: 'yes', label: <Locale.ShowsSince />, note: joinedAt ? <Locale.JoinedOn joined={joinedAt} /> : undefined },
+          { name: 'showsSince', value: 'yes', label: <Locale.ShowsSince />, note: joinedAt ? dayIn(locale, joinedAt) : undefined },
         ].filter(({ name }) => asked.includes(name as Answer))}
       />
     </>

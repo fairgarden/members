@@ -11,6 +11,7 @@ import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags
 import { LocaleRoll } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/_locales'
 import { PersonFields } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/_ui/PersonFields'
 import { invitePerson, removePerson, savePerson } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/actions'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { href } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
@@ -45,7 +46,7 @@ export default async function ListedPage({ params, searchParams }: { params: Par
         </TextLink>
       }
       title={<bdi>{listed.name}</bdi>}
-      lede={listed.invitedAt ? <LocaleRoll.InvitedOn invited={listed.invitedAt} /> : undefined}
+      lede={listed.invitedAt ? <LocaleRoll.InvitedOn day={dayIn(locale, listed.invitedAt)} /> : undefined}
     >
       {error === 'taken' ? <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleRoll.AddressTaken />} /> : null}
       {error === 'not-sent' ? <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleRoll.InvitationNotSent />} /> : null}
@@ -77,7 +78,7 @@ export default async function ListedPage({ params, searchParams }: { params: Par
               ) : null}
               {listed.since ? (
                 <SpecListItem label={<Locale.MemberSince />}>
-                  <Locale.JoinedOn joined={listed.since} />
+                  {dayIn(locale, listed.since)}
                 </SpecListItem>
               ) : null}
             </SpecList>

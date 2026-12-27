@@ -1,6 +1,6 @@
 ## A member's own tag
 
-since = في العضوية منذ { DATETIME($joined, month: "long", year: "numeric") }
+since = في العضوية منذ { $month }
 to-wear = من يراجع بيانات الأشخاص يُعدّ البطاقة التي تُلبس، ويمكنك أن تطلب منه واحدة.
 copy-address = نسخ العنوان
 address-copied = نُسخ العنوان.

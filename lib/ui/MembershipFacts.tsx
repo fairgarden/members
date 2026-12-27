@@ -5,6 +5,7 @@ import { SpecList, SpecListItem } from '@fairgarden/design/data/spec-list'
 import { Badge, type BadgeStatus } from '@fairgarden/design/feedback/badge'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import type { Gender } from '@fairgarden/members/lib/gender'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { useIndicators, useLocale } from '@fairgarden/members/lib/link'
 import type { Member } from '@fairgarden/members/lib/members'
 
@@ -43,9 +44,7 @@ export function MembershipFacts({
       </SpecListItem>
       {joinedAt ? (
         <SpecListItem label={<Locale.MemberSince />}>
-          <time dateTime={joinedAt.toISOString()}>
-            <Locale.JoinedOn joined={joinedAt} />
-          </time>
+          <time dateTime={joinedAt.toISOString()}>{dayIn(locale, joinedAt)}</time>
         </SpecListItem>
       ) : null}
       {roles.length > 0 ? (

@@ -1,6 +1,6 @@
 lede = Haken Sie ab, was jede Person erledigt hat. Wer alles erledigt hat, wird Mitglied.
 nobody = Zurzeit möchte niemand beitreten.
-asked-on = Angefragt am { DATETIME($applied, dateStyle: "long") }
+asked-on = Angefragt am { $day }
 progress = { $done } von { $all } erledigt
 welcomed = { $name } ist jetzt Mitglied.
 declined = Die Anfrage von { $name } wurde abgelehnt.

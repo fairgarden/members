@@ -1,6 +1,6 @@
 ## A member's own tag
 
-since = { DATETIME($joined, month: "long", year: "numeric") }起為會員
+since = { $month }起為會員
 to-wear = 佩戴用的名牌由核對大家資料的人製作，您可以向對方要一個。
 copy-address = 複製地址
 address-copied = 地址已複製。

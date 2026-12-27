@@ -150,6 +150,9 @@ describe('joining', () => {
       expect(await findMember(TENANT, 'e1')).toMatchObject({ status: 'active', roles: ['President'] })
       expect(await findApplication(TENANT, 'e1')).toBeUndefined()
       expect((await assign({ email: 'e1@example.com', roles: [] }, token)).status).toBe(403)
+      // It is in what the member reads of theirs: that nobody here did it, but whoever runs the service.
+      const { changesOf } = await import('@fairgarden/members/lib/membership')
+      expect(await changesOf(TENANT, 'e1')).toMatchObject([{ added: ['President'], taken: [], through: 'operator', because: null, by: { name: null } }])
     })
   })
 })

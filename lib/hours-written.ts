@@ -59,6 +59,9 @@ export const monthOf = (day: string): string => day.slice(0, 7)
 /** The day this service goes by for which year and month it is: it knows no other clock than its own. */
 export const dayNow = (now = Date.now()): string => new Date(now).toISOString().slice(0, 10)
 
+/** Which year it is here, on every page, for what its forms are about and in what is kept: the one place that says it. */
+export const yearNow = (now = Date.now()): number => yearOf(dayNow(now))
+
 /** What a clock on this browser's wall says: `2026-12-24T14:30`. */
 export const clockHere = (now = new Date()): string => new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 
@@ -71,7 +74,7 @@ export const latestFor = (told: unknown, now = Date.now()): string => {
 }
 
 /** The digits of the languages here that have their own, as anybody writes them: ٢, ۲ and ২ are 2. */
-const latin = (text: string): string =>
+export const latin = (text: string): string =>
   text.replace(/[\u0660-\u0669\u06F0-\u06F9\u09E6-\u09EF]/g, (digit) => {
     const code = digit.charCodeAt(0)
     return String(code - (code >= 0x9e6 ? 0x9e6 : code >= 0x6f0 ? 0x6f0 : 0x660))
@@ -140,8 +143,17 @@ export const lengthTyped = (minutes: number): Pick<Typed, 'hours' | 'minutes'> =
 
 export const isSameTyped = (one: Typed, other: Typed): boolean => BOXES.every((box) => one[box] === other[box])
 
-/** The hours and the minutes of a language that `Intl` has no words for, as of its release 78. */
-const OWN: Record<string, { hours: string; minutes: string }> = { ht: { hours: 'èdtan', minutes: 'minit' } }
+/** The words of a language that `Intl` has none for, as of its release 78: it writes another instead. */
+const OWN: Record<string, { hours: string; minutes: string; months: readonly string[]; /** The day of a month: the first has a name of its own. */ day: (nth: number) => string; conjunction: string; disjunction: string }> = {
+  ht: {
+    hours: 'èdtan',
+    minutes: 'minit',
+    months: ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'],
+    day: (nth) => (nth === 1 ? '1ye' : String(nth)),
+    conjunction: 'ak',
+    disjunction: 'oswa',
+  },
+}
 
 /** A length of time, as a language says it: “1 hour, 30 minutes”; or where there is little room, “1h 30m”. */
 export const lengthIn = (locale: string, minutes: number, room: 'long' | 'narrow' = 'long'): string => {
@@ -157,13 +169,38 @@ export const lengthIn = (locale: string, minutes: number, room: 'long' | 'narrow
 /** For a `time` element: `PT12H30M`. */
 export const durationOf = (minutes: number): string => `PT${Math.floor(minutes / 60)}H${Math.round(minutes % 60)}M`
 
-/** A day, or a time of day, as a language writes it: the same wherever it is read. */
-export const dayIn = (locale: string, day: string): string => new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
-export const clockIn = (locale: string, clock: string): string => new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'UTC' }).format(new Date(`2000-01-01T${clock}:00Z`))
-/** `2026-12`: “December 2026”. */
-export const monthIn = (locale: string, month: string): string => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`))
+const formats = new Map<string, Intl.DateTimeFormat>()
+/** Made once: a list has a day for each member in it. */
+const formatOf = (locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
+  const key = JSON.stringify([locale, options])
+  const format = formats.get(key) ?? new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })
+  formats.set(key, format)
+  return format
+}
+
+/** A day, `2026-12-25`, or the one something was on, as a language writes it: “December 25, 2026”, and the same wherever it is read. Every date on a page is written by these. */
+export const dayIn = (locale: string, day: string | Date): string => {
+  const date = new Date(day)
+  const own = OWN[locale]
+  return own ? `${own.day(date.getUTCDate())} ${own.months[date.getUTCMonth()]} ${date.getUTCFullYear()}` : formatOf(locale, { dateStyle: 'long' }).format(date)
+}
+export const clockIn = (locale: string, clock: string): string => formatOf(locale, { timeStyle: 'short' }).format(new Date(`2000-01-01T${clock}:00Z`))
+/** `2026-12`, or the month something was in: “December 2026”. */
+export const monthIn = (locale: string, month: string | Date): string => {
+  const date = new Date(month)
+  const own = OWN[locale]
+  return own ? `${own.months[date.getUTCMonth()]} ${date.getUTCFullYear()}` : formatOf(locale, { month: 'long', year: 'numeric' }).format(date)
+}
+/** A month by its name, January as 1, as it stands alone. */
+export const monthNamed = (locale: string, month: number): string => OWN[locale]?.months[month - 1] ?? formatOf(locale, { month: 'long' }).format(new Date(Date.UTC(2001, month - 1, 15)))
+/** Several, one after another: “April, May, and June”. */
+export const listIn = (locale: string, words: readonly string[], type: 'conjunction' | 'disjunction' = 'conjunction'): string => {
+  const own = OWN[locale]
+  if (!own) return new Intl.ListFormat(locale, { type }).format(words)
+  return [words.slice(0, -1).join(', '), words.at(-1)].filter(Boolean).join(` ${own[type]} `)
+}
 /** A year, which has no comma in it. */
-export const yearIn = (locale: string, year: number): string => new Intl.DateTimeFormat(locale, { year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, 5, 1)))
+export const yearIn = (locale: string, year: number): string => formatOf(locale, { year: 'numeric' }).format(new Date(Date.UTC(year, 5, 1)))
 
 /** What counts of some entries, by kind: one that was struck does not. */
 export const minutesOf = (entries: readonly { minutes: number; kind: HoursKind; struckAt: Date | null }[]): Minutes =>

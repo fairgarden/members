@@ -1,4 +1,4 @@
-import { cpSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -27,11 +27,42 @@ const recorded = async () => {
 }
 
 /** The club's documents, with those that ask for hours, as the browser tests have them. */
-const asking = (change?: (documents: string) => void) =>
+const asking = (change?: (documents: string) => void, parent?: (documents: string) => void) =>
   organization((documents) => {
     cpSync(path.join(ROOT, 'e2e/documents'), documents, { recursive: true })
     change?.(documents)
-  })
+  }, parent)
+/** A parent organization that says what a garden gives it each year, for all that follow it: 500 hours. */
+const landTrust = (parent: string) => {
+  writeFileSync(path.join(parent, '.manifest'), JSON.stringify({ metadata: { organization: 'Example Land Trust' } }))
+  mkdirSync(path.join(parent, 'what-a-garden-gives'))
+  writeFileSync(
+    path.join(parent, 'what-a-garden-gives/what-a-garden-gives.rego'),
+    `# METADATA
+# title: What a garden gives
+# custom:
+#   policy:
+#     facts:
+#       - {id: work-hours, type: number, label: their hours, unit: hours}
+#     requirements:
+#       - {id: garden, condition: {match: all, tests: [{fact: work-hours, compare: at-least, to: {number: 500}}]}, reason: Each garden gives 500 hours a year.}
+package handbook["land-trust"].policies["what-a-garden-gives"]
+
+import rego.v1
+
+# METADATA
+# title: What a garden gives
+# entrypoint: true
+# custom:
+#   kind: permission
+#   standard: membership.fairgarden.org/policies/contribution
+#   binds_followers: true
+decision := {"allow": count(reasons) == 0, "reasons": reasons, "missing": []}
+
+reasons["garden"] := "Each garden gives 500 hours a year." if input.facts["work-hours"] < 500
+`
+  )
+}
 
 describe("a member's share, by the organization's documents", () => {
   useDatabase()
@@ -54,6 +85,17 @@ describe("a member's share, by the organization's documents", () => {
     expect([shareIn(await share('year', 5, 10)), shareIn(await share('year', 5, 20)), shareIn(await share('year', 5, 0))]).toEqual([undefined, 'met', 'left'])
     // Whose they are is told nobody, and that they were asked about is written nowhere.
     expect(await recorded()).toEqual([])
+  })
+
+  it.runIf(hasOpa)('is what their own organization asks, and nothing of what that gives a parent organization', async () => {
+    const own = [await (await load(asking()))('year', 0, 10), await (await load(asking()))('month', 0, 1)]
+    const under = await load(asking(undefined, landTrust))
+    expect([await under('year', 0, 10), await under('month', 0, 1)]).toEqual(own)
+    expect(JSON.stringify(own)).toContain('Each member gives 10 hours a year of other work.')
+    // Nothing at all where the parent alone asks for any.
+    const alone = await load(organization(undefined, landTrust))
+    expect([await alone('year', 0, 10), await alone('year', 0, 600)]).toEqual([[], []])
+    expect(shareIn(await alone('year', 0, 0))).toBeUndefined()
   })
 
   it.runIf(hasOpa)('is not left to do where that turns on something not known here', async () => {

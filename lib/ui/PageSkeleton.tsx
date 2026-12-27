@@ -9,12 +9,15 @@ import { ListNote, MemberList } from '@fairgarden/members/app/[tenant]/[locale]/
 import { PersonHeader } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/list/_ui/PersonHeader'
 import { DidYouMeetWaiting, NotConfirmedYetWaiting } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/tag/_ui/Meetings'
 import { ProfileFormWaiting } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/ProfileForm'
-import { Link } from '@fairgarden/members/lib/link'
+import { Link, useLocale } from '@fairgarden/members/lib/link'
+import type { Shown } from '@fairgarden/members/lib/dues-ways'
+import type { Reminder } from '@fairgarden/members/lib/reminder-written'
 import type { Claimed, Met } from '@fairgarden/members/lib/meetings'
 import type { Member } from '@fairgarden/members/lib/members'
 import { inStanding } from '@fairgarden/members/lib/standing'
-import { OWN_PLACES } from '@fairgarden/members/lib/username'
+import { isPersons } from '@fairgarden/members/lib/username'
 import { isBegunBy } from './begun'
+import { DuesLine } from './DuesState'
 import { FriendAsks } from './FriendAsks'
 import { FromAccount } from './FromAccount'
 import { HoursLine } from './HoursLine'
@@ -22,6 +25,7 @@ import { HoursTotalsWaiting } from './HoursTotals'
 import { HoursWays } from './HoursWays'
 import { MembershipFacts } from './MembershipFacts'
 import { Note, Page, Section, Sheet, Stack } from './Page'
+import { Reminders } from './Reminders'
 
 /** What the frame knows of a member from the start, so a page that says it need not wait to. */
 export interface KnownMember extends Pick<Member, 'status' | 'joinedAt' | 'roles'> {
@@ -42,6 +46,14 @@ export interface KnownMember extends Pick<Member, 'status' | 'joinedAt' | 'roles
   isFriendAsking: boolean
   /** Whom they said they met before they joined, and who has not confirmed it. */
   met: readonly Met[]
+  /** They have an address, and so a code on their name tag. */
+  hasTag: boolean
+  /** How this year's dues stand: null where the documents speak of none. */
+  dues: Shown | null
+  /** They keep the record of dues. */
+  keepsDues: boolean
+  /** What they are reminded of. */
+  reminders: readonly Reminder[]
 }
 
 const Loading = ({ children }: { children: ReactNode }) => (
@@ -55,20 +67,28 @@ const covered = (words: ReactNode) => (
   </Skeleton>
 )
 
+/** They are known from the start: only what puts one away is still to come. */
+const RemindersWaiting = ({ reminders }: Pick<KnownMember, 'reminders'>) => <Reminders reminders={reminders} locale={useLocale()} away={(id, button) => <Skeleton shape="round">{button}</Skeleton>} />
+
 /**
  * Each of a member's pages as it will be, while the server makes it: what is
  * the same for everyone, and a Skeleton for what is theirs. A page changed is
  * changed here too: `e2e/members.spec.ts` measures one against the other.
  */
 const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
-  '/': ({ name, status, joinedAt, roles, isAsked, claimed, isFriendAsking, met }) => (
+  '/': ({ name, status, joinedAt, roles, isAsked, claimed, isFriendAsking, met, dues, reminders }) => (
     <Page title={<Locale.Membership />} lede={name}>
+      <RemindersWaiting reminders={reminders} />
       <MembershipFacts status={status} joinedAt={joinedAt} roles={roles} />
       <Note>
-        <Locale.MembershipNote />
+        <Locale.MembershipNote />{' '}
+        <TextLink render={<Link href="/status" />}>
+          <Locale.SeeYourStatus />
+        </TextLink>
       </Note>
       <Loading>
         <HoursLine sum={<Skeleton width="14ch" />} isAsked={isAsked} />
+        {dues ? <DuesLine {...dues} /> : null}
         <DidYouMeetWaiting claimed={claimed} />
         {isFriendAsking ? <FriendAsks /> : null}
         <NotConfirmedYetWaiting met={met} />
@@ -114,18 +134,43 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
     </Page>
   ),
   '/hours/everyone': () => (
-    <Page
-      eyebrow={
-        <TextLink render={<Link href="/hours" />}>
-          <Locale.VolunteerHours />
-        </TextLink>
-      }
-      title={<Locale.EveryonesHours />}
-      lede={<Locale.EveryonesHoursLede />}
-    >
+    <Page title={<Locale.EveryonesHours />} lede={<Locale.EveryonesHoursLede />}>
       <Loading>
         {['18ch', '24ch', '14ch'].map((name) => (
           <Skeleton key={name} width={name} />
+        ))}
+      </Loading>
+    </Page>
+  ),
+  '/dues': ({ keepsDues }) => (
+    <Page title={<Locale.Dues />} lede={<Locale.DuesLede />}>
+      <Loading>
+        {keepsDues ? <Stack row>{covered(<Locale.SeeEveryonesDues />)}</Stack> : null}
+        {['36ch', '44ch', '30ch'].map((width) => (
+          <Skeleton key={width} width={width} />
+        ))}
+      </Loading>
+    </Page>
+  ),
+  '/dues/everyone': () => (
+    <Page title={<Locale.EveryonesDues />} lede={<Locale.EveryonesDuesLede />}>
+      <Loading>
+        <Stack row>
+          {covered(<Locale.SeeTotals />)}
+          {covered(<Locale.SendReminder />)}
+        </Stack>
+        {['18ch', '24ch', '14ch'].map((name) => (
+          <Skeleton key={name} width={name} />
+        ))}
+      </Loading>
+    </Page>
+  ),
+  '/status': ({ status, joinedAt, roles }) => (
+    <Page title={<Locale.YourStatus />} lede={<Locale.YourStatusLede />}>
+      <MembershipFacts status={status} joinedAt={joinedAt} roles={roles} />
+      <Loading>
+        {['36ch', '44ch', '30ch'].map((width) => (
+          <Skeleton key={width} width={width} />
         ))}
       </Loading>
     </Page>
@@ -139,8 +184,8 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
       </Loading>
     </Page>
   ),
-  '/tag': () => (
-    <Page title={<Locale.NameTag />} lede={<Locale.NameTagLede />}>
+  '/tag': ({ hasTag }) => (
+    <Page title={<Locale.NameTag />} lede={hasTag ? <Locale.NameTagLede /> : undefined}>
       <Loading>
         <Stack>
           <Skeleton shape="box" width="min(100%, 18rem)" height="18rem" />
@@ -198,13 +243,6 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
       </Loading>
     </Page>
   ),
-}
-
-/** Somebody's page in the list of members, by its own address or by what they go by: who it is, and what they told, is all there is to it. */
-const PERSON = /^\/(?:list\/)?([^/?#]+)$/
-export const isPersons = (page: string): boolean => {
-  const [, last] = PERSON.exec(page) ?? []
-  return last !== undefined && (page.startsWith('/list/') || !OWN_PLACES.has(last))
 }
 
 /** Whether there is something to stand in for the page at an address: nothing does for one with a query. */

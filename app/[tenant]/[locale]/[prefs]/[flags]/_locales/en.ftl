@@ -32,6 +32,11 @@ skip-to-content = Skip to main content
 # The button that opens the sidebar on a narrow screen, and the one that closes it.
 menu = Menu
 close = Close
+# The groups of the sidebar, each over its pages: what is the member's own; the other people here, and asking somebody to join them;
+# and what the organization leaves this member to do for it, such as answering people who ask to join. Only whoever has any sees the last.
+nav-yours = Your membership
+nav-people = People
+nav-duties = Your duties
 # The button in the bar that says who is signed in, and signs them out.
 account-menu = Account
 # What the logo links to, for someone who hears the page.
@@ -189,8 +194,8 @@ requirement-left = Still to do
 ask-to-join = Ask to Join
 ask-to-join-note = Somebody here then goes over these with you and marks each one done. Once they all are, you're a member.
 # Variables:
-#   $applied (Date) - The day they asked.
-asked-to-join = You asked to join on { DATETIME($applied, dateStyle: "long") }.
+#   $day (String) - The day they asked.
+asked-to-join = You asked to join on { $day }.
 asked-to-join-note = Somebody here marks each of these done as you go. Once they all are, you're a member.
 # Variables:
 #   $who (String) - As the organization's documents call them: “the membership committee”.
@@ -200,8 +205,8 @@ add-referral = Add Their Referral
 withdraw-request = Take Back My Request
 # For somebody whoever looks applicants over has turned down.
 # Variables:
-#   $declined (Date) - When.
-turned-down = You asked to join, and were turned down on { DATETIME($declined, dateStyle: "long") }.
+#   $day (String) - When.
+turned-down = You asked to join, and were turned down on { $day }.
 turned-down-note = You can ask again.
 joining-unavailable = Joining is unavailable right now. Try again later.
 
@@ -240,9 +245,6 @@ member-status-suspended = Suspended
 membership-status = Status
 member-since = Member since
 member-roles = Roles
-# Variables:
-#   $joined (Date) - The day they became a member.
-joined-on = { DATETIME($joined, dateStyle: "long") }
 membership-note = Services you share your membership with see this.
 
 ## Their profile
@@ -365,8 +367,8 @@ no-name = No name given
 # Beside the reader's own name.
 you = You
 # Variables:
-#   $joined (Date) - The day they became a member.
-since = Member since { DATETIME($joined, dateStyle: "long") }
+#   $day (String) - The day they became a member.
+since = Member since { $day }
 # Under the list, for whoever may let people in.
 on-hold = Memberships on hold
 on-hold-note = Members who have lapsed or are suspended. Only people who can let new members in see this part.
@@ -406,8 +408,8 @@ everyones-hours-lede = Choose a name to see that person's record, or to log hour
 refer-someone = Refer someone
 refer-note = Give someone you vouch for a link; it works once, for 30 days. Whether a referral counts is up to the organization.
 # Variables:
-#   $expires (Date) - The last day the link works.
-referral-until = Until { DATETIME($expires, dateStyle: "medium") }
+#   $day (String) - The last day the link works.
+referral-until = Until { $day }
 create-referral = Create a Referral Link
 
 ## Those who asked to join, for whoever the organization has look them over
@@ -578,3 +580,98 @@ how-to-join = See How to Join
 nobody = Nobody goes by this here
 nobody-note = Check the address, or ask whoever gave it to you.
 go-to-members = Go to Members
+
+## Dues, status and roles, and reminders
+
+dues = Dues
+dues-lede = What this year's dues are, and what is recorded of yours. No money is paid here.
+everyones-dues = Everyone's dues
+everyones-dues-lede = Who has paid, for the people who keep this record. Nobody else sees it.
+see-totals = See Without Names
+see-everyones-dues = See Everyone's Dues
+# How somebody's dues stand. Never as a debt: no word here shames anybody.
+dues-paid = Paid
+dues-part = Partly paid
+dues-arranged = Another arrangement
+# Nothing is asked of them this year.
+dues-waived = Not asked for
+dues-none = Nothing recorded yet
+# Each part is paid whose month is over, of dues that are paid in parts.
+dues-so-far = Paid so far
+# Some of the parts are settled, and none of those by paying: they were not asked for, or something else was agreed.
+dues-settled = Partly settled
+# Variables:
+#   $done (Number) - How many parts are settled.
+#   $all (Number) - How many there are.
+parts-of = { $done } of { $all } parts
+# The page about a member's status and roles, and what changed of them.
+your-status = Status and roles
+your-status-lede = What you are in the organization, and each time that changed.
+see-your-status = See Status and Roles
+send-reminder = Send a Reminder
+# What a member is reminded of on their first page: whoever sends it picks one of three. Kind, and never a demand.
+remind-hours-gentle = Not all of this year's volunteer hours are written down yet. If you have done some, log them. If not, come along whenever it suits you.
+remind-hours-talk = If it's hard to find the time for volunteer hours, tell us. We can find something that fits.
+remind-hours-thanks = Thank you for everything you do. Not all of this year's volunteer hours are written down yet. If you have done some, log them.
+remind-dues-gentle = We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record.
+# The same, where something is written down already.
+remind-dues-gentle-some = Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record.
+remind-dues-talk = If this year's dues are hard to pay, tell us. We can work something out.
+remind-dues-thanks = Thank you for everything you do. We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record.
+# The same, where something is written down already.
+remind-dues-thanks-some = Thank you for everything you do. Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record.
+# The reminder goes from the page, and doesn't come back.
+put-away = Put Away
+# With a link after it to the terms of membership.
+who-asks = The organization decides what it asks.
+# Variables:
+#   $day (String) - Today: “December 24, 2026”.
+as-of = As of { $day }
+# Over the columns of the table.
+name = Name
+day-unread = Enter the day again.
+# Variables:
+#   $year (String) - The first year there is.
+day-long-ago = Enter a day in { $year } or later.
+day-future = That day hasn't come yet. Enter today or an earlier day.
+unchecked = What your organization asks can't be checked right now. Try again later.
+# In place of their words, where they say no and give none.
+no-reason = The documents say no. They don't say why.
+# Over those that hours have nothing to do with, as coming to meetings.
+not-kept = Also asked, but not kept here
+# Beside a bar that fills up.
+# Variables:
+#   $done (String) - How long so far: “12 hours, 30 minutes”.
+#   $needed (String) - How long is asked.
+so-far = { $done } of { $needed }
+# Over links to them.
+other-years = Other years
+change-status = Change Status or Roles
+# Variables:
+#   $names (String) - Who can, joined as a list with “or”.
+others-can = Nobody changes their own status or roles. { $names } can change yours.
+nobody-else-can = Nobody changes their own status or roles, and you are the only one here who can let new members in. To step down, first give somebody else a role that can.
+good-standing = Good standing
+good-standing-note = What your organization's documents ask of a member in good standing. Nothing changes by itself.
+what-changed = What changed
+no-changes-yet = Nothing has changed yet.
+# Each has a status after it: “Status before: Probationary”, “Status now: Active”.
+status-was = Status before:
+status-now = Status now:
+# Variables:
+#   $roles (String) - One or more, in the organization's own words.
+roles-added = New role: { $roles }
+# Variables:
+#   $roles (String) - One or more, in the organization's own words.
+roles-taken = No longer: { $roles }
+# Variables:
+#   $name (String) - Who changed it.
+#   $day (String) - When.
+changed-by = { $name }, { $day }
+# Of a change that nobody here made: a member is told by whom, or by what.
+# Variables:
+#   $day (String) - When.
+changed-by-operator = Whoever runs this service, { $day }
+# Variables:
+#   $day (String) - When.
+changed-by-list = From the list the organization started with, { $day }

@@ -1,6 +1,6 @@
 lede = Make sa chak moun fè. Moun ki fin fè tout vin manm.
 nobody = Pèsonn pa mande pou l vin manm kounye a.
-asked-on = Mande { DATETIME($applied, dateStyle: "long") }
+asked-on = Mande { $day }
 progress = { $done } fèt sou { $all }
 welcomed = { $name } se manm kounye a.
 declined = Demann { $name } an pa aksepte.

@@ -1,21 +1,15 @@
 hours-in-year = { $year }년 자원봉사 시간
-other-years = 다른 해
 
 ## How the hours stand against what the organization's documents ask
 
 what-is-asked = 단체에서 요청하는 것
-so-far = { $needed } 중 { $done }
 so-far-alone = 지금까지 { $done }
 over = 요청된 것보다 많습니다.
 depends-on = 여기에 기록되지 않는 것에 따라서도 달라집니다: { $facts }.
 depends-on-something = 여기에 기록되지 않는 것에 따라서도 달라집니다.
-no-reason = 문서에 따르면 아니요입니다. 이유는 나와 있지 않습니다.
 hours-asked = 요청된 시간
-not-kept = 요청되지만 여기에는 기록되지 않는 것
 not-kept-note = 이것을 하셨는지는 여기에서 알 수 없습니다.
 not-kept-note-theirs = 이 사람이 이것을 했는지는 여기에서 알 수 없습니다.
-who-asks = 무엇을 요청할지는 단체에서 정합니다.
-unchecked = 지금은 단체에서 무엇을 요청하는지 확인할 수 없습니다. 나중에 다시 시도해 주세요.
 
 ## What somebody is asked, whom another member says was there
 
@@ -26,6 +20,7 @@ change-length-note = 더 오래 또는 더 짧게 계셨나요? 먼저 시간을
 add-to-mine = 내 시간에 추가
 was-not-there = 저는 없었습니다
 added = 회원님의 시간에 추가되었습니다.
+added-in = 회원님의 { $year }년 시간에 추가되었습니다.
 not-added = 회원님 앞으로 기록된 것은 없습니다.
 already-added = 전에 이미 회원님의 시간에 추가하셨습니다.
 
@@ -51,14 +46,12 @@ logged = { $asked ->
    *[other] 기록되었습니다. { $asked }명에게 함께 있었는지 묻습니다.
 }
 logged-in = { $year }년 시간에 들어 있습니다.
+logged-in-theirs = 이 회원의 { $year }년 시간에 들어 있습니다.
 changed = 이 페이지를 여신 뒤에 다른 곳에서 이 기록이 변경되었습니다.
 gone = 그 기록은 더 이상 없거나 합계에 들어가지 않으므로 아무것도 저장되지 않았습니다.
 sent-before = 이 내용은 전에 저장된 뒤 변경되거나 삭제되거나 합계에서 빠졌기 때문에 이번에는 아무것도 저장되지 않았습니다. 새 기록으로 남기려면 다시 저장해 주세요.
 on-hold = 회원 자격이 보류된 동안에는 시간을 기록할 수 없습니다. 전에 기록하신 내용은 그대로 있습니다.
 day-missing = 날짜를 입력해 주세요.
-day-unread = 날짜를 다시 입력해 주세요.
-day-long-ago = { $year }년 이후의 날짜를 입력해 주세요.
-day-future = 아직 오지 않은 날입니다. 오늘이나 그 전 날짜를 입력해 주세요.
 start-unread = 시작 시각을 다시 입력하거나 비워 두세요.
 start-future = 아직 오지 않은 시각입니다. 더 이른 시각을 입력해 주세요.
 length-missing = 얼마나 걸렸는지 입력해 주세요.
@@ -80,10 +73,10 @@ logged-by = { $name } 님이 기록함
 logged-by-somebody = 새 회원을 받을 수 있는 사람이 기록함
 changed-since = 이후 변경됨
 does-not-count = 합계 제외
-struck-by = { $name } 님이 { DATETIME($struck, dateStyle: "long") }에 합계에서 뺐습니다:
-struck-by-somebody = { DATETIME($struck, dateStyle: "long") }에 합계에서 빠졌습니다:
-put-back-by = { $name } 님이 { DATETIME($back, dateStyle: "long") }에 다시 합계에 넣었습니다.
-put-back-by-somebody = { DATETIME($back, dateStyle: "long") }에 다시 합계에 들어갔습니다.
+struck-by = { $name } 님이 { $day }에 합계에서 뺐습니다:
+struck-by-somebody = { $day }에 합계에서 빠졌습니다:
+put-back-by = { $name } 님이 { $day }에 다시 합계에 넣었습니다.
+put-back-by-somebody = { $day }에 다시 합계에 들어갔습니다.
 struck-lately = { $struck ->
    *[other] 회원님의 기록 { $struck }건이 더 이상 합계에 들어가지 않습니다.
 }
@@ -114,11 +107,9 @@ put-back = 다시 합계에 넣기
 log-for-them = 이 사람의 시간 기록하기
 log-for-them-note = 자기 시간을 직접 기록하지 않는 회원을 위한 것입니다. 기록에는 회원님이 기록했다고 표시되며, 그 사람이 변경하거나 삭제할 수 있습니다.
 theirs-on-hold = 이 회원 자격은 보류 중이어서 시간을 기록할 수 없습니다.
-name = 이름
 open-short = 공간 열기
 share = 올해 맡은 몫
 left-first = 아직 할 일이 남은 회원이 먼저 나옵니다.
 share-unknown = “—”는 여기 기록된 시간만으로는 알 수 없다는 뜻입니다.
 share-note = 올해 맡은 몫은 여기에 기록된 시간만으로 계산합니다. 다음은 여기에 기록되지 않는 것에 따라서도 달라집니다:
-as-of = { $day } 기준
 print-note = 이 표를 회의에 가져가려면 이 페이지를 인쇄하세요.

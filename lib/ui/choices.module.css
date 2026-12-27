@@ -18,9 +18,11 @@
   font-weight: var(--font-weight-6);
 }
 
+/* Beside one that has a note, or a longer one, the others stay in line with its first line. */
 .answers {
   display: flex;
   flex-wrap: wrap;
+  align-items: start;
   gap: var(--size-px-2-5);
 }
 
@@ -34,25 +36,6 @@
 
 .answers > .leftOut {
   display: none;
-}
-
-/* The box takes what the link beside it leaves. */
-.withMore {
-  display: flex;
-  align-items: start;
-  gap: var(--size-px-3);
-}
-
-.withMore > :first-child {
-  flex: 1;
-  min-inline-size: 0;
-}
-
-/* On the line of the box's own words. */
-.more {
-  display: flex;
-  align-items: center;
-  min-block-size: var(--fgd-size-hit);
 }
 
 .beside {
@@ -75,11 +58,12 @@
   .paired > * {
     flex: 0 1 calc((100% - var(--size-px-2-5)) / 2);
   }
+}
 
-  /* Its link is nearer to it than to the box after it. */
-  .paired > .withMore {
-    padding-inline-end: var(--size-px-7);
-  }
+.many {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: 0 var(--size-px-4);
 }
 
 /* As far from the one after it as one with nothing under it is, which has this much room in it. */

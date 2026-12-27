@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import pg from 'pg'
+import { yearNow, yearOf } from '../lib/hours-written.ts'
 import { arrived, join, signIn, test, uniqueEmail } from './people'
 
 /** Going by documents that ask for hours: see e2e/documents. */
@@ -32,8 +33,15 @@ const entry = async (email: string, what: string, { day = today(), minutes = 60,
 
 const nameOf = (email: string) => `Member ${email.split('@')[0]}`
 const today = () => new Date().toISOString().slice(0, 10)
+/** The year it is by the clock of their browser. As December 31 ends in America, the service is in the next one already, and whatever they log for that day is with the year that is over. */
+const yearFor = async (page: Page) => yearOf(await page.evaluate(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10)))
+/** Look where what is logged for today is. */
+const seeToday = async (page: Page, under = '/hours') => {
+  const year = await yearFor(page)
+  if (year !== yearNow()) await page.goto(`${under}/${year}`)
+}
 const somebody = async (browser: Browser, email: string, options: BrowserContextOptions = {}) => {
-  const page = await (await browser.newContext({ baseURL: CLUB, timezoneId: 'UTC', ...options })).newPage()
+  const page = await (await browser.newContext({ baseURL: CLUB, ...options })).newPage()
   await signIn(page, email)
   return page
 }
@@ -49,9 +57,6 @@ const fill = async (page: Page, { what, hours = '1', minutes = '', day }: { what
 const save = (page: Page) => page.getByRole('button', { name: 'Save Hours' }).click()
 const toast = (page: Page, says: string | RegExp) => page.getByRole('region', { name: 'Notifications' }).getByText(says)
 const total = (page: Page) => page.getByRole('table').getByRole('row', { name: /^Total/ })
-
-// One clock for this browser and the server, which goes by UTC for which month it is. What is logged for today is short: it has to be over.
-test.use({ timezoneId: 'UTC' })
 
 test.describe('volunteer hours', () => {
   test.use({ baseURL: CLUB })
@@ -74,12 +79,16 @@ test.describe('volunteer hours', () => {
     await page.getByRole('button', { name: 'Save Hours' }).dblclick()
     await expect(toast(page, 'Logged.')).toBeVisible()
     await expect(page.getByLabel('What did you do?')).toHaveValue('')
+    const isOver = (await yearFor(page)) !== yearNow()
+    if (isOver) await expect(toast(page, `It's with your hours in ${yearNow() - 1}.`)).toBeVisible()
+    await seeToday(page)
     await expect(page.getByRole('link', { name: 'Swept the path' })).toBeVisible()
-    await expect(total(page)).toHaveText(/1m.*1m/)
+    await expect(total(page)).toHaveText(isOver ? /1m/ : /1m.*1m/)
     expect(await logged(ana)).toMatchObject([{ what: 'Swept the path', minutes: 1 }])
+    if (isOver) await page.goto('/hours')
 
     // One of last year is with that year's.
-    const last = new Date().getUTCFullYear() - 1
+    const last = (await yearFor(page)) - 1
     await fill(page, { what: 'Built the bench', hours: '1.5', day: `${last}-05-04` })
     await page.getByRole('radio', { name: 'Keeping the space open' }).check()
     await save(page)
@@ -90,7 +99,7 @@ test.describe('volunteer hours', () => {
     await expect(page.getByRole('heading', { name: `May ${last}` })).toContainText('1 hour, 30 minutes')
     await expect(total(page)).toHaveText(/1h 30m/)
     await expect(page.getByRole('button', { name: 'Save Hours' })).toHaveCount(0)
-    for (const nowhere of [`/hours/${last + 2}`, '/hours/1999', '/hours/soon']) {
+    for (const nowhere of [`/hours/${yearNow() + 1}`, '/hours/1999', '/hours/soon']) {
       await page.goto(nowhere)
       await expect(page).toHaveURL('/hours')
     }
@@ -229,7 +238,10 @@ test.describe('volunteer hours', () => {
     await asked.getByLabel('Hours', { exact: true }).fill('')
     await asked.getByLabel('Minutes', { exact: true }).fill('10')
     await asked.getByRole('button', { name: 'Add to My Hours' }).click()
-    await expect(yes.getByText('Added to your hours.')).toBeVisible()
+    // As the year ends in America, what is of today is of a year that is over here, and it says which.
+    const isOver = (await yearFor(page)) !== yearNow()
+    await expect(yes.getByText(isOver ? `Added to your hours in ${yearNow() - 1}.` : 'Added to your hours.')).toBeVisible()
+    await seeToday(yes)
     await expect(yes.getByText(new RegExp(`10 minutes · .* · With ${nameOf(ana)}`))).toBeVisible()
     expect(await logged(bo)).toMatchObject([{ what, minutes: 10 }])
 
@@ -242,6 +254,7 @@ test.describe('volunteer hours', () => {
     expect(await logged(cy)).toEqual([])
     // Whoever asked is told of neither.
     await page.reload()
+    await seeToday(page)
     await expect(page.getByRole('link', { name: what })).toBeVisible()
     const said = await page.getByRole('main').innerText()
     for (const word of ["wasn't", 'With ', 'Added']) expect(said.replace(/Who was with you[\s\S]*Save Hours/, '')).not.toContain(word)
@@ -269,7 +282,7 @@ test.describe('volunteer hours', () => {
       expect(await logged(bo)).toEqual([])
       await asked.getByLabel('Hours', { exact: true }).fill('2')
       await asked.getByLabel('Hours', { exact: true }).press('Enter')
-      await expect(page.getByText('Added to your hours.')).toBeVisible()
+      await expect(page.getByText(/^Added to your hours/)).toBeVisible()
       expect(await logged(bo)).toMatchObject([{ what: 'Drank on the lawn', minutes: 120 }])
     })
   }
@@ -305,7 +318,7 @@ test.describe('volunteer hours', () => {
     const other = await (await browser.newContext({ baseURL: CLUB, storageState: await page.context().storageState() })).newPage()
     await other.goto('/hours')
     await asked('Mended the gate').getByRole('button', { name: 'Add to My Hours' }).click()
-    await expect(page.getByText('Added to your hours.')).toBeVisible()
+    await expect(page.getByText(/^Added to your hours/)).toBeVisible()
     expect(await logged(bo)).toMatchObject([{ what: 'Mended the gate', minutes: 30 }])
     // A no in the other window, which still asks.
     await other.getByRole('button', { name: "I Wasn't There" }).click()
@@ -417,8 +430,10 @@ test.describe('volunteer hours', () => {
       await entry(ana, 'Weeded', { minutes: 119 })
       await fill(page, { what: 'And a little more', hours: '', minutes: '5' })
       await save(page)
-      await expect(asked).toContainText('Done')
-      await expect(asked.getByText('This also depends on', { exact: false })).toBeHidden()
+      if ((await yearFor(page)) === yearNow()) {
+        await expect(asked).toContainText('Done')
+        await expect(asked.getByText('This also depends on', { exact: false })).toBeHidden()
+      } else await expect(toast(page, 'Logged.')).toBeVisible()
       expect(await top()).toBe(before)
     })
   }
@@ -426,7 +441,7 @@ test.describe('volunteer hours', () => {
   test('of a year that somebody is in already, east of here, have a page', async ({ page }) => {
     const ana = uniqueEmail('east')
     add(ana)
-    const next = new Date().getUTCFullYear() + 1
+    const next = yearNow() + 1
     await signIn(page, ana)
     await page.goto(`/hours/${next}`)
     await expect(page).toHaveURL('/hours')
@@ -475,6 +490,34 @@ test.describe('volunteer hours', () => {
     await expect(confirmer.getByText(/20h|20 hours/)).toHaveCount(0)
   })
 
+  for (const javaScriptEnabled of [true, false])
+    test(`of a year that is over are said to be with that year's, whose they are, ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, async ({ browser }) => {
+      const [ana, bo, officer] = [uniqueEmail('recalls'), uniqueEmail('was-there'), uniqueEmail('writes')]
+      for (const email of [ana, bo]) add(email)
+      add(officer, '--role', 'officer')
+      const page = await somebody(browser, officer, { javaScriptEnabled })
+      const last = yearNow() - 1
+      await page.goto(`/hours/member/${await idOf(ana)}`)
+      await fill(page, { what: 'Built the bench', day: `${last}-05-04` })
+      await save(page)
+      await expect(page.getByText(`It's with their hours in ${last}.`)).toBeVisible()
+      await expect(page.getByText(/with your hours/)).toHaveCount(0)
+
+      // And said yes to: it isn't under this year's, where they are.
+      const asks = await somebody(browser, ana)
+      await asks.goto('/hours')
+      const what = `Carried the bench ${ana.split('@')[0]}`
+      await asks.getByRole('checkbox', { name: nameOf(bo) }).check()
+      await fill(asks, { what, day: `${last}-05-04` })
+      await save(asks)
+      await expect(toast(asks, 'Logged. One person is asked whether they were with you.')).toBeVisible()
+      const yes = await somebody(browser, bo, { javaScriptEnabled })
+      await yes.goto('/hours')
+      await yes.locator('form').filter({ hasText: what }).getByRole('button', { name: 'Add to My Hours' }).click()
+      await expect(yes.getByText(`Added to your hours in ${last}.`)).toBeVisible()
+      expect(await logged(bo)).toMatchObject([{ what, minutes: 60 }])
+    })
+
   test('are logged for somebody who does not, whose they are to change and to delete', async ({ page, browser }) => {
     const [ana, officer] = [uniqueEmail('talks'), uniqueEmail('officer')]
     add(ana)
@@ -489,10 +532,12 @@ test.describe('volunteer hours', () => {
     await expect(page.getByText('Who was with you?')).toHaveCount(0)
     await save(page)
     await expect(toast(page, 'Logged.')).toBeVisible()
+    await seeToday(page, `/hours/member/${await idOf(ana)}`)
     await expect(page.getByText(new RegExp(`20 minutes · .* · Logged by ${nameOf(officer)}`))).toBeVisible()
 
     const own = await somebody(browser, ana)
     await own.goto('/hours')
+    await seeToday(own)
     await expect(own.getByText(new RegExp(`20 minutes · .* · Logged by ${nameOf(officer)}`))).toBeVisible()
     await own.getByRole('link', { name: what }).click()
     await expect(own.getByRole('heading', { name: 'Change this entry' })).toBeVisible()
@@ -512,7 +557,7 @@ test.describe('volunteer hours', () => {
     await page.reload()
     await expect(page.getByText(new RegExp(`20 minutes · .* · Logged by ${nameOf(officer)} · Changed since`))).toBeVisible()
     await own.getByRole('button', { name: 'Delete This Entry' }).click()
-    await expect(own).toHaveURL(new RegExp(`/hours/${new Date().getUTCFullYear()}$|/hours$`))
+    await expect(own).toHaveURL(/\/hours(?:\/\d{4})?$/)
     await expect(own.getByRole('link', { name: what })).toHaveCount(0)
     expect(await logged(ana)).toEqual([])
     // Gone while the other had it open.
@@ -722,7 +767,9 @@ test('volunteer hours are only added up, where the organization has no documents
   await fill(page, { what: 'Swept the hall', hours: '', minutes: '1' })
   await save(page)
   await expect(toast(page, 'Logged.')).toBeVisible()
-  await expect(total(page)).toHaveText(/1m.*1m/)
+  await expect(page.getByRole('heading', { name: 'What your organization asks' })).toHaveCount(0)
+  await seeToday(page)
+  await expect(total(page)).toHaveText(/1m/)
   await expect(page.getByRole('heading', { name: 'What your organization asks' })).toHaveCount(0)
   await expect(page.getByText(/Still to do|Done/)).toHaveCount(0)
 })

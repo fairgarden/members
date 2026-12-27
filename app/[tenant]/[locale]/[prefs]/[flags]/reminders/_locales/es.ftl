@@ -1,0 +1,19 @@
+remind-of-hours = Recordar las horas de voluntariado
+remind-of-dues = Recordar la cuota
+remind-lede = Una línea en su primera página, con el nombre de usted. Nadie más la ve, y cada quien puede guardarla.
+whom = ¿A quién?
+choose-somebody = Elija al menos a un miembro.
+nobody-to-remind = Ahora no hay a quién recordárselo.
+no-month = El mes en que vence la cuota no se puede leer aquí en los documentos de su organización. Consúltelos primero. Aquí están todos los que no la tienen anotada como resuelta: elija usted a quién recordárselo.
+year-not-over = El año todavía no termina, así que nadie va tarde. Elija usted a quién recordárselo.
+some-written-down = Quien ya pagó una parte lee que su cuota todavía no está anotada completa.
+once-a-month = Ya recibieron uno este mes:
+which-words = ¿Con qué palabras?
+your-line = Una línea de usted
+your-line-note = Puede dejar esto vacío. Lo leerán tal como usted lo escriba.
+reminders-sent =
+    { $count ->
+        [0] No se envió ninguno.
+        [one] Un recordatorio enviado.
+       *[other] { $count } recordatorios enviados.
+    }

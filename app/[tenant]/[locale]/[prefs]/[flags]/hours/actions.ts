@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { chosenIn } from '@fairgarden/members/lib/chosen'
-import { answerAsked, changeHours, deleteHours, digestOf, logHours, memberById, putBack, strikeHours } from '@fairgarden/members/lib/hours'
-import { latestFor, LONGEST_REASON, minutesIn, typedIn, wordsOf, writtenIn, yearOf, type Typed, type Wrongs } from '@fairgarden/members/lib/hours-written'
+import { answerAsked, changeHours, deleteHours, digestOf, findHours, logHours, memberById, putBack, strikeHours } from '@fairgarden/members/lib/hours'
+import { latestFor, LONGEST_REASON, minutesIn, typedIn, wordsOf, writtenIn, yearNow, yearOf, type Typed, type Wrongs } from '@fairgarden/members/lib/hours-written'
 import { href, type Place } from '@fairgarden/members/lib/href'
 import { listAnswerFor } from '@fairgarden/members/lib/list-access'
 import { findMember, type Member } from '@fairgarden/members/lib/members'
@@ -120,6 +120,8 @@ export interface AnswerState extends Pick<HoursState, 'error' | 'wrong' | 'at'> 
   entry?: string
   /** Whether it is theirs now too. `already` is a no to what they had said yes to before. */
   is?: 'added' | 'not-added' | 'already'
+  /** The year it is theirs in, where that is not this one. */
+  year?: number
   /** How long they said, where that is other than they were asked. */
   hours?: string
   minutes?: string
@@ -146,7 +148,9 @@ export async function answer(place: Place, _before: AnswerState, form: FormData)
   drawAgain(place)
   // As it is now, with how long that is, unless they had said another length.
   if (typeof settled === 'object') return { ...(String(long.minutes) === form.get('was') ? { entry, at: sent.at } : back), error: 'changed' }
-  return settled === 'gone' ? { ...back, error: 'gone' } : { entry, is: 'added', at: sent.at }
+  if (settled === 'gone') return { ...back, error: 'gone' }
+  const day = (await findHours(site.tenant, entry))?.day
+  return { entry, is: 'added', at: sent.at, ...(day && yearOf(day) !== yearNow() ? { year: yearOf(day) } : {}) }
 }
 
 /** What became of striking an entry. */

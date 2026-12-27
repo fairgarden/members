@@ -10,7 +10,8 @@ import path from 'node:path'
  *
  * `E2E_POLICY` names an organization's documents to build and go by, as a
  * deployment would; otherwise there are none. `E2E_POLICY_MORE` names some to
- * lay over them.
+ * lay over them, and `E2E_POLICY_PARENT` those of an organization that it is
+ * under.
  * `E2E_SKIP_BUILD=1` serves the build another server here already made.
  */
 
@@ -36,6 +37,7 @@ if (process.env.E2E_POLICY) {
     '--dir', documents,
     '--out', whole,
     '--minify',
+    ...(process.env.E2E_POLICY_PARENT ? ['--parent', process.env.E2E_POLICY_PARENT] : []),
   ])
   // The two a deployment has: one to decide, and the whole one to show. Built here from the repository, so unsigned.
   Object.assign(env, { FG_POLICY_BUNDLE: minified, FG_POLICY_WHOLE_BUNDLE: whole, FG_POLICY_ALLOW_UNSIGNED: 'true' })

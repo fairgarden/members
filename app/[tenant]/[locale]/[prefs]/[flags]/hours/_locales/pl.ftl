@@ -1,21 +1,15 @@
 hours-in-year = Godziny wolontariatu w { $year } r.
-other-years = Inne lata
 
 ## How the hours stand against what the organization's documents ask
 
 what-is-asked = O co prosi Twoja organizacja
-so-far = { $done } z { $needed }
 so-far-alone = { $done } do tej pory
 over = To więcej, niż potrzeba.
 depends-on = Zależy to także od czegoś, czego tu nie zapisujemy: { $facts }.
 depends-on-something = Zależy to także od czegoś, czego tu nie zapisujemy.
-no-reason = Według dokumentów: nie. Powodu nie podają.
 hours-asked = Potrzebne godziny
-not-kept = Też potrzebne, ale nie zapisujemy tego tutaj
 not-kept-note = Nie widać tutaj, czy to już zrobione.
 not-kept-note-theirs = Nie widać tutaj, czy ta osoba już to zrobiła.
-who-asks = O tym, o co prosi, decyduje organizacja.
-unchecked = Nie można teraz sprawdzić, o co prosi Twoja organizacja. Spróbuj później.
 
 ## What somebody is asked, whom another member says was there
 
@@ -26,6 +20,7 @@ change-length-note = Trwało to dla Ciebie dłużej lub krócej? Najpierw to zmi
 add-to-mine = Dodaj do moich godzin
 was-not-there = Nie było mnie tam
 added = Dodano do Twoich godzin.
+added-in = Dodano do Twoich godzin z { $year } r.
 not-added = Nic nie zapisano na Twoje konto.
 already-added = To już wcześniej trafiło do Twoich godzin.
 
@@ -53,14 +48,12 @@ logged = { $asked ->
    *[other] Zapisano. Pytamy { $asked } osób, czy były z Tobą.
 }
 logged-in = Ten wpis jest wśród Twoich godzin z { $year } r.
+logged-in-theirs = Ten wpis jest wśród godzin tej osoby z { $year } r.
 changed = Ten wpis zmieniono w innym miejscu już po otwarciu tej strony.
 gone = Tego wpisu już nie ma albo się nie liczy, więc nic nie zapisano.
 sent-before = Ten wpis był już zapisany, a potem został zmieniony, usunięty albo przestał się liczyć, więc teraz nic nie zapisano. Aby zapisać go jako nowy wpis, zapisz jeszcze raz.
 on-hold = Dopóki Twoje członkostwo jest wstrzymane, nie możesz zapisywać godzin. To, co było zapisane wcześniej, nadal tu jest.
 day-missing = Podaj dzień.
-day-unread = Podaj dzień jeszcze raz.
-day-long-ago = Podaj dzień z { $year } r. lub późniejszy.
-day-future = Ten dzień jeszcze nie nadszedł. Podaj dzisiejszy lub wcześniejszy.
 start-unread = Podaj godzinę rozpoczęcia jeszcze raz albo zostaw puste pole.
 start-future = Ta godzina jeszcze nie nadeszła. Podaj wcześniejszą.
 length-missing = Podaj, ile to trwało.
@@ -82,10 +75,10 @@ logged-by = Zapisane przez: { $name }
 logged-by-somebody = Zapisane przez kogoś, kto może przyjmować nowych członków
 changed-since = Później zmienione
 does-not-count = Nie liczy się
-struck-by = { $name }, { DATETIME($struck, dateStyle: "long") } – wpis przestał się liczyć. Powód:
-struck-by-somebody = { DATETIME($struck, dateStyle: "long") } ten wpis przestał się liczyć. Powód:
-put-back-by = { $name }, { DATETIME($back, dateStyle: "long") } – wpis znów się liczy.
-put-back-by-somebody = { DATETIME($back, dateStyle: "long") } ten wpis znów zaczął się liczyć.
+struck-by = { $name }, { $day } – wpis przestał się liczyć. Powód:
+struck-by-somebody = { $day } ten wpis przestał się liczyć. Powód:
+put-back-by = { $name }, { $day } – wpis znów się liczy.
+put-back-by-somebody = { $day } ten wpis znów zaczął się liczyć.
 struck-lately = { $struck ->
     [one] Jeden z Twoich wpisów już się nie liczy.
     [few] { $struck } Twoje wpisy już się nie liczą.
@@ -120,11 +113,9 @@ put-back = Licz go znowu
 log-for-them = Zapisz godziny za tę osobę
 log-for-them-note = To dla osoby, która nie zapisuje swoich godzin sama. We wpisie widać, że pochodzi od Ciebie, a ta osoba może go zmienić lub usunąć.
 theirs-on-hold = To członkostwo jest wstrzymane, więc nie można zapisać dla niego godzin.
-name = Imię i nazwisko
 open-short = Otwarte miejsce
 share = Udział w tym roku
 left-first = Najpierw są osoby, którym zostało jeszcze coś do zrobienia.
 share-unknown = „—” oznacza, że nie da się tego stwierdzić na podstawie godzin zapisanych tutaj.
 share-note = Udział w tym roku zależy tylko od godzin zapisanych tutaj. To zależy także od czegoś, czego tu nie zapisujemy:
-as-of = Stan na: { $day }
 print-note = Aby zabrać tę tabelę na spotkanie, wydrukuj tę stronę.

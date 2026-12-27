@@ -1,6 +1,6 @@
 ## A member's own tag
 
-since = Membre depuis { DATETIME($joined, month: "long", year: "numeric") }
+since = Membre depuis { $month }
 to-wear = La personne qui contrôle les informations de chacun fait le badge à porter, et vous pouvez lui en demander un.
 copy-address = Copier l’adresse
 address-copied = Adresse copiée.

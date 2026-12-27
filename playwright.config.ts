@@ -1,4 +1,7 @@
+import { pathToFileURL } from 'node:url'
+import path from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
+import { MOMENTS, ORDINARY, SHIFT } from './test/helpers/clock.ts'
 
 /**
  * Browser tests for the members service, run against a production build that
@@ -8,7 +11,17 @@ import { defineConfig, devices } from '@playwright/test'
  * needed: `pnpm test:e2e`.
  *
  * The servers start in order, so the second serves the first one's build.
+ *
+ * All of it is on a day of its own, never today's: `E2E_DAY` is one of
+ * `MOMENTS`, and `e2e/run.ts` goes through those there are for what turns on
+ * the month and the year.
  */
+
+const { at, zone } = MOMENTS[process.env.E2E_DAY ?? ORDINARY]
+// Worked out once, by the first of the processes that read this. The servers, the databases in them and the tests are set ahead as they start; the browser is by e2e/people.ts.
+process.env[SHIFT] ??= String(Date.parse(at) - Date.now())
+const CLOCK = `--import=${pathToFileURL(path.join(import.meta.dirname, 'test/helpers/clock.ts'))}`
+if (!process.env.NODE_OPTIONS?.includes(CLOCK)) process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS, CLOCK].filter(Boolean).join(' ')
 
 const MEMBERS = 'http://localhost:3120'
 const MOCK_ID = 'http://localhost:3121'
@@ -36,7 +49,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  use: { baseURL: MEMBERS, trace: 'retain-on-failure' },
+  use: { baseURL: MEMBERS, timezoneId: zone, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
@@ -75,6 +88,8 @@ export default defineConfig({
         E2E_POLICY: 'examples/admission',
         // And shows its list of members to fewer than all of them.
         E2E_POLICY_MORE: 'e2e/documents',
+        // And has its garden from a land trust, with documents of its own.
+        E2E_POLICY_PARENT: 'e2e/land-trust',
         E2E_SKIP_BUILD: '1',
       },
     },

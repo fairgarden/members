@@ -4,8 +4,8 @@
 
 # Under their name.
 # Variables:
-#   $joined (Date) - When they became a member.
-since = Member since { DATETIME($joined, month: "long", year: "numeric") }
+#   $month (String) - When they became a member.
+since = Member since { $month }
 # Both are done in the id service.
 to-wear = Whoever checks people's details makes the tag to wear, and you can ask them for one.
 copy-address = Copy Address

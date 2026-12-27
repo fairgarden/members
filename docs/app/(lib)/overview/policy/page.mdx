@@ -22,6 +22,12 @@ called:
 | `member-list` | May this member see the [list of members](/overview/membership#the-member-list)? | Every member may |
 | `contribution` | Is this member doing [their share](/overview/membership#volunteer-hours) of the work this year? | Nothing is asked |
 | `monthly-contribution` | And this month? | Nothing is asked |
+| `dues` | What are [the dues](/overview/membership#dues)? | There are none |
+| `dues-payment` | Which [ways are there to pay](#ways-to-pay)? | The year is one whole |
+| `dues-timing`, `dues-collection`, `dues-proration`, `dues-relief` | When are they due, what is asked of somebody who joins during the year, and what is worked out with somebody who can't pay? | Nothing is said |
+| `dues-keeping` | May somebody with these roles keep the record of dues? | An officer may |
+| `good-standing` | Is this member [in good standing](/overview/membership#status-and-roles)? | Nothing is asked |
+| `renewal` | When is a membership renewed? | Nothing is said |
 | `founding-members` | Who are the first members, where the organization is [only starting](/overview/setting-up)? | Not said |
 
 Procedure answers `confirming` by itself, from who the documents say looks applicants over,
@@ -111,6 +117,53 @@ Nothing in Members is stopped by the answer. Members does not record it, nor the
 told. With the [decision log](#every-decision-is-recorded) on standard output, each answer
 is a line there without the hours, but with the documents' reasons: a rule that writes the
 hours into its reason puts them there.
+
+### Dues and good standing
+
+`dues` is a statement, shown as it is written. What the year comes to is its term `amount`,
+`annual-fee` or `dues`, where there is exactly one of them. `dues-timing` is told
+`days-since-joining`: while it says no, nothing of a newcomer's is due.
+`dues-proration` goes by `joined-in-season`, and `dues-relief` by `unable-to-afford`: members
+can't know either, so a page says both answers of the first, and what the second comes to.
+What is asked of a newcomer is shown to whoever joined this year, and to whoever keeps the
+record.
+
+`good-standing` is told `member-hours`, the hours of the past 12 months, and from the record
+of dues `dues-paid`, `dues-up-to-date`, `dues-waived` and `dues-waived-by-executive`.
+`dues-up-to-date` is that what is due so far is paid: so it is for everybody until the first
+month that something is due by is over, and after that for whoever has paid each part whose
+month is over. Where the documents give no month, it is told only of whoever has paid it all.
+Documents that ask for `dues-paid` alone are not told that somebody who pays in parts hasn't
+paid: that is for people to say. Once something is due, and nothing is recorded or something
+else was agreed, none of those is told: whether dues are paid is then said to be unknown, not
+that they aren't. The same goes for whoever may let people in and doesn't keep the dues.
+Anything else it asks about is shown as asked and not kept here.
+
+What a parent organization's documents say to any of these, to `renewal`, or to
+`contribution` and `monthly-contribution`, is of what the organization owes the parent, and
+isn't shown as what a member owes.
+
+### Ways to pay
+
+`dues-payment` is a statement. Each schedule among its terms is a way to pay, whatever the
+term is called, and what a part of it comes to may be a term beside it, with `-amount`:
+
+```json
+{
+  "yearly": { "every": 1, "unit": "year", "months": ["march"] },
+  "season": { "every": 1, "unit": "month", "months": ["april", "may", "june"] },
+  "season-amount": 12
+}
+```
+
+A year of dues that runs from March to March is `yearly` in March: what is paid then is
+recorded in the calendar year that March is in. A season over the new year, as from October to
+March, has parts in two calendar years, and each year says its own.
+
+Without an amount, a part is the year's divided, to the cent, and the last takes what is left
+over; for somebody who joined during the year nothing is divided. Every third month, without
+months, is a quarter that ends in March. A schedule that is not by the month or once a year is
+only words here.
 
 ### An example
 

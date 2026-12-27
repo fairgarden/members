@@ -97,7 +97,8 @@ service's JWKS and answers with the `membership` claim:
 ```
 
 Volunteer hours are not in it: only the member and whoever may let people in see
-[those](docs/app/%28lib%29/overview/membership/page.mdx#volunteer-hours).
+[those](docs/app/%28lib%29/overview/membership/page.mdx#volunteer-hours). Nor are
+[dues](docs/app/%28lib%29/overview/membership/page.mdx#dues).
 Nor is who is friends with whom, or whom somebody says they met.
 
 Signing in does not make anyone a member. Who may join is the organization's to

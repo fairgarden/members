@@ -16,8 +16,6 @@ export interface Choice {
   name?: string
   /** Not shown for now, and still as it was picked: another was looked for. */
   isLeftOut?: boolean
-  /** Beside it, and no part of what is picked: a link about whom or what it is. */
-  beside?: ReactNode
 }
 
 const classes = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ') || undefined
@@ -60,8 +58,8 @@ export function Choices({
   /** What is picked to begin with, by its value; a box with a name of its own by that. */
   chosen: readonly string[]
   choices: readonly Choice[]
-  /** One under the other; short ones side by side; or in two columns where they fit, as the design system's CheckboxGroup has them. */
-  laid?: 'stacked' | 'beside' | 'paired'
+  /** One under the other; short ones side by side; in two columns where they fit, as the design system's CheckboxGroup has them; or many short ones in as many as fit, close together. */
+  laid?: 'stacked' | 'beside' | 'paired' | 'many'
   /** What the answers are drawn in while it is not known which are picked. */
   cover?: (control: ReactNode) => ReactNode
 }) {
@@ -82,30 +80,20 @@ export function Choices({
     ) : (
       <div className={answers} {...(asks ? { role: 'group', 'aria-labelledby': id, 'aria-describedby': both(as(note, `${id}-note`), as(needs, `${id}-needs`)) } : {})}>
         {/* Not in a `CheckboxGroup`, which sends one that was not ticked to begin with as nothing where the page's JavaScript has yet to come. */}
-        {choices.map((choice) => {
-          const box = (
-            <Checkbox
-              key={choice.name ?? choice.value}
-              name={choice.name ?? name}
-              value={choice.value}
-              defaultChecked={isChosen(choice)}
-              description={choice.note}
-              className={classes(choice.note ? styles.noted : undefined, !choice.beside && choice.isLeftOut && styles.leftOut)}
-              aria-invalid={isInvalid}
-              aria-describedby={asks ? undefined : as(needs, `${id}-needs`)}
-            >
-              {choice.label}
-            </Checkbox>
-          )
-          return choice.beside ? (
-            <div key={choice.name ?? choice.value} className={classes(styles.withMore, choice.isLeftOut && styles.leftOut)}>
-              {box}
-              <div className={styles.more}>{choice.beside}</div>
-            </div>
-          ) : (
-            box
-          )
-        })}
+        {choices.map((choice) => (
+          <Checkbox
+            key={choice.name ?? choice.value}
+            name={choice.name ?? name}
+            value={choice.value}
+            defaultChecked={isChosen(choice)}
+            description={choice.note}
+            className={classes(choice.note ? styles.noted : undefined, choice.isLeftOut && styles.leftOut)}
+            aria-invalid={isInvalid}
+            aria-describedby={asks ? undefined : as(needs, `${id}-needs`)}
+          >
+            {choice.label}
+          </Checkbox>
+        ))}
       </div>
     )
 
@@ -156,7 +144,6 @@ export function Choices({
                   />
                   <span>{choice.label}</span>
                 </label>
-                {choice.beside ? <div className={styles.under}>{choice.beside}</div> : null}
                 {choice.note ? (
                   <p id={`${id}-plain-${index}`} className={`${type.typeCaption} ${styles.under}`}>
                     {choice.note}

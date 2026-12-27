@@ -1,6 +1,6 @@
 lede = Отметьте, что сделал каждый из них. Кто сделал всё, становится участником.
 nobody = Сейчас заявок на вступление нет.
-asked-on = Заявка от { DATETIME($applied, dateStyle: "long") }
+asked-on = Заявка от { $day }
 progress = Сделано { $done } из { $all }
 welcomed = { $name } теперь среди участников.
 declined = Заявка отклонена: { $name }.

@@ -8,7 +8,7 @@ make anyone a member; joining does, when the policy admits them.
 | | Set by |
 | --- | --- |
 | `status` — `probationary`, `active`, `lapsed` or `suspended` | the organization's documents, on joining; then the organization |
-| `roles` | the organization: as it is [set up](/overview/setting-up), then [by whoever runs the deployment](#changing-what-somebody-is) |
+| `roles` | the organization: as it is [set up](/overview/setting-up), then [by whoever may let people in](#status-and-roles) |
 | `referredBy` | the member whose referral link they joined with |
 | `joinedAt` | joining |
 | `bio`, `skills`, `notice`, `ways` | the member, in their profile |
@@ -16,8 +16,6 @@ make anyone a member; joining does, when the policy admits them.
 | `nickname`, `shown_email`, `shown_phone` | the member, at the id service: the name they prefer, and what other members may be shown. Refreshed at every sign-in, and cleared at the first where they no longer share it |
 | `id` | random, for the address of their page in the member list |
 | `email`, `name` | the id service, refreshed at every sign-in, for showing |
-
-There is no page for changing the status or the roles of a member yet.
 
 ## Joining
 
@@ -98,6 +96,74 @@ Nobody else sees anybody's hours, and no other service is told of them. While a 
 is on hold, its hours are there to read and nothing can be added. They are deleted with the
 member.
 
+## Dues
+
+Dues are a record here, not a payment: no money moves. Where the
+[organization's documents](/overview/policy#dues-and-good-standing) say nothing of dues,
+there is no page of them.
+
+- **A member** sees their own at `/dues`: what this year's are and by when, in the documents'
+  words, and what is recorded. `/dues/2025` has an earlier year. If the dues are hard to pay,
+  they ask for another arrangement in a few words, which only the people who keep the record
+  read. The words are deleted once it is settled.
+- **Whoever keeps the record** sees everybody's at `/dues/everyone`, and records how each
+  stands: paid, partly paid, another arrangement, or not asked for. An amount is in whatever
+  words they write; one that reads as money, like `$20` or `20 €`, is counted in the sums.
+  An amount that can be read in two ways, like `0.500`, is asked about first. Nothing is
+  changed or deleted: what puts a wrong one right goes over it. They may record their own too,
+  and it then says so. On paper the table names only those who have paid, or paid so far, with
+  how many they are and the sum; `/dues/totals` has the sum, and how many have paid, without
+  names.
+
+Where the documents offer [more than one way to pay](/overview/policy#ways-to-pay), such as all
+at once or each month of the season, the member picks theirs for the year, until something is
+recorded. After that, whoever keeps the record changes it, and nothing recorded is lost. A
+payment is then recorded for one part, for several, or for the whole year. A part is due by the
+end of its month, in UTC. Until then, whoever has paid the others is “paid so far”. Which
+months are left is said to the member and to whoever keeps the record, and to nobody else.
+Before anything is due, nobody is behind, whatever is recorded.
+
+A record keeps the way that it was paid by, with its months and what was asked, and so does
+the way somebody picked. What was paid stays paid, whatever the documents offer later.
+
+A year of dues is a calendar year, in UTC. A form that was opened in one and sent as the next
+has begun is kept for the one it was opened in, and says so. What comes in January for the
+year before is recorded by the ways there are now, as long as nothing is recorded of that year.
+
+Keeping the dues and letting people in are apart. Whoever does only one of them sees nothing
+of the other. No service is told of dues, and they are deleted with the member.
+
+## Status and roles
+
+Whoever may let people in changes a member's status and roles from their page in the list,
+with a reason. Nobody changes their own, so there is always somebody left who can. The
+member reads each change at `/status`: from what, to what, by whom, when and why. What whoever
+runs the service changes, and the roles that the list an organization started with gave them,
+are there too. They sign in to the other services again after a change, so that those know.
+
+The roles to pick are those that the documents name, each position and each committee, with
+what it lets somebody do here: let people in, keep the record of dues, change the application
+form, or see the list. Another can be written. Where it brings any of that, or one that was picked
+brings more by then than the page said, that is said before it is given. A member has 12 at most, and one with a letter that can't be seen, or two
+alphabets in one word, isn't taken.
+
+The same two places say how a member stands against what the documents ask of one in good
+standing, as far as members can tell. Nothing changes by itself.
+
+## Reminders
+
+Whoever keeps the hours or the dues can remind members of what is left, from
+`/reminders/hours` and `/reminders/dues`: one of a few sentences, in the reader's language,
+and a line of their own. What they read is that nothing is written down yet, not that they
+owe something: whoever paid may only not be in the record. Nobody is there to remind of dues
+before something is due, and nobody whose membership is on hold. Where the documents give no
+month, and of hours, as a year isn't over before it ends, whoever keeps them chooses whom to
+remind.
+
+A reminder is on the member's first page until the thing is done, they ask for another
+arrangement, or they put it away. Nobody gets more than one a month about the same thing, and
+no email is sent.
+
 ## Name tags
 
 A member whose id service gives them a username (`preferred_username`, with `profile`) has an
@@ -161,8 +227,9 @@ unless it says `probationary`.
 
 ## Changing what somebody is
 
-There is no page yet for the roles of somebody who is a member. Until there is,
-whoever runs the deployment says what they are, with a token that works once:
+Whoever may let people in [changes a member's status and roles](#status-and-roles). Where
+nobody may yet, or nobody is left who may, whoever runs the deployment says what somebody's
+roles are, with a token that works once:
 
 ```bash
 pnpm dist env operator-token         # sets one, redeploys, and shows it

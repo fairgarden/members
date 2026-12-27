@@ -27,7 +27,7 @@ const fresh = (first: string) => {
   return { name: `${first} ${letters}`, username: `${first}-${letters}`.toLowerCase() }
 }
 
-const browserOf = async (browser: Browser, options: BrowserContextOptions = {}) => (await browser.newContext({ baseURL: CLUB, timezoneId: 'UTC', ...options })).newPage()
+const browserOf = async (browser: Browser, options: BrowserContextOptions = {}) => (await browser.newContext({ baseURL: CLUB, ...options })).newPage()
 
 /** A member with a name they prefer and a username of it, signed in in a browser of their own. */
 const member = async (browser: Browser, first: string, { more = [], options = {}, at = CLUB }: { more?: string[]; options?: BrowserContextOptions; at?: string } = {}) => {
@@ -497,8 +497,10 @@ test('an address that leads to nobody, or can’t be read, says so in the page i
       }
     }
     // What is no page of ours is still not found.
-    for (const address of ['/api/%zz', '/auth/%zz', '/brand/%zz', '/_next/%zz', '/nobody/at/all']) expect((await page.request.get(address)).status(), address).toBe(404)
+    for (const address of ['/api/%zz', '/auth/%zz', '/brand/%zz', '/_next/%zz', '/nobody/at/all', '/robots.txt', '/favicon.ico', '/sw.js', '/.env', '/es/robots.txt', '/old.css?a=b']) expect((await page.request.get(address)).status(), address).toBe(404)
   }
+  // What is served here is there first.
+  expect((await stranger.request.get('/next.svg')).status()).toBe(200)
   // Nor is what comes after the address more than there is to look for.
   for (const address of ['/applicants?welcomed=%00', '/applicants?declined=%00', '/applicants?welcomed=a%00&welcomed=b']) expect((await officer.page.request.get(address)).status(), address).toBe(200)
   const newcomer = await browserOf(browser)

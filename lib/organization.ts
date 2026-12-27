@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { makeAdvisor, noLongerAdvises } from './advisors.ts'
+import { keepChange } from './changes.ts'
 import { db, type Executor } from './db.ts'
 import { sendInvitation } from './invitations.ts'
 import type { Person } from './member-list.ts'
@@ -195,10 +196,14 @@ const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { su
       })
       .where(theirs)
       .returning()
+    await keepChange(tx, 'list', after, before)
     return after
   }
   const member = made ?? (await already())
-  if (made) await keepUsername(tenant, sub, username, tx)
+  if (made) {
+    await keepUsername(tenant, sub, username, tx)
+    await keepChange(tx, 'list', made)
+  }
   await keepWithMember(tenant, sub, tx)
   await tx.delete(applications).where(and(eq(applications.tenant, tenant), eq(applications.sub, sub)))
   await noLongerAdvises(tenant, sub, tx)

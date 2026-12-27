@@ -10,6 +10,7 @@ import { LocaleApplicants } from '@fairgarden/members/app/[tenant]/[locale]/[pre
 import { applicantOf } from '@fairgarden/members/lib/admission'
 import { findAnswers } from '@fairgarden/members/lib/answers'
 import { confirmerOf } from '@fairgarden/members/lib/confirmer'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { href } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
@@ -41,7 +42,8 @@ const BACK = (
  */
 export default async function ApplicantPage({ params }: { params: Params }) {
   const { site, place } = await confirmerOf(params, '/applicants')
-  const sub = decodeURIComponent((await params).name)
+  const { locale, name } = await params
+  const sub = decodeURIComponent(name)
   const found = await findApplication(site.tenant, sub)
   if (!found || found.declinedAt) {
     const [member, kept] = await Promise.all([findMember(site.tenant, sub), findAnswers(site.tenant, sub)])
@@ -79,7 +81,7 @@ export default async function ApplicantPage({ params }: { params: Params }) {
           <TextLink href={`mailto:${application.email}`}>{application.email}</TextLink>
         </SpecListItem>
         <SpecListItem label={<LocaleApplicants.Asked />}>
-          <Locale.JoinedOn joined={application.appliedAt} />
+          {dayIn(locale, application.appliedAt)}
         </SpecListItem>
         {referrer ? <SpecListItem label={<LocaleApplicants.Referrer />}>{nameOf(referrer)}</SpecListItem> : null}
       </SpecList>

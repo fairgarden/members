@@ -13,6 +13,7 @@ import { inStanding } from '@fairgarden/members/lib/standing'
 import { MembershipFacts } from '@fairgarden/members/lib/ui/MembershipFacts'
 import { Note, Section, Sheet, Stack } from '@fairgarden/members/lib/ui/Page'
 import { Tellings, Told } from '@fairgarden/members/lib/ui/Told'
+import { MembershipKept } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/status/_ui/MembershipKept'
 import { PersonHeader } from './PersonHeader'
 import styles from './person.module.css'
 
@@ -137,6 +138,7 @@ export function PersonSheet({ person, isInList, friendship, whose, place }: { pe
         <Section title={<Locale.OnlyConfirmers />}>
           <Note>{inStanding(membership) ? <Locale.OnlyConfirmersNote /> : <Locale.TheirsOnHold />}</Note>
           <MembershipFacts {...membership} isTheirs />
+          <MembershipKept id={person.id} isYou={isYou} place={place} />
         </Section>
       ) : null}
     </Sheet>

@@ -1,6 +1,6 @@
 lede = نشان لگائیں کہ ہر فرد نے کیا کیا مکمل کر لیا ہے۔ جو سب کچھ مکمل کر لے، وہ ممبر بن جاتا ہے۔
 nobody = ابھی شمولیت کی کوئی درخواست نہیں۔
-asked-on = درخواست کی تاریخ: { DATETIME($applied, dateStyle: "long") }
+asked-on = درخواست کی تاریخ: { $day }
 progress = { $all } میں سے { $done } مکمل
 welcomed = { $name } اب ممبر ہیں۔
 declined = { $name } کی درخواست منظور نہیں ہوئی۔

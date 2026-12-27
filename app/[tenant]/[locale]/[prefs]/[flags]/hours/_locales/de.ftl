@@ -1,21 +1,15 @@
 hours-in-year = Ehrenamtliche Stunden { $year }
-other-years = Andere Jahre
 
 ## How the hours stand against what the organization's documents ask
 
 what-is-asked = Was Ihre Organisation erwartet
-so-far = { $done } von { $needed }
 so-far-alone = { $done } bisher
 over = Das ist mehr, als erwartet wird.
 depends-on = Das hängt auch von etwas ab, das hier nicht festgehalten wird: { $facts }.
 depends-on-something = Das hängt auch von etwas ab, das hier nicht festgehalten wird.
-no-reason = Die Dokumente sagen Nein. Einen Grund nennen sie nicht.
 hours-asked = Die erwarteten Stunden
-not-kept = Auch erwartet, aber hier nicht festgehalten
 not-kept-note = Ob Sie das getan haben, ist hier nicht zu sehen.
 not-kept-note-theirs = Ob diese Person das getan hat, ist hier nicht zu sehen.
-who-asks = Was erwartet wird, entscheidet die Organisation.
-unchecked = Was Ihre Organisation erwartet, lässt sich gerade nicht prüfen. Versuchen Sie es später noch einmal.
 
 ## What somebody is asked, whom another member says was there
 
@@ -26,6 +20,7 @@ change-length-note = Waren Sie länger da oder nicht so lange? Ändern Sie das z
 add-to-mine = Zu meinen Stunden hinzufügen
 was-not-there = Ich war nicht da
 added = Zu Ihren Stunden hinzugefügt.
+added-in = Zu Ihren Stunden von { $year } hinzugefügt.
 not-added = Für Sie wurde nichts eingetragen.
 already-added = Sie haben das schon früher zu Ihren Stunden hinzugefügt.
 
@@ -52,14 +47,12 @@ logged = { $asked ->
    *[other] Eingetragen. { $asked } Personen werden gefragt, ob sie mit Ihnen da waren.
 }
 logged-in = Es steht bei Ihren Stunden von { $year }.
+logged-in-theirs = Es steht bei den Stunden dieses Mitglieds von { $year }.
 changed = Dieser Eintrag wurde an anderer Stelle geändert, nachdem Sie diese Seite geöffnet haben.
 gone = Diesen Eintrag gibt es nicht mehr oder er zählt nicht mehr, deshalb wurde nichts gespeichert.
 sent-before = Das wurde schon einmal gespeichert und seitdem geändert, gelöscht oder aus der Zählung genommen. Deshalb wurde jetzt nichts gespeichert. Um es als neuen Eintrag einzutragen, speichern Sie noch einmal.
 on-hold = Solange Ihre Mitgliedschaft ruht, können Sie keine Stunden eintragen. Was Sie vorher eingetragen haben, ist noch da.
 day-missing = Geben Sie den Tag an.
-day-unread = Geben Sie den Tag noch einmal an.
-day-long-ago = Geben Sie einen Tag ab { $year } an.
-day-future = Dieser Tag ist noch nicht gekommen. Geben Sie heute oder einen früheren Tag an.
 start-unread = Geben Sie den Beginn noch einmal an oder lassen Sie das Feld leer.
 start-future = Dieser Beginn ist noch nicht gekommen. Geben Sie einen früheren an.
 length-missing = Geben Sie an, wie lange es gedauert hat.
@@ -81,10 +74,10 @@ logged-by = Eingetragen von { $name }
 logged-by-somebody = Eingetragen von jemandem, der neue Mitglieder aufnehmen kann
 changed-since = Seitdem geändert
 does-not-count = Zählt nicht
-struck-by = { $name } hat das am { DATETIME($struck, dateStyle: "long") } aus der Zählung genommen:
-struck-by-somebody = Am { DATETIME($struck, dateStyle: "long") } aus der Zählung genommen:
-put-back-by = { $name } hat es am { DATETIME($back, dateStyle: "long") } wieder in die Zählung genommen.
-put-back-by-somebody = Am { DATETIME($back, dateStyle: "long") } wieder in die Zählung genommen.
+struck-by = { $name } hat das am { $day } aus der Zählung genommen:
+struck-by-somebody = Am { $day } aus der Zählung genommen:
+put-back-by = { $name } hat es am { $day } wieder in die Zählung genommen.
+put-back-by-somebody = Am { $day } wieder in die Zählung genommen.
 struck-lately = { $struck ->
     [one] Einer Ihrer Einträge zählt nicht mehr.
    *[other] { $struck } Ihrer Einträge zählen nicht mehr.
@@ -117,11 +110,9 @@ put-back = Wieder zählen
 log-for-them = Stunden für diese Person eintragen
 log-for-them-note = Das ist für ein Mitglied, das seine Stunden nicht selbst einträgt. Im Eintrag steht, dass Sie ihn gemacht haben, und die Person kann ihn ändern oder löschen.
 theirs-on-hold = Diese Mitgliedschaft ruht, deshalb lassen sich keine Stunden eintragen.
-name = Name
 open-short = Offen halten
 share = Anteil dieses Jahr
 left-first = Mitglieder, bei denen noch etwas offen ist, stehen zuerst.
 share-unknown = „—“ heißt, dass es sich aus den Stunden hier nicht sagen lässt.
 share-note = Der Anteil dieses Jahr richtet sich nur nach den Stunden, die hier eingetragen sind. Das hängt auch von etwas ab, das hier nicht festgehalten wird:
-as-of = Stand: { $day }
 print-note = Drucken Sie diese Seite, um die Tabelle zu einem Treffen mitzunehmen.

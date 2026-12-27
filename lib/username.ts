@@ -8,7 +8,7 @@ import { LANGUAGE_TAGS } from './languages.ts'
 
 /** The first part of every address of this app's own, which nobody goes by: its pages, what is beside them, and the languages. A test holds it against the folders. `tags` has no page, and is kept: it reads like one, beside `tag`. */
 export const OWN_PLACES: ReadonlySet<string> = new Set([
-  ...['advisors', 'applicants', 'application-form', 'friends', 'hours', 'join', 'list', 'policy', 'profile', 'referrals', 'roll', 'tag', 'tags'],
+  ...['advisors', 'applicants', 'application-form', 'dues', 'friends', 'hours', 'join', 'list', 'policy', 'profile', 'referrals', 'reminders', 'roll', 'status', 'tag', 'tags'],
   ...['_next', 'api', 'auth', 'brand'],
   ...LANGUAGE_TAGS.map((tag) => tag.toLowerCase()),
 ])
@@ -56,3 +56,10 @@ export const pathOf = (username: string): string => `/${encodeURIComponent(usern
 
 /** The path to somebody's page: by their username, where they have one. */
 export const pageOf = ({ id, username }: { id: string; username: string | null }): string => (username ? pathOf(username) : `/list/${id}`)
+
+/** Somebody's page in the list of members, by its own address or by what they go by. */
+const PERSON = /^\/(?:list\/)?([^/?#]+)$/
+export const isPersons = (page: string): boolean => {
+  const [, last] = PERSON.exec(page) ?? []
+  return last !== undefined && (page.startsWith('/list/') || !OWN_PLACES.has(last))
+}

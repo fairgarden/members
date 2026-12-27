@@ -1,6 +1,6 @@
 ## A member's own tag
 
-since = Członkostwo od: { DATETIME($joined, month: "long", year: "numeric") }
+since = Członkostwo od: { $month }
 to-wear = Osoba, która sprawdza dane ludzi, robi identyfikator do noszenia i możesz ją o niego poprosić.
 copy-address = Kopiuj adres
 address-copied = Adres skopiowany.

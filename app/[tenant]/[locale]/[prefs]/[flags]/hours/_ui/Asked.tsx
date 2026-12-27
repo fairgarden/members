@@ -23,7 +23,7 @@ const isKept = ({ state }: ShareAsk) => state !== 'unkept'
 const Words = ({ id, words, state }: Pick<ShareAsk, 'words' | 'state'> & { id?: string }) =>
   words === null ? (
     <p id={id}>
-      {state === 'left' || state === 'unkept' ? <LocaleHours.NoReason /> : <LocaleHours.HoursAsked />}
+      {state === 'left' || state === 'unkept' ? <Locale.NoReason /> : <LocaleHours.HoursAsked />}
     </p>
   ) : (
     <p id={id} dir="auto">
@@ -36,7 +36,7 @@ async function Some({ of, title, asks, locale }: { of: string; title: ReactNode;
   if (asks.length === 0) return null
   const soFar = ({ minutes, needed }: NonNullable<ShareAsk['hours']>, room: 'long' | 'narrow') => {
     const done = lengthIn(locale, minutes, room)
-    return needed === undefined ? LocaleHours.SoFarAlone.text({ done }) : LocaleHours.SoFar.text({ done, needed: lengthIn(locale, needed, room) })
+    return needed === undefined ? LocaleHours.SoFarAlone.text({ done }) : Locale.SoFar.text({ done, needed: lengthIn(locale, needed, room) })
   }
   const said = await Promise.all(asks.map(async ({ hours }) => hours && { shown: await soFar(hours, 'narrow'), read: await soFar(hours, 'long') }))
   return (
@@ -71,7 +71,7 @@ async function Some({ of, title, asks, locale }: { of: string; title: ReactNode;
 
 /** How somebody's hours stand against what the documents ask. Nothing where they ask nothing: the hours are over it by themselves. */
 export function Asked({ year, month, locale, isTheirs = false }: Share & { locale: string; /** Of a member other than whoever is reading. */ isTheirs?: boolean }) {
-  if (!year || !month) return <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<LocaleHours.Unchecked />} />
+  if (!year || !month) return <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.Unchecked />} />
   const unkept = [...year, ...month].filter((ask) => !isKept(ask))
   if (year.length + month.length === 0) return null
   return (
@@ -81,7 +81,7 @@ export function Asked({ year, month, locale, isTheirs = false }: Share & { local
       {unkept.length > 0 ? (
         <Stack tight>
           <h3 className={type.typeFieldLabel}>
-            <LocaleHours.NotKept />
+            <Locale.NotKept />
           </h3>
           <Note>{isTheirs ? <LocaleHours.NotKeptNoteTheirs /> : <LocaleHours.NotKeptNote />}</Note>
           <ul className={styles.listed}>
@@ -95,7 +95,7 @@ export function Asked({ year, month, locale, isTheirs = false }: Share & { local
         </Stack>
       ) : null}
       <PolicyNote>
-        <LocaleHours.WhoAsks />
+        <Locale.WhoAsks />
       </PolicyNote>
     </Section>
   )

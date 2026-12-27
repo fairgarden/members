@@ -6,6 +6,7 @@ import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags
 import { applicantOf } from '@fairgarden/members/lib/admission'
 import { newcomers } from '@fairgarden/members/lib/answers'
 import { confirmerOf } from '@fairgarden/members/lib/confirmer'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { APPLICANTS_A_PAGE, applicationsOf, countApplications, findApplication, findMember, nameOf } from '@fairgarden/members/lib/members'
@@ -19,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Everybody waiting to join, for whoever the organization's documents leave it to, or an officer. */
 export default async function ApplicantsPage({ params, searchParams }: PageProps & { searchParams: Promise<{ welcomed?: string; declined?: string; page?: string }> }) {
+  const { locale } = await params
   const { site } = await confirmerOf(params, '/applicants')
   const search = await searchParams
   const [welcomed, declined, at] = [askedIn(search.welcomed), askedIn(search.declined), search.page]
@@ -48,7 +50,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                   </IndexRowTitleLink>
                 </IndexRowTitle>
                 <IndexRowMeta>
-                  <LocaleApplicants.AskedOn applied={application.appliedAt} />
+                  <LocaleApplicants.AskedOn day={dayIn(locale, application.appliedAt)} />
                   {admission && admission.requirements.length > 0 ? (
                     <>
                       {' · '}
@@ -88,7 +90,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                     </IndexRowTitleLink>
                   </IndexRowTitle>
                   <IndexRowMeta>
-                    <Locale.JoinedOn joined={member.joinedAt} />
+                    {dayIn(locale, member.joinedAt)}
                   </IndexRowMeta>
                 </IndexRow>
               ))}

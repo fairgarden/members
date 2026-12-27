@@ -1,9 +1,26 @@
 import { test as base, expect, type Page } from '@playwright/test'
+import { setAhead, SHIFT } from '../test/helpers/clock.ts'
 
 /** Somebody at the browser: signing in, and joining. */
 
-/** A test, and every page it opened closed after it. One in a context made by hand stays for as long as the browser does otherwise: dozens of them, and gigabytes, by the end. */
+/**
+ * A test, on the day that the servers are on in every page, and every page it
+ * opened closed after it. One in a context made by hand stays for as long as
+ * the browser does otherwise: dozens of them, and gigabytes, by the end.
+ */
 export const test = base.extend<{ closing: void }>({
+  browser: [
+    async ({ browser }, use) => {
+      const open = browser.newContext.bind(browser)
+      browser.newContext = async (options) => {
+        const context = await open(options)
+        await context.addInitScript(setAhead, Number(process.env[SHIFT]))
+        return context
+      }
+      await use(browser)
+    },
+    { scope: 'worker' },
+  ],
   closing: [
     async ({ browser }, use) => {
       await use()

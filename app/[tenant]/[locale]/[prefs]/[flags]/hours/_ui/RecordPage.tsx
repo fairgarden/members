@@ -4,7 +4,7 @@ import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { confirmerOf } from '@fairgarden/members/lib/confirmer'
 import { hoursIn, memberById, yearAt, yearsOf } from '@fairgarden/members/lib/hours'
-import { dayNow, minutesOf, monthOf, yearIn, yearOf } from '@fairgarden/members/lib/hours-written'
+import { dayNow, minutesOf, monthOf, yearIn, yearNow } from '@fairgarden/members/lib/hours-written'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import { calledBy } from '@fairgarden/members/lib/listing'
@@ -36,7 +36,7 @@ const recordOf = async (site: Site, theirs: Member, year: number, isNow: boolean
 export async function RecordPage({ params, id, year: segment }: { params: PageProps['params']; id: string; year?: string }) {
   const { tenant, locale } = await params
   const place: Place = { tenant, locale }
-  const thisYear = yearOf(dayNow())
+  const thisYear = yearNow()
   const under = `/hours/member/${id}`
   const page = segment === undefined ? under : `${under}/${encodeURIComponent(segment)}`
   // Their session ended while they wrote for somebody: every word of it is still there, and nothing of the member's.

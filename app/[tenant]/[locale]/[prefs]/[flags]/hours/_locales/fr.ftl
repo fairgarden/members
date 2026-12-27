@@ -1,21 +1,15 @@
 hours-in-year = Heures de bénévolat en { $year }
-other-years = Autres années
 
 ## How the hours stand against what the organization's documents ask
 
 what-is-asked = Ce que demande votre organisation
-so-far = { $done } sur { $needed }
 so-far-alone = { $done } jusqu’ici
 over = C’est plus que ce qui est demandé.
 depends-on = Cela dépend aussi d’une chose qui n’est pas conservée ici : { $facts }.
 depends-on-something = Cela dépend aussi d’une chose qui n’est pas conservée ici.
-no-reason = Les documents disent non. Ils ne disent pas pourquoi.
 hours-asked = Les heures demandées
-not-kept = Également demandé, mais pas conservé ici
 not-kept-note = On ne peut pas voir ici si vous l’avez fait.
 not-kept-note-theirs = On ne peut pas voir ici si cette personne l’a fait.
-who-asks = L’organisation décide de ce qu’elle demande.
-unchecked = Impossible de vérifier pour l’instant ce que demande votre organisation. Réessayez plus tard.
 
 ## What somebody is asked, whom another member says was there
 
@@ -26,6 +20,7 @@ change-length-note = Êtes-vous resté plus longtemps, ou moins ? Modifiez d’a
 add-to-mine = Ajouter à mes heures
 was-not-there = Je n’étais pas là
 added = Ajouté à vos heures.
+added-in = Ajouté à vos heures de { $year }.
 not-added = Rien n’a été noté pour vous.
 already-added = Vous aviez déjà ajouté cela à vos heures.
 
@@ -52,14 +47,12 @@ logged = { $asked ->
    *[other] C’est noté. On demande à { $asked } personnes si elles étaient avec vous.
 }
 logged-in = C’est avec vos heures de { $year }.
+logged-in-theirs = C’est avec ses heures de { $year }.
 changed = Cette entrée a été modifiée ailleurs après l’ouverture de cette page.
 gone = Cette entrée n’existe plus ou ne compte plus : rien n’a donc été enregistré.
 sent-before = Cette entrée avait déjà été enregistrée, puis elle a été modifiée, supprimée ou retirée du compte : rien n’a donc été enregistré cette fois. Pour la noter comme une nouvelle entrée, enregistrez de nouveau.
 on-hold = Tant que votre adhésion est en suspens, vous ne pouvez pas noter d’heures. Ce que vous avez noté avant est toujours là.
 day-missing = Indiquez le jour.
-day-unread = Indiquez de nouveau le jour.
-day-long-ago = Indiquez un jour de { $year } ou d’après.
-day-future = Ce jour n’est pas encore arrivé. Indiquez aujourd’hui ou un jour précédent.
 start-unread = Indiquez de nouveau l’heure de début, ou laissez-la vide.
 start-future = Cette heure de début n’est pas encore arrivée. Indiquez-en une plus tôt.
 length-missing = Indiquez combien de temps cela a pris.
@@ -81,10 +74,10 @@ logged-by = Noté par { $name }
 logged-by-somebody = Noté par une personne qui peut admettre de nouveaux membres
 changed-since = Modifié depuis
 does-not-count = Ne compte pas
-struck-by = { $name } l’a retiré du compte le { DATETIME($struck, dateStyle: "long") } :
-struck-by-somebody = Retiré du compte le { DATETIME($struck, dateStyle: "long") } :
-put-back-by = { $name } l’a remis dans le compte le { DATETIME($back, dateStyle: "long") }.
-put-back-by-somebody = Remis dans le compte le { DATETIME($back, dateStyle: "long") }.
+struck-by = { $name } l’a retiré du compte le { $day } :
+struck-by-somebody = Retiré du compte le { $day } :
+put-back-by = { $name } l’a remis dans le compte le { $day }.
+put-back-by-somebody = Remis dans le compte le { $day }.
 struck-lately = { $struck ->
     [one] Une de vos entrées ne compte plus.
    *[other] { $struck } de vos entrées ne comptent plus.
@@ -117,11 +110,9 @@ put-back = Compter de nouveau
 log-for-them = Noter des heures à sa place
 log-for-them-note = C’est pour un membre qui ne note pas ses propres heures. L’entrée dit que vous l’avez notée, et cette personne peut la modifier ou la supprimer.
 theirs-on-hold = Cette adhésion est en suspens : aucune heure ne peut donc y être notée.
-name = Nom
 open-short = Lieu ouvert
 share = La part de cette année
 left-first = Les membres à qui il reste quelque chose à faire viennent en premier.
 share-unknown = « — » signifie que les heures notées ici ne permettent pas de le savoir.
 share-note = La part de cette année ne tient compte que des heures notées ici. Ceci dépend aussi d’une chose qui n’est pas conservée ici :
-as-of = Au { $day }
 print-note = Pour apporter ce tableau à une réunion, imprimez cette page.

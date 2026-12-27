@@ -8,6 +8,7 @@ import { Input } from '@fairgarden/design/forms/input'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { advisorsOf } from '@fairgarden/members/lib/advisors'
 import { confirmerOf } from '@fairgarden/members/lib/confirmer'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { LONGEST } from '@fairgarden/members/lib/member-list'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
@@ -30,6 +31,7 @@ const SAID: Record<string, { status: 'success' | 'danger'; title: ReactNode }> =
 
 /** Who helps the organization from outside it, for whoever lets people in: ending it, and asking somebody else to. */
 export default async function AdvisorsPage({ params, searchParams }: PageProps & { searchParams: Promise<{ said?: string }> }) {
+  const { locale } = await params
   const { site, place } = await confirmerOf(params, '/advisors')
   const [advisors, { said }] = await Promise.all([advisorsOf(site.tenant), searchParams])
   const notice = said && Object.hasOwn(SAID, said) ? SAID[said] : undefined
@@ -49,7 +51,7 @@ export default async function AdvisorsPage({ params, searchParams }: PageProps &
                     <bdi>{email}</bdi>
                   </IndexRowDek>
                 ) : null}
-                <IndexRowMeta>{since ? <LocaleAdvisors.Since since={since} /> : invitedAt ? <LocaleAdvisors.InvitedOn invited={invitedAt} /> : null}</IndexRowMeta>
+                <IndexRowMeta>{since ? <LocaleAdvisors.Since day={dayIn(locale, since)} /> : invitedAt ? <LocaleAdvisors.InvitedOn day={dayIn(locale, invitedAt)} /> : null}</IndexRowMeta>
                 <form action={end.bind(null, place, id)} className={styles.end}>
                   <Button type="submit" size="sm" id={`end-${id}`} aria-labelledby={`end-${id} advisor-${id}`}>
                     <LocaleAdvisors.End />

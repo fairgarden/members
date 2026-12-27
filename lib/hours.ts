@@ -37,7 +37,7 @@ export interface Entry extends Written {
 const hash = (...parts: (string | number | null)[]): string => createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 
 /** The same ID each time for the same. */
-export const idFrom = (...parts: string[]): string => hash(...parts).replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, '$1-$2-8$3-8$4-$5')
+const idFrom = (...parts: string[]): string => hash(...parts).replace(/^(.{8})(.{4}).(.{3}).(.{3})(.{12}).*$/, '$1-$2-8$3-8$4-$5')
 
 const said = ({ day, startedAt, minutes, kind, what }: Written) => [day, startedAt?.slice(0, 5) ?? null, minutes, kind, what] as const
 

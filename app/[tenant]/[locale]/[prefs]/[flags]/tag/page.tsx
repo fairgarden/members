@@ -3,6 +3,7 @@ import { Button } from '@fairgarden/design/actions/button'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import type from '@fairgarden/design/utils/type.module.css'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { monthIn } from '@fairgarden/members/lib/hours-written'
 import { idHref } from '@fairgarden/members/lib/href'
 import { nameToAnybody } from '@fairgarden/members/lib/meetings'
 import { memberInStanding, type PageProps } from '@fairgarden/members/lib/member-page'
@@ -22,7 +23,8 @@ export default async function TagPage({ params }: PageProps) {
   const { site, place, member } = await memberInStanding(params, '/tag')
   const [name, brand] = [nameToAnybody(member), await brandOf(site, place)]
   return (
-    <Page title={<Locale.NameTag />} lede={<Locale.NameTagLede />}>
+    // Without an address there is no code to say anything of.
+    <Page title={<Locale.NameTag />} lede={name && member.username ? <Locale.NameTagLede /> : undefined}>
       {name && member.username ? (
         <>
           <Stack>
@@ -34,7 +36,7 @@ export default async function TagPage({ params }: PageProps) {
               <bdi>{name}</bdi>
             </h2>
             <p>
-              <LocaleTag.Since joined={member.joinedAt} />
+              <LocaleTag.Since month={monthIn(place.locale ?? 'en', member.joinedAt)} />
             </p>
           </Stack>
           <Section title={<LocaleTag.WhatTheySee />}>

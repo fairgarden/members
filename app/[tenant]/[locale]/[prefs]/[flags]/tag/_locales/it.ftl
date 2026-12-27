@@ -1,6 +1,6 @@
 ## A member's own tag
 
-since = Membro da { DATETIME($joined, month: "long", year: "numeric") }
+since = Membro da { $month }
 to-wear = Chi controlla i dati delle persone prepara il cartellino da indossare, e lei può chiedergliene uno.
 copy-address = Copia l’indirizzo
 address-copied = Indirizzo copiato.

@@ -1,21 +1,15 @@
 hours-in-year = Horas de voluntariado en { $year }
-other-years = Otros años
 
 ## How the hours stand against what the organization's documents ask
 
 what-is-asked = Lo que pide su organización
-so-far = { $done } de { $needed }
 so-far-alone = { $done } hasta ahora
 over = Es más de lo que se pide.
 depends-on = Esto depende también de algo que no se guarda aquí: { $facts }.
 depends-on-something = Esto depende también de algo que no se guarda aquí.
-no-reason = Los documentos dicen que no. No dicen por qué.
 hours-asked = Las horas que se piden
-not-kept = También se pide, pero no se guarda aquí
 not-kept-note = Aquí no se puede ver si usted ya cumplió con esto.
 not-kept-note-theirs = Aquí no se puede ver si esta persona ya cumplió con esto.
-who-asks = La organización decide lo que pide.
-unchecked = Ahora mismo no se puede comprobar lo que pide su organización. Inténtelo más tarde.
 
 ## What somebody is asked, whom another member says was there
 
@@ -26,6 +20,7 @@ change-length-note = ¿Estuvo más tiempo, o menos? Cámbielo primero.
 add-to-mine = Agregar a mis horas
 was-not-there = No estuve allí
 added = Se agregó a sus horas.
+added-in = Se agregó a sus horas de { $year }.
 not-added = No se registró nada a su nombre.
 already-added = Usted ya había agregado esto a sus horas.
 
@@ -52,14 +47,12 @@ logged = { $asked ->
    *[other] Registrado. Se les pregunta a { $asked } personas si estuvieron con usted.
 }
 logged-in = Está con sus horas de { $year }.
+logged-in-theirs = Está con las horas de esta persona de { $year }.
 changed = Esta entrada se cambió en otro lugar después de que usted abrió esta página.
 gone = Esa entrada ya no está o ya no cuenta, así que no se guardó nada.
 sent-before = Esto ya se guardó antes, y desde entonces se cambió, se eliminó o se quitó de la cuenta, así que ahora no se guardó nada. Para registrarlo como una entrada nueva, guarde de nuevo.
 on-hold = Mientras su membresía esté en pausa, usted no puede registrar horas. Lo que registró antes sigue aquí.
 day-missing = Indique el día.
-day-unread = Indique el día de nuevo.
-day-long-ago = Indique un día de { $year } o posterior.
-day-future = Ese día todavía no ha llegado. Indique hoy o un día anterior.
 start-unread = Indique de nuevo la hora de inicio o déjela vacía.
 start-future = Esa hora de inicio todavía no ha llegado. Indique una anterior.
 length-missing = Indique cuánto tiempo tomó.
@@ -81,10 +74,10 @@ logged-by = Registrado por { $name }
 logged-by-somebody = Registrado por alguien que puede admitir a nuevos miembros
 changed-since = Cambiado después
 does-not-count = No cuenta
-struck-by = { $name } lo quitó de la cuenta el { DATETIME($struck, dateStyle: "long") }:
-struck-by-somebody = Se quitó de la cuenta el { DATETIME($struck, dateStyle: "long") }:
-put-back-by = { $name } volvió a incluirlo el { DATETIME($back, dateStyle: "long") }.
-put-back-by-somebody = Se volvió a incluir el { DATETIME($back, dateStyle: "long") }.
+struck-by = { $name } lo quitó de la cuenta el { $day }:
+struck-by-somebody = Se quitó de la cuenta el { $day }:
+put-back-by = { $name } volvió a incluirlo el { $day }.
+put-back-by-somebody = Se volvió a incluir el { $day }.
 struck-lately = { $struck ->
     [one] Una de sus entradas ya no cuenta.
    *[other] { $struck } de sus entradas ya no cuentan.
@@ -117,11 +110,9 @@ put-back = Volver a contarla
 log-for-them = Anotarle horas
 log-for-them-note = Esto es para un miembro que no registra sus propias horas. La entrada dice que la registró usted, y esa persona puede cambiarla o eliminarla.
 theirs-on-hold = Esta membresía está en pausa, así que no se le pueden anotar horas.
-name = Nombre
 open-short = Abrir el espacio
 share = La parte de este año
 left-first = Primero aparecen los miembros a quienes todavía les queda algo por hacer.
 share-unknown = «—» significa que no se puede saber por las horas de aquí.
 share-note = La parte de este año se basa solo en las horas registradas aquí. Esto depende también de algo que no se guarda aquí:
-as-of = Al { $day }
 print-note = Para llevar esta tabla a una reunión, imprima esta página.

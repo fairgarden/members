@@ -1,21 +1,15 @@
 hours-in-year = ساعات التطوع في { $year }
-other-years = سنوات أخرى
 
 ## How the hours stand against what the organization's documents ask
 
 what-is-asked = ما تطلبه منظمتك
-so-far = { $done } من { $needed }
 so-far-alone = { $done } حتى الآن
 over = هذا أكثر من المطلوب.
 depends-on = يتوقف هذا أيضًا على أمر لا يُسجَّل هنا: { $facts }.
 depends-on-something = يتوقف هذا أيضًا على أمر لا يُسجَّل هنا.
-no-reason = الوثائق تقول لا، ولا تذكر السبب.
 hours-asked = الساعات المطلوبة
-not-kept = مطلوب أيضًا، لكنه لا يُسجَّل هنا
 not-kept-note = لا يمكن أن يُعرف هنا هل أتممت هذا.
 not-kept-note-theirs = لا يمكن أن يُعرف هنا هل أتمّ هذا العضو ذلك.
-who-asks = المنظمة هي التي تقرر ما تطلبه.
-unchecked = لا يمكن التحقق الآن مما تطلبه منظمتك. حاول مرة أخرى لاحقًا.
 
 ## What somebody is asked, whom another member says was there
 
@@ -26,6 +20,7 @@ change-length-note = هل بقيت مدة أطول أو أقصر؟ غيّرها 
 add-to-mine = إضافة إلى ساعاتي
 was-not-there = لم أكن هناك
 added = أُضيف إلى ساعاتك.
+added-in = أُضيف إلى ساعاتك في { $year }.
 not-added = لم يُسجَّل شيء باسمك.
 already-added = سبق أن أضفت هذا إلى ساعاتك.
 
@@ -55,14 +50,12 @@ logged = { $asked ->
    *[other] تم التسجيل. يُسأل { $asked } شخص هل كانوا معك.
 }
 logged-in = هو ضمن ساعاتك في { $year }.
+logged-in-theirs = هو ضمن ساعاته في { $year }.
 changed = تغيّر هذا التسجيل في مكان آخر بعد أن فتحت هذه الصفحة.
 gone = لم يعد هذا التسجيل موجودًا، أو لم يعد يُحتسب، لذلك لم يُحفظ شيء.
 sent-before = سبق حفظ هذا، ثم تغيّر أو حُذف أو أُخرج من الحساب، لذلك لم يُحفظ شيء الآن. لتسجيله تسجيلًا جديدًا، احفظ مرة أخرى.
 on-hold = ما دامت عضويتك موقوفة مؤقتًا، لا يمكنك تسجيل ساعات. ما سجّلته من قبل لا يزال هنا.
 day-missing = أدخل اليوم.
-day-unread = أدخل اليوم مرة أخرى.
-day-long-ago = أدخل يومًا في { $year } أو بعدها.
-day-future = لم يأتِ ذلك اليوم بعد. أدخل اليوم الحالي أو يومًا قبله.
 start-unread = أدخل وقت البدء مرة أخرى، أو اتركه فارغًا.
 start-future = لم يأتِ ذلك الوقت بعد. أدخل وقتًا أبكر.
 length-missing = أدخل كم استغرق ذلك.
@@ -84,10 +77,10 @@ logged-by = سجّله { $name }
 logged-by-somebody = سجّله أحد من يمكنهم قبول أعضاء جدد
 changed-since = تغيّر بعد ذلك
 does-not-count = لا يُحتسب
-struck-by = أخرجه { $name } من الحساب في { DATETIME($struck, dateStyle: "long") }:
-struck-by-somebody = أُخرج من الحساب في { DATETIME($struck, dateStyle: "long") }:
-put-back-by = أعاده { $name } إلى الحساب في { DATETIME($back, dateStyle: "long") }.
-put-back-by-somebody = أُعيد إلى الحساب في { DATETIME($back, dateStyle: "long") }.
+struck-by = أخرجه { $name } من الحساب في { $day }:
+struck-by-somebody = أُخرج من الحساب في { $day }:
+put-back-by = أعاده { $name } إلى الحساب في { $day }.
+put-back-by-somebody = أُعيد إلى الحساب في { $day }.
 struck-lately = { $struck ->
     [one] لم يعد أحد تسجيلاتك يُحتسب.
     [two] لم يعد اثنان من تسجيلاتك يُحتسبان.
@@ -126,11 +119,9 @@ put-back = احتسابه من جديد
 log-for-them = تسجيل ساعات عن هذا العضو
 log-for-them-note = هذا لعضو لا يسجّل ساعاته بنفسه. يُذكر في التسجيل أنك من سجّله، ويمكن للعضو تغييره أو حذفه.
 theirs-on-hold = هذه العضوية موقوفة مؤقتًا، لذلك لا يمكن تسجيل ساعات لها.
-name = الاسم
 open-short = فتح المكان
 share = نصيب هذه السنة
 left-first = يأتي أولًا الأعضاء الذين بقي عليهم شيء.
 share-unknown = تعني «—» أن الساعات المسجّلة هنا لا تكفي لمعرفة ذلك.
 share-note = يُحسب نصيب هذه السنة من الساعات المسجّلة هنا فقط. ويتوقف ما يلي أيضًا على أمر لا يُسجَّل هنا:
-as-of = حتى { $day }
 print-note = لأخذ هذا الجدول إلى اجتماع، اطبع هذه الصفحة.

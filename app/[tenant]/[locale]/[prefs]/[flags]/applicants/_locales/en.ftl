@@ -5,8 +5,8 @@ lede = Mark what each of them has done. Whoever has done everything becomes a me
 nobody = Nobody is asking to join right now.
 # Under each name.
 # Variables:
-#   $applied (Date) - The day they asked.
-asked-on = Asked on { DATETIME($applied, dateStyle: "long") }
+#   $day (String) - The day they asked.
+asked-on = Asked on { $day }
 # Variables:
 #   $done (Number) - How many of the things that joining takes they have done.
 #   $all (Number) - How many there are.

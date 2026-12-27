@@ -1,6 +1,6 @@
 lede = Zaznacz, co każda z tych osób już zrobiła. Kto zrobi wszystko, dołącza do społeczności.
 nobody = Teraz nikt nie prosi o przyjęcie.
-asked-on = Prośba z dnia { DATETIME($applied, dateStyle: "long") }
+asked-on = Prośba z dnia { $day }
 progress = Zrobione: { $done } z { $all }
 welcomed = { $name } należy teraz do społeczności.
 declined = Prośba od { $name } została odrzucona.

@@ -1,15 +1,19 @@
 import { Fragment, type ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
+import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { standingOf, type EmailNeed } from '@fairgarden/members/lib/admission'
 import { advisingNow } from '@fairgarden/members/lib/advisors'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import type { Gender } from '@fairgarden/members/lib/gender'
 import { isAskedByFriend } from '@fairgarden/members/lib/friends'
 import { countAsked, minutesOfYear } from '@fairgarden/members/lib/hours'
-import { dayNow, lengthIn, yearOf } from '@fairgarden/members/lib/hours-written'
+import { duesStandOf } from '@fairgarden/members/lib/dues'
+import { shownOf } from '@fairgarden/members/lib/dues-ways'
+import { dayIn, lengthIn, yearNow } from '@fairgarden/members/lib/hours-written'
 import { href, idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
+import { duesHere } from '@fairgarden/members/lib/keeper'
 import { Link } from '@fairgarden/members/lib/link'
 import { listAccess } from '@fairgarden/members/lib/list-access'
 import { claimedOf, metBy } from '@fairgarden/members/lib/meetings'
@@ -19,14 +23,17 @@ import { seenName } from '@fairgarden/members/lib/names'
 import { notHereYet } from '@fairgarden/members/lib/organization'
 import { startingStatus, whoConfirms } from '@fairgarden/members/lib/policy'
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
+import { remindersFor } from '@fairgarden/members/lib/reminders'
 import { isKeptByAdvisor } from '@fairgarden/members/lib/roll-keeper'
 import type { Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
 import { inStanding } from '@fairgarden/members/lib/standing'
+import { DuesLine } from '@fairgarden/members/lib/ui/DuesState'
 import { FriendAsks } from '@fairgarden/members/lib/ui/FriendAsks'
 import { HoursLine } from '@fairgarden/members/lib/ui/HoursLine'
 import { LanguageSwitch } from '@fairgarden/members/lib/ui/LanguageSwitch'
 import { MembershipFacts } from '@fairgarden/members/lib/ui/MembershipFacts'
+import { Reminders } from '@fairgarden/members/lib/ui/Reminders'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { PolicyNote } from '@fairgarden/members/lib/ui/PolicyNote'
 import { Requirements } from '@fairgarden/members/lib/ui/Requirements'
@@ -34,6 +41,7 @@ import { askedIn } from '@fairgarden/members/lib/unread'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 import { Locale } from './_locales'
 import { join, stopAdvising, withdraw } from './actions'
+import { away as putAway } from './reminders/actions'
 import { SentNotice } from './roll/_ui/InvitationNotices'
 import { NotHereYet } from './roll/_ui/NotHereYet'
 import { NotOpen, SetUp } from './roll/_ui/SetUp'
@@ -112,7 +120,7 @@ async function JoinPage({
         status ? (
           <Locale.JoinLede status={status} />
         ) : application ? (
-          <Locale.AskedToJoin applied={application.appliedAt} />
+          <Locale.AskedToJoin day={dayIn(place.locale ?? 'en', application.appliedAt)} />
         ) : requirements.length > 0 && !email ? (
           <Locale.JoinAsksLede />
         ) : undefined
@@ -120,7 +128,7 @@ async function JoinPage({
     >
       <ErrorAlert error={search.error} />
       {turnedDownAt ? (
-        <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<Locale.TurnedDown declined={turnedDownAt} />}>
+        <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<Locale.TurnedDown day={dayIn(place.locale ?? 'en', turnedDownAt)} />}>
           <Locale.TurnedDownNote />
         </Alert>
       ) : null}
@@ -306,14 +314,16 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   if (advisor) return <AdvisorPage site={site} place={place} name={advisor.name} search={search} gender={gender} who={session.email ?? session.name} />
   if (!member) return <JoinPage site={site} place={place} session={session} search={search} gender={gender} />
 
-  const [advising, confirms, minutes, asked, claimed, met, isFriendAsking] = await Promise.all([
+  const [advising, confirms, minutes, asked, claimed, met, isFriendAsking, dues, reminders] = await Promise.all([
     advisingNow(site.tenant),
     isConfirmer(tenant),
-    minutesOfYear(site.tenant, member.sub, yearOf(dayNow())),
+    minutesOfYear(site.tenant, member.sub, yearNow()),
     inStanding(member) ? countAsked(site.tenant, member.sub) : 0,
     inStanding(member) ? claimedOf(site.tenant, member.sub) : [],
     metBy(site.tenant, member.sub),
     inStanding(member) && (await listAccess(tenant)).isOpen ? isAskedByFriend(site.tenant, member.sub) : false,
+    duesHere(tenant).then(async (said) => said && shownOf((await duesStandOf(site.tenant, member, said)).stand)),
+    inStanding(member) ? remindersFor(site, member) : [],
   ])
   const [waiting, away] = confirms ? await Promise.all([countApplications(site.tenant), notHereYet(site.tenant)]) : [0, []]
 
@@ -321,11 +331,26 @@ export default async function Home({ params, searchParams }: PageProps & { searc
     <Page title={<Locale.Membership />} lede={nameOf(member)}>
       <ErrorAlert error={search.error} />
       <SentNotice sent={search.sent} failed={search.failed} />
+      {/* In what stands in for this page as well, as all of these are. */}
+      <Reminders
+        reminders={reminders}
+        locale={locale}
+        away={(id, button) => (
+          <form action={putAway.bind(null, place, id)}>
+            <input type="hidden" name="whose" value={member.id} autoComplete="off" />
+            {button}
+          </form>
+        )}
+      />
       <MembershipFacts status={member.status} joinedAt={member.joinedAt} roles={member.roles} />
       <Note>
-        <Locale.MembershipNote />
+        <Locale.MembershipNote />{' '}
+        <TextLink render={<Link href="/status" />}>
+          <Locale.SeeYourStatus />
+        </TextLink>
       </Note>
       <HoursLine sum={<Locale.HoursThisYear length={lengthIn(locale, minutes)} />} isAsked={asked > 0} />
+      {dues ? <DuesLine {...dues} /> : null}
       {/* These three have a place in what stands in for this page too: they are there from the start, and move nothing as they come. */}
       <DidYouMeet claimed={claimed} action={sayWhetherMet.bind(null, place)} again={href('/', place)} />
       {isFriendAsking ? <FriendAsks /> : null}

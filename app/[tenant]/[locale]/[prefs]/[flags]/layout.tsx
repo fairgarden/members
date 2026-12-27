@@ -13,7 +13,12 @@ import { href, idHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import { listAccess } from '@fairgarden/members/lib/list-access'
 import { calledBy } from '@fairgarden/members/lib/listing'
-import { claimedOf, metBy } from '@fairgarden/members/lib/meetings'
+import { duesStandOf } from '@fairgarden/members/lib/dues'
+import { shownOf } from '@fairgarden/members/lib/dues-ways'
+import { dayNow, yearOf } from '@fairgarden/members/lib/hours-written'
+import { duesHere, isKeeper } from '@fairgarden/members/lib/keeper'
+import { remindersFor } from '@fairgarden/members/lib/reminders'
+import { claimedOf, metBy, nameToAnybody } from '@fairgarden/members/lib/meetings'
 import { brandOf } from '@fairgarden/members/lib/site-brand'
 import { Frame } from '@fairgarden/members/lib/ui/Frame'
 import { nameOf } from '@fairgarden/members/lib/members'
@@ -68,13 +73,16 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
   const place: Place = { tenant: String(params.tenant), locale }
   const { site, session, member } = await viewerOf(place.tenant)
   const answers = member && inStanding(member) ? member : undefined
-  const [confirms, administers, { isOpen: seesList }, asked, claimed, met] = await Promise.all([
+  const [confirms, administers, { isOpen: seesList }, asked, claimed, met, dues, keepsDues, reminders] = await Promise.all([
     isConfirmer(place.tenant),
     isAdministrator(place.tenant),
     listAccess(place.tenant),
     answers ? countAsked(site.tenant, answers.sub) : 0,
     answers ? claimedOf(site.tenant, answers.sub) : [],
     member ? metBy(site.tenant, member.sub) : [],
+    duesHere(place.tenant).then(async (said) => (said && member ? shownOf((await duesStandOf(site.tenant, member, said)).stand) : null)),
+    isKeeper(place.tenant),
+    answers ? remindersFor(site, answers) : [],
   ])
   const isFriendAsking = answers && seesList ? await isAskedByFriend(site.tenant, answers.sub) : false
   return (
@@ -91,7 +99,7 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
             brand={await brandOf(site, place)}
             member={
               member
-                ? { name: nameOf(member), id: member.id, goesBy: calledBy(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles, confirms, seesList, isAsked: asked > 0, claimed, isFriendAsking, met: met.filter(({ isConfirmed }) => !isConfirmed) }
+                ? { name: nameOf(member), id: member.id, goesBy: calledBy(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles, confirms, seesList, isAsked: asked > 0, claimed, isFriendAsking, met: met.filter(({ isConfirmed }) => !isConfirmed), hasTag: member.username !== null && nameToAnybody(member) !== null, dues, keepsDues, reminders }
                 : null
             }
             administers={administers}
