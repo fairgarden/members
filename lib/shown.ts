@@ -2,7 +2,8 @@ import { cookies } from 'next/headers'
 import { completeShowing } from './auth.ts'
 import { href, type Place } from './href.ts'
 import { LANGUAGE_TAGS } from './languages.ts'
-import { findMember, keepShown } from './members.ts'
+import { withoutValues } from './log.ts'
+import { rememberSignIn } from './people.ts'
 import { currentSession, type Flow } from './session.ts'
 import type { Site } from './site.ts'
 
@@ -62,24 +63,29 @@ export const languageLeft = (site: Site, tenant: string, referrer: string | null
 
 /** Take what came back, and say where to send the browser. */
 export const finishShowing = async (site: Site, { tenant, locale, search, flow }: { tenant: string; locale: string | undefined; search: string; flow: Flow }): Promise<string> => {
-  const session = await currentSession(site)
   const error = new URLSearchParams(search).get('error')
-  // Nobody is here any more. At their profile they would be signed in as whoever the id service has now, without a word: home says what became of what they chose.
-  if (!session) return `${site.url}/${error ? (error === 'access_denied' ? '' : '?error=unknown') : '?error=session_ended'}`
+  const ENDED = `${site.url}/?error=session_ended`
   const back = async (told?: NotShown) => {
     await tellOfShowing(site, told)
     return profileAt(site, { tenant, locale })
   }
 
+  const session = await currentSession(site).catch((failure: unknown) => {
+    console.error('[members] who asked what to show the other members could not be looked up', withoutValues(failure))
+    return null
+  })
+  // Their profile says that something is wrong here, and once it is not, what came of this.
+  if (session === null) return back('unfinished')
+  // Nobody is here any more. At their profile they would be signed in as whoever the id service has now, without a word: home says what became of what they chose.
+  if (!session) return error ? `${site.url}/${error === 'access_denied' ? '' : '?error=unknown'}` : ENDED
   if (error) return back(error === 'access_denied' ? undefined : 'refused')
   try {
-    const { sub, shownEmail, shownPhone } = await completeShowing(site, search, flow)
-    if (sub !== session.sub) return await back('someone-else')
-    // Only a member has any others to show it to.
-    if (await findMember(site.tenant, sub)) await keepShown(site.tenant, sub, { shownEmail, shownPhone })
-    return await back()
+    const { came, told } = await completeShowing(site, search, flow)
+    if (came.sub !== session.sub) return await back('someone-else')
+    // Only a member has any others to show it to. Where they were signed out on the way back, so they are here.
+    return (await rememberSignIn(site.tenant, came, told)) ? await back() : ENDED
   } catch (failure) {
-    console.error('[members] asking what to show the other members failed', failure)
+    console.error('[members] asking what to show the other members failed', withoutValues(failure))
     return back('unfinished')
   }
 }

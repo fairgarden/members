@@ -50,7 +50,7 @@ export default async function RemindersPage({ params }: PageProps) {
         }
         meetings={<DidYouMeet claimed={claimed} action={sayWhetherMet.bind(null, place)} again={again} />}
       />
-      <NotConfirmedYet met={met} action={takeBack.bind(null, place)} again={again} />
+      <NotConfirmedYet met={met} action={takeBack.bind(null, place, 'reminders')} again={again} />
     </Page>
   )
 }

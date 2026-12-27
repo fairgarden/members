@@ -12,7 +12,7 @@ const entry = (day: string, minutes: number, kind: HoursKind = 'work', struckAt:
 
 describe('an entry as it is written down', () => {
   it('is the day, when it started, how long it was, what and of which kind', () => {
-    expect(writtenIn(typed({ start: '13:15', hours: '1', minutes: '30', what: '  Swept the path\r\nand the steps \0', kind: 'open' }), NOW)).toEqual({
+    expect(writtenIn(typed({ start: '13:15', hours: '1', minutes: '30', what: '  Swept \u202Ethe path\r\nand \u2067the steps\u2069 \0', kind: 'open' }), NOW)).toEqual({
       entry: { day: '2026-12-24', startedAt: '13:15', minutes: 90, kind: 'open', what: 'Swept the path\nand the steps' },
     })
     // When it started need not be said, and other work is what is picked already.

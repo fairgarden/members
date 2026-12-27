@@ -68,7 +68,7 @@ export default defineConfig({
         MEMBERS_PORT: '3120',
         FG_MEMBERS_URL: MEMBERS,
         FG_MEMBERS_DATA_DIR: 'e2e/.data',
-        FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54420',
+        FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30420',
       },
     },
     {
@@ -84,7 +84,7 @@ export default defineConfig({
         FG_MEMBERS_URL: CLUB,
         FG_MEMBERS_PROCEDURE_URL: `${MOCK_ID}/procedure`,
         FG_MEMBERS_DATA_DIR: 'e2e/.club',
-        FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54422',
+        FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422',
         E2E_POLICY: 'examples/admission',
         // And shows its list of members to fewer than all of them.
         E2E_POLICY_MORE: 'e2e/documents',
@@ -94,8 +94,8 @@ export default defineConfig({
       },
     },
     ...[
-      { url: STARTING, id: 'starting', port: '3123', database: '54423' },
-      { url: HELPED, id: 'helped', port: '3124', database: '54424' },
+      { url: STARTING, id: 'starting', port: '3123', database: '30423' },
+      { url: HELPED, id: 'helped', port: '3124', database: '30424' },
     ].map(({ url, id, port, database }) => ({
       command: 'node e2e/serve.ts',
       url,

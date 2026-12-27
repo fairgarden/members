@@ -8,7 +8,7 @@ import { arrived, goRefer, join, signIn, test, uniqueEmail } from './people'
 /** Going by documents that ask for hours: see e2e/documents. */
 const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
-const DATABASE = '54422'
+const DATABASE = '30422'
 
 /** Somebody the club has already. */
 const add = (email: string, ...more: string[]) =>

@@ -2,9 +2,10 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { makeAdvisor } from '@fairgarden/members/lib/advisors'
 import { reviewClaims } from '@fairgarden/members/lib/claims-reviews'
 import { db } from '@fairgarden/members/lib/db'
-import { admitMember, refreshMember, updateProfile } from '@fairgarden/members/lib/members'
+import { admitMember, updateProfile } from '@fairgarden/members/lib/members'
 import { useDatabase } from './helpers/database'
 import { TENANT, useIssuer } from './helpers/issuer'
+import { signsIn } from './helpers/signing-in'
 
 describe('claims reviews from the id service', () => {
   useDatabase()
@@ -12,7 +13,7 @@ describe('claims reviews from the id service', () => {
 
   beforeAll(async () => {
     await admitMember(TENANT, { sub: 'member-1', email: 'one@example.com', name: 'Member One', status: 'active' })
-    await refreshMember(TENANT, 'member-1', { name: 'Uno', nickname: 'Uno', shownEmail: 'uno@example.com', shownPhone: '555' })
+    await signsIn(TENANT, 'member-1', { name: 'Uno', nickname: 'Uno', shownEmail: 'uno@example.com', shownPhone: '555' })
     await updateProfile(TENANT, 'member-1', { bio: 'Private, never released.' })
   })
 

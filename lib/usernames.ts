@@ -1,19 +1,42 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, ne, or } from 'drizzle-orm'
 import { db, type Executor } from './db.ts'
 import type { Member } from './members.ts'
 import { members, usernames } from './schema.ts'
 import { isTaken, looksOf, usernameIn } from './username.ts'
 
+/** The address here by a username of the id service's; null where it has none, as one that a page here has. */
+const addressBy = (told: string): string | null => {
+  const username = usernameIn(told)
+  return username === undefined || isTaken(username) ? null : username
+}
+
 /**
- * Keep the username the id service said somebody has: undefined, as one says
- * that knows of none, changes nothing. One they had before still leads to
- * them. One that is the address of a page here is none here.
+ * A member's row, for a transaction that has them to itself. Where they are
+ * about to get a username, with the row of whoever has it now and is to lose
+ * it: the two by their `sub`, so that two who swap theirs don't wait for each
+ * other (`revocations.ts`).
  */
-export const keepUsername = async (tenant: string, sub: string, told: string | null | undefined, within?: Executor): Promise<void> => {
-  if (told === undefined) return
+export const takeRow = async (tx: Executor, tenant: string, sub: string, told?: string | null): Promise<Member | undefined> => {
+  const username = told ? addressBy(told) : null
+  const rows = await tx
+    .select()
+    .from(members)
+    .where(and(eq(members.tenant, tenant), or(eq(members.sub, sub), username === null ? undefined : eq(members.username, username))))
+    .orderBy(members.sub)
+    .for('no key update')
+  return rows.find((row) => row.sub === sub)
+}
+
+/**
+ * Keep the username the id service said a member has. One they had before
+ * still leads to them. One that is the address of a page here is none here.
+ * That they have none now is not for here: whoever has one keeps it, but where
+ * it would say a name they did not choose (`people.ts`). For the same reason it
+ * can be one that leads to them and that nobody is told their name by.
+ */
+export const keepUsername = async (tenant: string, sub: string, told: string, within?: Executor, { isTold = true } = {}): Promise<void> => {
   const database = within ?? (await db())
-  const read = told === null ? undefined : usernameIn(told)
-  const username = read === undefined || isTaken(read) ? null : read
+  const username = addressBy(told)
   const theirs = and(eq(members.tenant, tenant), eq(members.sub, sub))
   if (username !== null) {
     // Whose it is, is the id service's to say: where it says somebody else now, it is theirs.
@@ -23,7 +46,7 @@ export const keepUsername = async (tenant: string, sub: string, told: string | n
       .onConflictDoUpdate({ target: [usernames.tenant, usernames.username], set: { sub } })
     await database.update(members).set({ username: null }).where(and(eq(members.tenant, tenant), eq(members.username, username), ne(members.sub, sub)))
   }
-  await database.update(members).set({ username }).where(theirs)
+  await database.update(members).set({ username: isTold ? username : null }).where(theirs)
 }
 
 /**

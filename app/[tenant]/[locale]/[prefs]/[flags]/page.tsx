@@ -20,7 +20,7 @@ import { notHereYet } from '@fairgarden/members/lib/organization'
 import { newcomersTime, startingStatus, whoConfirms } from '@fairgarden/members/lib/policy'
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
 import { isKeptByAdvisor } from '@fairgarden/members/lib/roll-keeper'
-import type { Session } from '@fairgarden/members/lib/session'
+import { wantedPage, type Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { Events } from '@fairgarden/members/lib/ui/Events'
@@ -52,12 +52,22 @@ const ERRORS: Record<string, ReactNode> = {
   access_denied: <Locale.ErrorAccessDenied />,
   expired: <Locale.ErrorExpired />,
   sign_in_failed: <Locale.ErrorSignInFailed />,
+  ended_meanwhile: <Locale.ErrorEndedMeanwhile />,
   referral_unavailable: <Locale.ErrorReferralUnavailable />,
   unavailable: <Locale.JoiningUnavailable />,
   kept_for_later: <Locale.ErrorKeptForLater />,
   session_ended: <Locale.ShowingUnfinished />,
+  signed_out_here: <Locale.SignedOutHere />,
+  signed_out: <Locale.ErrorSignedOut />,
+  signed_out_form: <Locale.ErrorSignedOutForm />,
   unreachable: <Locale.AccountUnreachable />,
 }
+
+/** Which of them are about a session that is over, and say so first. */
+const SIGNED_OUT = ['session_ended', 'signed_out_here', 'signed_out', 'signed_out_form']
+
+/** After which of them signing in goes on to the page that somebody was on, or on the way to. */
+const GOES_ON = ['ended_meanwhile', 'signed_out', 'signed_out_form']
 
 /** What members itself asks before someone joins, in the page's language; the organization's own requirements are in its words. */
 const EMAIL_NEEDS: Record<EmailNeed, ReactNode> = {
@@ -76,9 +86,20 @@ function ErrorAlert({ error }: { error?: string }) {
     <Alert
       status="warning"
       statusLabel={<Locale.StatusWarning />}
-      title={error === 'session_ended' ? <Locale.YouAreSignedOut /> : <Locale.ErrorTitle />}
+      title={SIGNED_OUT.includes(error) ? <Locale.YouAreSignedOut /> : <Locale.ErrorTitle />}
     >
       {ERRORS[error] ?? <Locale.ErrorUnknown />}
+    </Alert>
+  )
+}
+
+/** The same for somebody signed in. Who was signed out has signed in since, and loads this page anew: perhaps on the way back to what they wrote. */
+function SaidSince({ error }: { error?: string }) {
+  if (!error || !SIGNED_OUT.includes(error)) return <ErrorAlert error={error} />
+  if (error !== 'signed_out_form') return null
+  return (
+    <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<Locale.StillWritten />}>
+      <Locale.StillWrittenNote />
     </Alert>
   )
 }
@@ -125,7 +146,7 @@ async function JoinPage({
         ) : undefined
       }
     >
-      <ErrorAlert error={search.error} />
+      <SaidSince error={search.error} />
       {turnedDownAt ? (
         <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<Locale.TurnedDown day={dayIn(place.locale ?? 'en', turnedDownAt)} />}>
           <Locale.TurnedDownNote />
@@ -142,7 +163,7 @@ async function JoinPage({
           )}
         </Note>
       ) : null}
-      <NotConfirmedYet met={met} action={takeBack.bind(null, place)} again={href('/', place)} />
+      <NotConfirmedYet met={met} action={takeBack.bind(null, place, 'home')} again={href('/', place)} />
       {email ? (
         <Stack tight>
           <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.JoinBlockedLede />}>
@@ -236,7 +257,7 @@ async function AdvisorPage({ site, place, name, search, gender, who }: { site: S
   const away = (await isKeptByAdvisor(place.tenant)) ? await notHereYet(site.tenant) : []
   return (
     <Page eyebrow={<bdi>{name}</bdi>} title={<Locale.YouAdvise />} lede={<Locale.YouAdviseLede />}>
-      <ErrorAlert error={search.error} />
+      <SaidSince error={search.error} />
       <SentNotice sent={search.sent} failed={search.failed} />
       {procedure ? (
         <Stack row>
@@ -286,23 +307,39 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   const search = { ...others, referral: askedIn(referral) }
 
   if (!session) {
-    const returnTo = search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/'
+    // Where signing in came to nothing for no fault of theirs, they go on to what they came for.
+    const wanted = search.error && GOES_ON.includes(search.error) ? await wantedPage(site) : undefined
+    const returnTo = wanted ?? (search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/')
     return (
       <Page
         title={<Locale.Welcome gender={gender} />}
         lede={search.referral ? <Locale.WelcomeReferredLede /> : <Locale.WelcomeLede />}
       >
         <ErrorAlert error={search.error} />
+        {search.error === 'signed_out_here' ? (
+          <Stack tight>
+            <Note>
+              <Locale.SignOutThere />
+            </Note>
+            <Stack row>
+              <Button render={<a href={accountHref(site, place)} />} nativeButton={false}>
+                <Locale.GoToAccount />
+              </Button>
+            </Stack>
+          </Stack>
+        ) : null}
         <Stack row>
           <Button
             variant="solid"
             size="lg"
             // A route handler that sends the browser to the id service, so a
             // full navigation rather than a client-side one.
-            render={<a href={signInHref(place, returnTo)} />}
+            // Beside this page where that is the way back to a form that only
+            // the browser has: the id service's own pages would be in between.
+            render={<a href={signInHref(place, returnTo)} target={search.error === 'signed_out_form' ? '_blank' : undefined} />}
             nativeButton={false}
           >
-            <Locale.SignIn />
+            {search.error === 'signed_out_form' ? <Locale.SignInNewTab /> : <Locale.SignIn />}
           </Button>
         </Stack>
         <LanguageSwitch />
@@ -320,7 +357,7 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   const yours = <YourHours site={site} member={member} months={months} month={thisMonth} locale={locale} />
   if (!inStanding(member)) {
     return (
-      <HomeSheet bar={bar} said={<ErrorAlert error={search.error} />}>
+      <HomeSheet bar={bar} said={<SaidSince error={search.error} />}>
         {yours}
         <LatestHours latest={latest} locale={locale} />
         <OnYourPhone />
@@ -341,7 +378,7 @@ export default async function Home({ params, searchParams }: PageProps & { searc
       bar={bar}
       said={
         <>
-          <ErrorAlert error={search.error} />
+          <SaidSince error={search.error} />
           <SentNotice sent={search.sent} failed={search.failed} />
         </>
       }

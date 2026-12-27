@@ -11,6 +11,7 @@ import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { applicationForm, unansweredIn } from '@fairgarden/members/lib/policy'
 import { ApplicationFields } from '@fairgarden/members/lib/ui/ApplicationFields'
+import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
 import { Note, Page, Stack } from '@fairgarden/members/lib/ui/Page'
 import { askedIn } from '@fairgarden/members/lib/unread'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
@@ -56,19 +57,17 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
           <LocaleJoin.LeftNote />
         </Alert>
       ) : null}
-      <form action={handIn.bind(null, place, code ?? null)}>
-        <Stack>
-          <ApplicationFields form={form} values={values} left={left} />
-          <Stack row>
-            <Button type="submit" variant="solid" size="lg">
-              <LocaleJoin.HandIn />
-            </Button>
-          </Stack>
-          <Note>
-            <LocaleJoin.HandInNote />
-          </Note>
+      <KeptForm action={handIn.bind(null, place, code ?? null)} whose={session.sub} signIn={signInHref(place, page)} again={href(page, place)}>
+        <ApplicationFields form={form} values={values} left={left} />
+        <Stack row>
+          <Button type="submit" variant="solid" size="lg">
+            <LocaleJoin.HandIn />
+          </Button>
         </Stack>
-      </form>
+        <Note>
+          <LocaleJoin.HandInNote />
+        </Note>
+      </KeptForm>
     </Page>
   )
 }

@@ -15,14 +15,16 @@ import { useKept } from '@fairgarden/members/lib/ui/kept'
 import { Note } from '@fairgarden/members/lib/ui/Page'
 import { REMINDERS } from '@fairgarden/members/lib/ui/Reminders'
 import { Refused } from '@fairgarden/members/lib/ui/Refused'
+import { useScripted } from '@fairgarden/members/lib/ui/scripted'
 import { useSending } from '@fairgarden/members/lib/ui/sending'
 import type { RemindState } from '../actions'
 import { LocaleReminders } from '../_locales'
 
 /** Whom to remind, in which words, and a line of one's own. Nobody is picked to begin with. */
-export function RemindForm({ action, about, whose, notes, people, signIn, again }: { action: (state: RemindState, form: FormData) => Promise<RemindState>; about: ReminderAbout; whose: string | null; /** What there is to know before picking any. */ notes: readonly ReactNode[]; people: readonly { id: string; name: string | null; /** When, where that was within the month. */ reminded: string | null }[]; signIn: string; again: string }) {
+export function RemindForm({ action, about, whose, notes, people, signIn, again }: { action: (state: RemindState, form: FormData) => Promise<RemindState>; about: ReminderAbout; whose: string; /** What there is to know before picking any. */ notes: readonly ReactNode[]; people: readonly { id: string; name: string | null; /** When, where that was within the month. */ reminded: string | null }[]; signIn: string; again: string }) {
   const { state, came, isFirst, submit, onSubmit, pending } = useSending<RemindState>(action)
-  const { form, first, remember, forget } = useKept(whose && `${whose} reminds ${about}`, { to: came.typed?.to ?? [], words: [came.typed?.words || REMINDER_WORDS[0]], line: [came.typed?.line ?? ''].filter(Boolean) }, state as { saved?: true })
+  const { form, first, remember, forget } = useKept(`${whose} reminds ${about}`, { to: came.typed?.to ?? [], words: [came.typed?.words || REMINDER_WORDS[0]], line: [came.typed?.line ?? ''].filter(Boolean) }, state as { saved?: true })
+  const scripted = useScripted()
   const line = useText(LocaleReminders.YourLine)
   const tooLong = useText(Locale.TooLong, { box: line, most: LONGEST_LINE })
   const wrong = state.wrong?.line && tooLong
@@ -34,13 +36,15 @@ export function RemindForm({ action, about, whose, notes, people, signIn, again 
     told.current = state.at
     return state.wrong?.line ? goToBox(form.current, 'line') : undefined
   }, [state, form])
-  const error = state.error ?? (whose === null ? 'signed-out' : undefined)
+  const { error } = state
   const [open, had] = [people.filter(({ reminded }) => reminded === null), people.filter(({ reminded }) => reminded !== null)]
   const named = (name: string | null) => (name === null ? <Locale.NoName /> : <bdi>{name}</bdi>)
   const missing = state.wrong?.to ? <LocaleReminders.ChooseSomebody /> : undefined
   return (
     <Form
       ref={form}
+      // As in `KeptForm`: a line for one person is not for the next at this browser.
+      autoComplete={scripted ? 'off' : undefined}
       errors={errors}
       action={submit}
       onSubmit={(event) => {
@@ -51,7 +55,7 @@ export function RemindForm({ action, about, whose, notes, people, signIn, again 
       busy={pending}
     >
       {state.sent === undefined ? null : <Alert key={state.at ?? drawnAt} status="success" statusLabel={<Locale.StatusSuccess />} title={<LocaleReminders.RemindersSent count={state.sent} />} />}
-      <input type="hidden" name="whose" value={(isFirst && came.whose) || whose || ''} autoComplete="off" />
+      <input type="hidden" name="whose" value={(isFirst && came.whose) || whose} autoComplete="off" />
       {open.length > 0 ? (
         <Choices id="remind-to" name="to" kind="several" laid="paired" asks={<LocaleReminders.Whom />} note={notes.length > 0 ? notes.map((one, at) => <Fragment key={at}>{at > 0 ? ' ' : null}{one}</Fragment>) : undefined} needs={missing} chosen={first.to} choices={open.map(({ id, name }) => ({ value: id, label: named(name) }))} />
       ) : (
@@ -75,7 +79,7 @@ export function RemindForm({ action, about, whose, notes, people, signIn, again 
           <Choices id="remind-words" name="words" kind="one" asks={<LocaleReminders.WhichWords />} chosen={[first.words[0]]} choices={REMINDER_WORDS.map((one) => ({ value: one, label: REMINDERS[about][one].none }))} />
           <Field name="line">
             <FieldLabel>{line}</FieldLabel>
-            <Input defaultValue={first.line[0] ?? ''} autoComplete="off" />
+            <Input defaultValue={first.line[0] ?? ''} />
             <FieldDescription>
               <LocaleReminders.YourLineNote />
             </FieldDescription>

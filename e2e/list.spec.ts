@@ -2,11 +2,11 @@ import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import pg from 'pg'
-import { arrived, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
+import { arrived, join, MOCK_ID, share, signIn, test, uniqueEmail, untilNextSecond } from './people'
 
 const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
-const DATABASE = '54422'
+const DATABASE = '30422'
 
 /** Somebody the club has already, added the way an organization adds its first members. */
 const add = (email: string, ...more: string[]) =>
@@ -577,7 +577,7 @@ test.describe('a member’s profile', () => {
       await join(beside)
       for (let time = 0; time < 2; time += 1) {
         await save(page)
-        await expect(refusal(page)).toContainText('This page was opened by another member, so nothing was saved.')
+        await expect(refusal(page)).toContainText('This page was opened by somebody else, so nothing was saved.')
         await expect(page.getByLabel('About You')).toHaveValue('Ana’s story')
       }
       await refusal(page).getByRole('link', { name: 'Load the Page Again' }).click()
@@ -640,7 +640,10 @@ test.describe('a member’s profile', () => {
     await isFilled(page)
     await expect(page.getByLabel('About You')).not.toHaveAttribute('aria-invalid', 'true')
     await page.getByLabel('What can you help with?').fill('Bees')
+    // That it is saved can still be said from before, so this waits for its own answer.
+    const answer = page.waitForResponse((response) => response.request().method() === 'POST')
     await save(page)
+    await answer
     await expect(page.getByText('Saved.').first()).toBeVisible()
     await page.reload()
     await expect(page.getByLabel('What can you help with?')).toHaveValue('Bees')
@@ -722,6 +725,8 @@ test.describe('a member’s profile', () => {
     await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
   }
   const answer = async (page: Page) => {
+    // Nobody signs in and says this within one second, but here.
+    await untilNextSecond()
     await page.getByRole('button', { name: 'Continue' }).click()
     await expect(page).toHaveURL('/profile#from-account')
   }
@@ -857,7 +862,7 @@ test.describe('a member’s profile', () => {
     await toAsk(page, 'Change What Is Shown')
     await context.clearCookies({ name: 'fg_members_session' })
     await page.getByRole('button', { name: 'Continue' }).click()
-    await expect(page.getByRole('main').getByRole('status')).toContainText("You're signed out. What you chose is saved in your account. It takes effect here once you sign in again.")
+    await expect(page.getByRole('main').getByRole('status')).toContainText("You're signed out. What you chose is saved in your account. It takes effect here soon, or at the latest when you next sign in.")
     await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
     expect((await context.cookies()).some(({ name }) => name === 'fg_members_session')).toBe(false)
     await page.goto('/auth/login?returnTo=/profile')
@@ -875,7 +880,7 @@ test.describe('a member’s profile', () => {
     for (const tab of [page, beside]) await toAsk(tab)
     await answer(page)
     // They chose, and what came back is not what this browser goes by any more.
-    await expect(fromAccount(page)).toContainText("Your page hasn't changed yet. What you chose is saved in your account. It takes effect here once you sign in again.")
+    await expect(fromAccount(page)).toContainText("Your page hasn't changed yet. What you chose is saved in your account. It takes effect here soon, or at the latest when you next sign in.")
     await expect(fromAccount(page).getByText('Not shown on your page')).toHaveCount(2)
     await beside.getByRole('button', { name: 'Continue' }).click()
     await expect(beside).toHaveURL('/?error=expired')
@@ -923,6 +928,7 @@ test.describe('a member’s profile', () => {
     await signIn(page, email, CLUB, `${CLUB}/`)
     await page.goto(`${CLUB}/profile`)
     await toAsk(page)
+    await untilNextSecond()
     await page.getByRole('button', { name: 'Continue' }).click()
     await expect(fromAccount(page)).toContainText(`${email}, shown on your page again once your membership isn't on hold`)
   })

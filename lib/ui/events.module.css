@@ -110,6 +110,11 @@
   display: none;
 }
 
+/* The tab they leave stays for a frame beside the one they picked: all that is under them would go down by a list, and back. */
+.panel[data-ending-style] {
+  display: none;
+}
+
 /*
  * Over the rest of the page it takes about half of the window, as tall as
  * that is in the reader's own size of text: so many lines, none of them in

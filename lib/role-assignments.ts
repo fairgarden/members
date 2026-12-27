@@ -1,9 +1,12 @@
 import { and, eq } from 'drizzle-orm'
 import { noLongerAdvises } from './advisors.ts'
 import { keepChange } from './changes.ts'
+import { withoutValues } from './log.ts'
 import { operate, Refused } from './operator.ts'
+import { addressNow, settle } from './people.ts'
+import { hold } from './revocations.ts'
 import { applications, members } from './schema.ts'
-import { signInAgain } from './signals.ts'
+import { signsInAgain } from './signals.ts'
 import { resolveSite } from './site.ts'
 
 /**
@@ -47,23 +50,35 @@ export const assignRoles = async (request: Request, tenant: unknown): Promise<Re
   try {
     const member = await operate(request, `give somebody on ${site.tenant} the roles ${JSON.stringify(spec.roles)}`, async (tx) => {
       const isThem = (table: typeof members | typeof applications) => and(eq(table.tenant, site.tenant), eq(table.email, spec.email))
-      const before = await tx.select({ sub: members.sub, status: members.status, roles: members.roles }).from(members).where(isThem(members)).for('update')
-      const found = await tx.update(members).set({ roles: spec.roles, updatedAt: new Date() }).where(isThem(members)).returning()
+      const found = await tx.select({ sub: members.sub }).from(members).where(isThem(members))
       // Nothing is changed, so the token is not used up.
       if (found.length > 1) throw new Refused(404, 'NotFound', `More than one member on ${site.tenant} has signed in with ${spec.email}.`)
-      if (found.length === 1) {
-        await keepChange(tx, 'operator', found[0], before.find(({ sub }) => sub === found[0].sub))
-        return found[0]
+      const nobody = () => new Refused(404, 'NotFound', `Nobody who is a member of ${site.tenant}, or asked to be, has signed in with ${spec.email}.`)
+      const [whom] = found.length === 1 ? found : await tx.select({ sub: applications.sub }).from(applications).where(isThem(applications))
+      if (!whom) throw nobody()
+      const { sub } = whom
+      await hold(tx, site.tenant, sub)
+      const theirs = (table: typeof members | typeof applications) => and(eq(table.tenant, site.tenant), eq(table.sub, sub))
+      // As they are now: whoever asked may have joined just before.
+      const [before] = await tx.select({ status: members.status, roles: members.roles }).from(members).where(theirs(members)).for('no key update')
+      if (before) {
+        const [member] = await tx.update(members).set({ roles: spec.roles, updatedAt: new Date() }).where(theirs(members)).returning()
+        await keepChange(tx, 'operator', member, before)
+        await signsInAgain(tx, site.tenant, sub)
+        return member
       }
-      const [asked] = await tx.delete(applications).where(isThem(applications)).returning()
-      if (!asked) throw new Refused(404, 'NotFound', `Nobody who is a member of ${site.tenant}, or asked to be, has signed in with ${spec.email}.`)
-      const { sub, email, name, referredBy } = asked
+      const [asked] = await tx.delete(applications).where(theirs(applications)).returning()
+      if (!asked) throw nobody()
+      const { email, name, referredBy } = asked
+      // Nobody joins without, whoever has them join: and whoever this is was named by it.
+      if (!(await addressNow(site.tenant, asked, tx)).emailVerified) throw new Refused(404, 'NotFound', `${email} is not verified any more as the address of whoever asked to join with it.`)
       const [made] = await tx.insert(members).values({ tenant: site.tenant, sub, email, name, referredBy, status: 'active', roles: spec.roles }).returning()
+      await settle(tx, site.tenant, sub, {})
       await noLongerAdvises(site.tenant, sub, tx)
       await keepChange(tx, 'operator', made)
+      await signsInAgain(tx, site.tenant, sub)
       return made
     })
-    await signInAgain(site, member.sub)
     return answer(201, {
       apiVersion: VERSION,
       kind: 'RoleAssignment',
@@ -73,7 +88,7 @@ export const assignRoles = async (request: Request, tenant: unknown): Promise<Re
     })
   } catch (error) {
     if (error instanceof Refused) return failure(error.code, error.reason, error.message)
-    console.error('[members] giving somebody roles failed', error)
+    console.error('[members] giving somebody roles failed', withoutValues(error))
     return failure(500, 'InternalError', 'Something went wrong.')
   }
 }

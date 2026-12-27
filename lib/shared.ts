@@ -15,6 +15,20 @@ export interface Shared {
   username?: string | null
 }
 
+/** What this service keeps of what the id service says of somebody, by what it calls each. */
+export type Claim = 'name' | 'email' | keyof Shared
+
+/**
+ * What the id service says of somebody, each of it as it is now: null where
+ * there is none, or they share it no more, and nothing at all of what was not
+ * said. An address that they have yet to prove is theirs is false, whichever
+ * it is.
+ */
+export interface Told extends Shared {
+  name?: string | null
+  email?: string | null | false
+}
+
 /** Asked for only where the id service has them: one from before would turn whoever signs in away for it. Signing in brings what they allowed before, and asks nobody: see `shown.ts`. */
 const SHOWN = ['email_shown', 'phone_shown'] as const
 
@@ -30,13 +44,28 @@ export const scopesFor = (supported: readonly string[] = []): string[] => ['open
 /** A claim that says something: one of nothing but blanks says as much as none. */
 export const textIn = (value: unknown): string | undefined => (typeof value === 'string' ? (seenName(value) ?? undefined) : undefined)
 
-/** The username they go by, as the id service said at this sign-in, which says it with their profile where it knows of them at all. */
-export const usernameFrom = (claims: Readonly<Record<string, unknown>>, supported: readonly string[] = []): string | null | undefined =>
-  textIn(claims.preferred_username) ?? (supported.includes('preferred_username') ? null : undefined)
+/** Which scope each claim comes with. */
+const COMES_WITH = { name: 'profile', nickname: 'profile', preferred_username: 'profile', email: 'email', email_shown: 'email_shown', phone_number_shown: 'phone_shown' } as const
 
-/** What they shared, as the id service said at this sign-in. */
-export const sharedIn = (claims: Readonly<Record<string, unknown>>, supported: readonly string[] = []): Shared => ({
-  nickname: textIn(claims.nickname) ?? (hasShown(supported) ? null : undefined),
-  shownEmail: textIn(claims.email_shown) ?? null,
-  shownPhone: textIn(claims.phone_number_shown) ?? null,
-})
+/**
+ * What an ID token says. One that has no word of something that was asked for
+ * says that there is none, or none that they share: of an id service that has
+ * such a thing to say, by what it says of itself (`claims_supported`). Of
+ * anything else nothing was said, and nothing is emptied by it: neither by a
+ * request for something else, nor by a release that does not know of it.
+ */
+export const toldIn = (claims: Readonly<Record<string, unknown>>, { asked, supported = [] }: { asked: readonly string[]; supported?: readonly string[] }): Told => {
+  const told = (claim: keyof typeof COMES_WITH) => textIn(claims[claim]) ?? (asked.includes(COMES_WITH[claim]) && supported.includes(claim) ? null : undefined)
+  const email = told('email')
+  // The id service says of one that is not proven that there is none, and of one they don't share nothing at all.
+  const isUnproven = 'email' in claims && claims.email_verified !== true
+  return {
+    name: told('name'),
+    nickname: told('nickname'),
+    username: told('preferred_username'),
+    // Only ever one they have proven is theirs, whatever the service sends.
+    email: isUnproven ? false : email,
+    shownEmail: told('email_shown'),
+    shownPhone: told('phone_number_shown'),
+  }
+}

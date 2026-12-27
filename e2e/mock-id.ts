@@ -2,6 +2,7 @@ import { generateKeyPairSync, randomUUID } from 'node:crypto'
 import http from 'node:http'
 import { createRemoteJWKSet, decodeJwt, importJWK, jwtVerify, SignJWT, type JWK } from 'jose'
 import Provider from 'oidc-provider'
+import { sendEvent, type SecurityEvent } from '@fairgarden/policy/signals'
 import { mockProcedure } from './mock-procedure.ts'
 
 /**
@@ -18,6 +19,9 @@ import { mockProcedure } from './mock-procedure.ts'
  * /test/told` is who procedure was told to have sign in again. It takes the
  * word of each service that somebody joins there, and `GET /test/joining` is
  * who does, at which; with `unheard` in the login it answers with an error.
+ * `POST /test/event` has it say what happened to somebody since, as the id
+ * service does: `{ sub, kind, to }`, with the `claims` that are others now. A
+ * sign-in that ended is the last of theirs.
  * Procedure is under `/procedure`: see `mock-procedure.ts`.
  *
  * Whatever login is typed is the account and its email address, and it says
@@ -56,6 +60,9 @@ interface Shares extends Shown {
   username?: boolean | 'once joining'
 }
 const shares = new Map<string, Shares>()
+/** What they share now that is something else than all of that says; and the last sign-in of each. */
+const changed = new Map<string, Record<string, string | boolean | null>>()
+const lastSignIn = new Map<string, string>()
 
 /** Everybody who has ever had a username, by it: it is never anybody else's again. */
 const usernames = new Map<string, string>()
@@ -137,10 +144,18 @@ const provider = new Provider(ISSUER, {
           ...allowed.get(sub),
           ...(sub.includes('organizer') && !invited.some(({ url }) => url === at) ? { organizer: true } : {}),
           ...(sub.includes('haitian') ? { locale: 'ht', gender: 'female' } : {}),
+          ...changed.get(sub),
         }
       },
     }
   },
+})
+
+// As the id service does, it says in every ID token which sign-in that is from: oidc-provider, only to a client that asks.
+provider.Client.prototype.includeSid = () => true
+provider.on('grant.success', ({ oidc }) => {
+  const { accountId, sid } = oidc.entities.AuthorizationCode ?? {}
+  if (accountId && sid) lastSignIn.set(accountId, sid)
 })
 
 // What they tick on that page is what `POST /test/shares` said they would. Calling it off changes nothing.
@@ -227,6 +242,18 @@ const sendReview = async (req: http.IncomingMessage, res: http.ServerResponse) =
   res.end(JSON.stringify({ status: answer.status, uid, body: await answer.json() }))
 }
 
+/** Say what happened to somebody, to one of the services. */
+const say = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  const { sub, kind, claims = {}, to = 'members' } = (await bodyOf(req)) as { sub: string; kind: SecurityEvent['kind']; claims?: Record<string, string | boolean | null>; to?: keyof typeof SERVERS }
+  if (kind === 'claims-changed') changed.set(sub, { ...changed.get(sub), ...claims })
+  const happened = { sub, at: new Date(), jti: randomUUID() }
+  await sendEvent(
+    { issuer: ISSUER, key: jwk, to: SERVERS[to] },
+    kind === 'claims-changed' ? { ...happened, kind, claims } : kind === 'sign-in-ended' ? { ...happened, kind, sid: lastSignIn.get(sub)! } : { ...happened, kind }
+  )
+  res.end('said')
+}
+
 /** Who procedure was told to have sign in again. That it checks who says so is procedure's own to test. */
 const told: string[] = []
 const takeEvent = async (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -243,7 +270,7 @@ const procedure = mockProcedure(`${ISSUER}/procedure`, SERVERS.club)
 http
   // A connection that is let go just as a test asks again is an error there.
   .createServer({ keepAliveTimeout: 30 * 60_000 }, (req, res) => {
-    const taking = req.method === 'POST' ? ({ '/test/claimsreviews': sendReview, '/api/v1alpha1/invitations': takeInvitation, '/api/v1alpha1/usernames': takeJoining } as const)[req.url as '/test/claimsreviews'] : undefined
+    const taking = req.method === 'POST' ? ({ '/test/event': say, '/test/claimsreviews': sendReview, '/api/v1alpha1/invitations': takeInvitation, '/api/v1alpha1/usernames': takeJoining } as const)[req.url as '/test/claimsreviews'] : undefined
     if (taking) {
       taking(req, res).catch((error: unknown) => {
         res.statusCode = 500

@@ -135,6 +135,28 @@ export interface Messages {
    */
   SaveNote: Message<Record<never, never>>
   /**
+   * Over what they have done, where nobody can let them in as long as this is so.
+   *
+   * ```ftl
+   * email-unverified = Their email address isn't verified any more.
+   * ```
+   */
+  EmailUnverified: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * email-unshared = They don't share their email address any more.
+   * ```
+   */
+  EmailUnshared: Message<Record<never, never>>
+  /**
+   * Under either.
+   *
+   * ```ftl
+   * not-until-then = You can still save what they have done. They can only join once they've put this right.
+   * ```
+   */
+  NotUntilThen: Message<Record<never, never>>
+  /**
    * In place of what they have done, while an answer that is needed is missing.
    *
    * ```ftl

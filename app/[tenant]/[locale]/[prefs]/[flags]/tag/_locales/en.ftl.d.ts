@@ -53,7 +53,7 @@ export interface Messages {
   NoAddress: Message<Record<never, never>>
   /**
    * ```ftl
-   * no-address-note = It is made from the name you prefer. Your account says what is missing. Once it is there, sign in here again.
+   * no-address-note = It is made from the name you prefer. Your account says what is missing. Once there is one, it shows here.
    * ```
    */
   NoAddressNote: Message<Record<never, never>>

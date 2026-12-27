@@ -7,8 +7,10 @@ import { chosenIn } from '@fairgarden/members/lib/chosen'
 import { answerAsked, changeHours, deleteHours, digestOf, findHours, logHours, memberById, putBack, strikeHours } from '@fairgarden/members/lib/hours'
 import { latestFor, LONGEST_REASON, minutesIn, typedIn, wordsOf, writtenIn, yearNow, yearOf, type Typed, type Wrongs } from '@fairgarden/members/lib/hours-written'
 import { href, type Place } from '@fairgarden/members/lib/href'
+import { STAYS } from '@fairgarden/members/lib/kept-form'
 import { listAnswerFor } from '@fairgarden/members/lib/list-access'
 import { findMember, type Member } from '@fairgarden/members/lib/members'
+import { signInFirst } from '@fairgarden/members/lib/opened'
 import { mayConfirm } from '@fairgarden/members/lib/policy'
 import { currentSession } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
@@ -57,6 +59,8 @@ const opened = async (place: Place, form: FormData) => {
   if (!inStanding(member)) return refuse('on-hold')
   return { refused: undefined, site, sent, member }
 }
+
+const entryPage = (id: string) => `/hours/entry/${encodeURIComponent(id)}`
 
 /** Every page that says how many hours somebody has, and the frame, which knows whether anything waits for them. */
 const drawAgain = (place: Place) => revalidatePath(href('/', place), 'layout')
@@ -107,7 +111,8 @@ export async function change(place: Place, id: string, _before: HoursState, form
 
 /** Delete one's own. */
 export async function remove(place: Place, id: string, year: number, form: FormData): Promise<void> {
-  const { site, member } = await opened(place, form)
+  const { site, member, refused } = await opened(place, form)
+  if (refused?.error === 'signed-out') return signInFirst(place, entryPage(id))
   if (member) {
     await deleteHours(site.tenant, member.sub, String(id))
     drawAgain(place)
@@ -133,6 +138,8 @@ export async function answer(place: Place, _before: AnswerState, form: FormData)
   const [entry, said] = [String(form.get('entry') ?? '').slice(0, 64), form.get('answer')]
   const { hours, minutes } = sent.typed
   const back = { entry, hours, minutes, at: sent.at }
+  // What they were asked is not on a page that is drawn for nobody.
+  if (refused?.error === 'signed-out' && !form.has(STAYS)) return signInFirst(place, '/hours')
   if (refused) return { ...back, error: refused.error }
   if (said === 'no') {
     const settled = await answerAsked(site.tenant, member.sub, entry, 'no')
@@ -175,15 +182,16 @@ export async function strike(place: Place, id: string, _before: StrikeState, for
     return { ...back, error: 'changed', drawn: digestOf(settled.changed) }
   }
   drawAgain(place)
-  redirect(href(`/hours/entry/${encodeURIComponent(String(id))}`, place))
+  redirect(href(entryPage(id), place))
 }
 
 /** Have an entry that was struck count again, as whoever may strike one. Struck anew since they read it, it is shown as it is now, to be read first. */
 export async function countAgain(place: Place, id: string, form: FormData): Promise<void> {
-  const { site, member } = await opened(place, form)
+  const { site, member, refused } = await opened(place, form)
+  if (refused?.error === 'signed-out') return signInFirst(place, entryPage(id))
   if (member && (await mayConfirm(site, member, 'Confirm'))) {
     await putBack(site.tenant, member.sub, String(id), String(form.get('struck')))
     drawAgain(place)
   }
-  redirect(href(`/hours/entry/${encodeURIComponent(String(id))}`, place))
+  redirect(href(entryPage(id), place))
 }

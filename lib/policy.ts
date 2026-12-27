@@ -27,6 +27,7 @@ import { ASKED_DAYS, type Minutes } from './hours-written.ts'
 import { forgetMeetingsOf, forgetOldMeetings } from './meetings.ts'
 import type { Member } from './members.ts'
 import { policies, procedureUrl, receivingAt } from './policy-deliveries.ts'
+import { forgetOver } from './revocations.ts'
 import { answers, applications, duesAsked, formDrafts, friends, hoursAsked, hoursDeleted, policyDecisions, policyRevisions, reminders } from './schema.ts'
 import { sharesOf, type Answer, type Asking, type ShareAsk } from './shares.ts'
 import type { Site } from './site.ts'
@@ -52,10 +53,11 @@ export type { AskedFact, DisclosedPackage, DocumentPage, Layer } from '@fairgard
  * it. Whether the service is told of it at all was asked of the documents by
  * the id service, before it asked here.
  *
- * Every decision is recorded in `members_policy_decisions`, labelled with the
+ * What is decided is recorded in `members_policy_decisions`, labelled with the
  * revision that made it, and every revision in `members_policy_revisions`.
  * What a page shows somebody is decided by asking too, and is not recorded:
- * nothing comes of it.
+ * nothing comes of it. Nor is what the id service asks for itself, which goes on
+ * to no other service. One that could not be decided is recorded whoever asked.
  */
 
 /**
@@ -171,7 +173,7 @@ const APPLICATION_DAYS = 365
 const DAY_MS = 24 * 60 * 60 * 1000
 let sweptAt = 0
 
-/** With the first decision here and then once a day, forget what was decided longer ago than it is kept, and who asked to join and never came back: a site where little is decided keeps nothing longer for that. */
+/** With the first decision here and then once a day, forget what was decided longer ago than it is kept, who asked to join and never came back, and what is known of whoever has no session any more: a site where little is decided keeps nothing longer for that. */
 const sweeping: DecisionLogger = async () => {
   if (Date.now() - sweptAt < DAY_MS) return
   sweptAt = Date.now()
@@ -189,12 +191,16 @@ const sweeping: DecisionLogger = async () => {
   await database.delete(reminders).where(lt(reminders.sentAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
   await database.delete(friends).where(and(isNull(friends.since), lt(friends.createdAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`)))
   await database.delete(formDrafts).where(lt(formDrafts.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
+  await forgetOver(database)
 }
 
-/** Whether something came of a decision about somebody. What is looked up for a page did not. */
+/** The client that the id service is to this one when it asks for itself, as its own `ACCOUNT_CLIENT_ID` has it, which no service can be: to check a detail, or for name tags, of everybody at once. */
+const ID_ITSELF = 'fg-id-account'
+
+/** Whether something came of a decision about somebody. What is looked up for a page did not, nor what stays with the id service. */
 const isDecided = (path: string, input: unknown) => {
-  const { user, purpose } = (input ?? {}) as { user?: unknown; purpose?: unknown }
-  return user !== undefined && (purpose !== 'Preview' || path.endsWith('/release'))
+  const { user, purpose, client } = (input ?? {}) as { user?: unknown; purpose?: unknown; client?: { id?: unknown } }
+  return user !== undefined && (path.endsWith('/release') ? client?.id !== ID_ITSELF : purpose !== 'Preview')
 }
 
 /**

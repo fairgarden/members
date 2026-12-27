@@ -66,7 +66,7 @@ export const pickedWay = async (tenant: string, sub: string, year: number): Prom
  */
 export const pickWay = async (tenant: string, by: string, sub: string, year: number, way: KeptWay, drawn: string, keeps: boolean): Promise<'done' | 'changed' | 'recorded' | 'gone'> =>
   (await db()).transaction(async (tx) => {
-    const [member] = await tx.select({ sub: members.sub }).from(members).where(and(eq(members.tenant, tenant), eq(members.sub, sub))).for('update')
+    const [member] = await tx.select({ sub: members.sub }).from(members).where(and(eq(members.tenant, tenant), eq(members.sub, sub))).for('no key update')
     if (!member) return 'gone'
     const [picked] = await tx.select({ way: duesWays.way, kept: duesWays.kept }).from(duesWays).where(and(eq(duesWays.tenant, tenant), eq(duesWays.sub, sub), eq(duesWays.year, year)))
     // What was asked as they picked it still is.
@@ -143,7 +143,7 @@ const lastFor = async (tx: Transaction, tenant: string, sub: string, year: numbe
 export const recordDues = async (tenant: string, by: string, sub: string, year: number, written: WrittenDues, drawn: number, way: KeptWay | null = null): Promise<{ nth: number; is: 'done' | 'changed' } | 'gone'> =>
   (await db()).transaction(async (tx) => {
     // One at a time of the same member's.
-    const [member] = await tx.select({ sub: members.sub }).from(members).where(and(eq(members.tenant, tenant), eq(members.sub, sub))).for('update')
+    const [member] = await tx.select({ sub: members.sub }).from(members).where(and(eq(members.tenant, tenant), eq(members.sub, sub))).for('no key update')
     if (!member) return 'gone'
     const { nth, last } = await lastFor(tx, tenant, sub, year)
     const isThere = isSame(last, written)

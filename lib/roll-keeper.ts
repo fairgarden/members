@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { rolesHeldIn } from '@fairgarden/members/lib/members'
+import { signInFirst } from '@fairgarden/members/lib/opened'
 import { organizationOf } from '@fairgarden/members/lib/organization'
 import { mayConfirm } from '@fairgarden/members/lib/policy'
 import type { Session } from '@fairgarden/members/lib/session'
@@ -35,11 +36,11 @@ export const isKeptByAdvisor = cache(async (segment: string): Promise<boolean> =
 /**
  * Whoever may change the list of members: who sets the organization up, and
  * once that is done, whoever its documents have let people in. Anybody else
- * goes to their own page.
+ * goes to their own page. `page` is the one they look at, or do something on.
  */
 export const keeperAt = async (place: Place, purpose: 'Preview' | 'Confirm', page = '/roll'): Promise<Keeper> => {
   const { site, session, member, advisor, settingUp } = await viewerOf(place.tenant)
-  if (!session) redirect(purpose === 'Preview' ? signInHref(place, page) : href('/?error=expired', place))
+  if (!session) return purpose === 'Preview' ? redirect(signInHref(place, page)) : signInFirst(place, page)
   const theirs = settingUp ? settingUp.theirs : member ? inStanding(member) && (await mayConfirm(site, member, purpose)) : await isKeptByAdvisor(place.tenant)
   if (!theirs) redirect(href('/', place))
   return { site, session, settingUp, advisor }

@@ -66,6 +66,32 @@ describe("the members service's decisions", () => {
     expect(await recorded('m1', 'other.test')).toEqual([])
   })
 
+  it('record nothing of what the id service asks for itself, which goes on to nobody, but that it could not be decided', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { decideRelease } = await load()
+    // As the name tags page there asks, of every member at once; and as a member looks at what they would share.
+    for (const purpose of ['Release', 'Preview']) expect(await decideRelease({ ...input('m10', 'fg-id-account'), purpose })).toEqual({ claims: membership, reasons: {} })
+    expect(await recorded('m10')).toEqual([])
+    await decideRelease({ ...input('m10'), purpose: 'Preview' })
+    expect(await recorded('m10')).toMatchObject([{ input: { client: { id: 'events' } }, result: { claims: membership } }])
+
+    // The rule breaks.
+    let isFirst = true
+    const broken = Object.defineProperty(input('m11', 'fg-id-account'), 'claims', {
+      enumerable: true,
+      get: () => {
+        if (!isFirst) return membership
+        isFirst = false
+        throw new Error('no claims')
+      },
+    })
+    expect(await decideRelease(broken)).toMatchObject({ claims: {}, reasons: { membership: expect.any(String) } })
+    const [entry, ...others] = await recorded('m11')
+    expect(entry).toMatchObject({ input: { client: { id: 'fg-id-account' } }, error: 'no claims' })
+    expect(entry.input).not.toHaveProperty('claims')
+    expect(others).toEqual([])
+  })
+
   it('let anyone join where the organization says nothing of it, straight away, and record it once they ask', async () => {
     const policy = await load()
     const site = await siteOf()

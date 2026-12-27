@@ -64,14 +64,29 @@ error-title = That didn't work.
 error-access-denied = You cancelled signing in.
 error-expired = That took too long, or was finished in another tab. Start again.
 error-sign-in-failed = Signing in did not work. Try again.
+error-ended-meanwhile = You were signed out while you were signing in. Sign in again.
 error-referral-unavailable = That referral link has been used, or has expired. Ask for another.
 # For somebody who handed in the organization's application at such a moment.
 error-kept-for-later = What you wrote is kept. Joining is unavailable right now: hand it in again later.
 # Over what became of it, for a member who was choosing what to show the others and whose session had ended by the time they came back.
 you-are-signed-out = You're signed out.
+# After that, where the id service does not answer as they sign out.
+signed-out-here = You're not signed out of your account yet, since it can't be reached right now.
+# After that, with a link to the account.
+sign-out-there = Sign out there once it can be. On a computer that others use, don't leave before you have.
+# After “You're signed out.”, for somebody who pressed something here once their session was over.
+error-signed-out = Nothing was changed. Sign in again.
+# The same after a form that they wrote in, in a browser without JavaScript.
+error-signed-out-form = Your browser may still have what you wrote. Sign in again in a new tab, then come back here and go back a page.
+# In its place once they have signed in again, where they load this page anew.
+still-written = Your browser may still have what you wrote.
+still-written-note = Go back a page in your browser.
 # Where the id service does not answer, on the way to signing in as well.
 account-unreachable = Your account can't be reached right now. Try again in a little while.
 error-unknown = Something went wrong. Try again.
+# In place of a page that could not be made: any of them, for anybody. Under it is the way to load it again.
+trouble = Something is wrong here
+trouble-lede = This page can't be shown right now. It's nothing you did, and you don't need to sign in again. Load the page again in a few minutes.
 
 ## Becoming a member
 
@@ -299,16 +314,16 @@ changed-meanwhile = “{ $box }” was changed somewhere else after you opened t
 # After it, once: saving a second time keeps theirs.
 save-again = To keep what you wrote here instead, save again.
 # For somebody who signed in where another member had this open.
-someone-else = This page was opened by another member, so nothing was saved.
+someone-else = This page was opened by somebody else, so nothing was saved.
 load-again = Load the Page Again
 # Over the form, for somebody who followed a link with something typed, and came back.
 not-saved-yet = Not saved yet.
 not-saved-yet-note = This is what you wrote before you left the page.
 discard-changes = Discard Changes
 discarded = Your changes are discarded.
-# Under the form, a part of its own: what the others see that their account keeps, as the id service said when they signed in.
+# Under the form, a part of its own: what the others see that their account keeps, as the id service last said.
 from-account = From your account
-from-account-note = Your account keeps your name. To go by another name, add a preferred name there. It shows here once you sign in again.
+from-account-note = Your account keeps your name. To go by another name, add a preferred name there. It then shows here too.
 goes-by = The name others see
 # On anybody's page in the member list too, over what they show.
 email-address = Email address
@@ -330,7 +345,7 @@ showing-failed = Your account didn't answer as it should. Try again in a little 
 page-unchanged = Nothing on this page changed.
 showing-someone-else = You're signed in to another account there, and what you chose was saved for that one. Sign in there as yourself, then try again.
 not-changed-yet = Your page hasn't changed yet.
-showing-unfinished = What you chose is saved in your account. It takes effect here once you sign in again.
+showing-unfinished = What you chose is saved in your account. It takes effect here soon, or at the latest when you next sign in.
 sign-in-again = Sign In Again
 
 ## The other members
@@ -716,7 +731,7 @@ show-all-reminders = Show All { $count }
 nothing-waits = Nothing waits for you.
 no-activity-yet = When you or the others volunteer, it shows here.
 # In that list, where something of it can't be looked up.
-cannot-show = We can't show everything here right now. Load the page again in a little while.
+cannot-show = Something is missing here. Load the page again soon.
 # In that list, with the way to the service that has them.
 rules-changed = A new version of your organization's rules is in force.
 # Under what was done, on its page: to what was done before, from there back to the last, and over what is not the last.

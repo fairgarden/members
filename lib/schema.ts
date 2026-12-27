@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { bigint, boolean, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, time, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { AnswerKind, FormPart } from '@fairgarden/policy/drafting'
 import type { KeptWay } from './dues-ways.ts'
@@ -5,6 +6,8 @@ import type { DuesState } from './dues-written.ts'
 import type { HoursKind } from './hours-written.ts'
 import type { Notice, Way } from './profile.ts'
 import type { ReminderAbout, ReminderWords } from './reminder-written.ts'
+import type { RevocationKind } from './revocations.ts'
+import type { Claim } from './shared.ts'
 import { deliveredPolicyTable, revisionTable } from '@fairgarden/policy/drizzle'
 
 /**
@@ -34,22 +37,22 @@ export const members = pgTable(
     /** What their page here goes by: random, and says nothing of their account, as `sub` would. */
     id: uuid('id').notNull().defaultRandom(),
     /**
-     * As of their last sign-in, for showing; the id service owns it. Joining
+     * As the id service last said, for showing: it owns it. Joining
      * takes a verified one, so every member has it but one an organization's
      * rules let in without, in a release before this.
      */
     email: text('email'),
     name: text('name'),
-    /** The name they prefer, which the id service keeps: null where they have none, or no longer share it. What they typed here before that is replaced as they next sign in. */
+    /** The name they prefer, which the id service keeps: null where they have none. What they typed here before that is replaced as they next sign in. */
     nickname: text('nickname'),
     /**
      * Their address and their number, where they told the id service that
-     * other members may be shown it. As of their last sign-in, and gone with
-     * the first one at which they no longer share it.
+     * other members may be shown it. As it last said, and gone as soon as they
+     * no longer share it.
      */
     shownEmail: text('shown_email'),
     shownPhone: text('shown_phone'),
-    /** What the address on their name tag ends in, which the id service makes from the name they prefer: as of their last sign-in, and null where they have none. The ones before it are in `usernames`. */
+    /** What the address on their name tag ends in, which the id service makes from the name they prefer: as it last said, and null where they have none, or none that says a name they chose. The ones before it are in `usernames`. */
     username: text('username'),
     /**
      * No longer read or written: the id service keeps how to address someone.
@@ -86,6 +89,70 @@ export const members = pgTable(
     toldIdAt: timestamp('told_id_at', { withTimezone: true }),
   },
   (table) => [primaryKey({ columns: [table.tenant, table.sub] }), uniqueIndex('members_members_id').on(table.tenant, table.id)]
+)
+
+/**
+ * When the id service said each thing of somebody, in milliseconds by its own
+ * clock, and what it said, where no row of their own has it: null of what it
+ * said there is none of, and false for an address that they have yet to prove
+ * is theirs.
+ */
+export type Known = Partial<Record<Claim, { at: number; is?: string | null | false }>>
+
+/**
+ * What the id service last said of somebody, and when, so that nothing older
+ * takes its place: see `people.ts`. A member's row has what it is, and here is
+ * only when. Of anybody else it is for a session of theirs to go by, and gone
+ * once none can last that long.
+ */
+export const people = pgTable(
+  'members_people',
+  {
+    tenant: tenant(),
+    sub: text('sub').notNull(),
+    told: jsonb('told').$type<Known>().notNull().default({}),
+    /** Null for a member. */
+    forgetAt: timestamp('forget_at', { withTimezone: true }),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.sub] }), index('members_people_forget').on(table.tenant, table.forgetAt).where(sql`${table.forgetAt} is not null`)]
+)
+
+/**
+ * What is over before its time: one session, by its `jti`; those of one
+ * sign-in, by its `sid`; or all of somebody's from before a moment, by their
+ * `sub`. Each is here for as long as a session it is about could last: see
+ * `revocations.ts`.
+ */
+export const revocations = pgTable(
+  'members_revocations',
+  {
+    tenant: tenant(),
+    kind: text('kind').$type<RevocationKind>().notNull(),
+    id: text('id').notNull(),
+    /** The moment, by the id service's clock: only where it is about all of somebody's. */
+    before: timestamp('before', { withTimezone: true }),
+    until: timestamp('until', { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.kind, table.id] }), index('members_revocations_until').on(table.tenant, table.until)]
+)
+
+/**
+ * Whom procedure has yet to be told of, as what they are to the organization
+ * has changed: who, and nothing of what. It is gone once procedure has taken
+ * it, and after three days: see `signals.ts`.
+ */
+export const signals = pgTable(
+  'members_signals',
+  {
+    tenant: tenant(),
+    sub: text('sub').notNull(),
+    /** Another each time that something more has changed: only what was sent has been said. */
+    jti: text('jti').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    nextAt: timestamp('next_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.sub] }), index('members_signals_next').on(table.tenant, table.nextAt)]
 )
 
 /**
@@ -155,7 +222,7 @@ export const meetings = pgTable(
     id: uuid('id').notNull().defaultRandom(),
     /** Whoever says so, by their `sub`: no member yet as they did. */
     sub: text('sub').notNull(),
-    /** What they go by, as of their last sign-in; nothing once it is taken back. */
+    /** What they go by, as the id service last said; nothing once it is taken back. */
     name: text('name'),
     /** The member they name. */
     member: text('member').notNull(),
@@ -350,7 +417,7 @@ export const applications = pgTable(
   {
     tenant: tenant(),
     sub: text('sub').notNull(),
-    /** As of their last sign-in, as a member's are. Asking takes a verified address. */
+    /** As the id service last said, as a member's are. Asking takes a verified address. */
     email: text('email').notNull(),
     name: text('name'),
     /** The member whose referral they asked with, which that used up. */
@@ -538,9 +605,10 @@ export const operations = pgTable('members_operations', {
 })
 
 /**
- * Every decision about what leaves this service, as Open Policy Agent logs
- * its own, for audits: `@fairgarden/policy`'s decision log, with the tenant
- * it was made for, which the decision's input names.
+ * What was decided about somebody, and what of theirs went to another service,
+ * as Open Policy Agent logs its own decisions, for audits: `@fairgarden/policy`'s
+ * decision log, with the tenant it was made for, which the decision's input
+ * names. What is left out of it is in `policy.ts`.
  */
 export const policyDecisions = pgTable(
   'members_policy_decisions',

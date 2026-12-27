@@ -1,12 +1,15 @@
+import { after } from 'next/server'
 import { arrive } from '@fairgarden/members/lib/arrival'
 import { completeSignIn } from '@fairgarden/members/lib/auth'
 import { homeSaying, href } from '@fairgarden/members/lib/href'
+import { withoutValues } from '@fairgarden/members/lib/log'
 import { sayMet } from '@fairgarden/members/lib/meetings'
-import { refreshMember } from '@fairgarden/members/lib/members'
+import { rememberSignIn } from '@fairgarden/members/lib/people'
 import { nowVerified, openOrganization } from '@fairgarden/members/lib/organization'
 import { rememberPerson, shownLanguage } from '@fairgarden/members/lib/remember'
-import { startSession, takeFlow } from '@fairgarden/members/lib/session'
+import { saveWanted, startSession, takeFlow } from '@fairgarden/members/lib/session'
 import { finishShowing, tellOfShowing } from '@fairgarden/members/lib/shown'
+import { tellAfter } from '@fairgarden/members/lib/signals'
 import { resolveSite } from '@fairgarden/members/lib/site'
 import { pathOf } from '@fairgarden/members/lib/username'
 
@@ -35,14 +38,22 @@ export const GET = async (request: Request, { params }: Params) => {
   if (query.has('error')) return failed(query.get('error')!)
 
   try {
-    const { session, preferences, organizer } = await completeSignIn(site, search, flow)
+    const { came, told, idToken, preferences, organizer } = await completeSignIn(site, search, flow)
+    const known = await rememberSignIn(site.tenant, came, told)
+    // It was ended while they were on the way here. As they sign in again, they go on to the page they came for.
+    if (!known) {
+      await saveWanted(site, flow.met === undefined ? flow.returnTo : pathOf(flow.met))
+      return failed('ended_meanwhile')
+    }
+    const { isMember } = known
+    const session = { ...came, ...known.has, idToken }
     if (organizer) {
       await openOrganization(site.tenant, session.sub)
       await nowVerified(site.tenant, session)
     }
     // Somebody who was one before there were accounts is one again, once it is them; and one who has joined since has what the list says of them.
-    const isMember = (await refreshMember(site.tenant, session.sub, session)) !== undefined
-    const arrived = await arrive(site, { ...session, tenant: site.tenant }, { isMember })
+    const arrived = await arrive({ ...session, tenant: site.tenant }, { isMember })
+    after(() => tellAfter(site))
     // Whatever they chose to show is here with this.
     await tellOfShowing(site, undefined)
     await startSession(site, session, { isMember: isMember || arrived !== undefined })
@@ -56,7 +67,7 @@ export const GET = async (request: Request, { params }: Params) => {
     const { origin } = new URL(url)
     return Response.redirect(`${origin}${href(returnTo, { tenant, locale })}`, 303)
   } catch (error) {
-    console.error('[members] sign-in failed', error)
+    console.error('[members] sign-in failed', withoutValues(error))
     return failed('sign_in_failed')
   }
 }

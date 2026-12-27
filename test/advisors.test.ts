@@ -1,13 +1,10 @@
-import { createLocalJWKSet, decodeJwt, jwtVerify } from 'jose'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EVENT_TYPE, SESSION_REVOKED } from '@fairgarden/policy/signals'
 import { useDatabase } from './helpers/database'
 import { hasOpa, organization } from './helpers/organization'
 
 /** Whoever helps an organization from outside it: how they come to, what they are told to be, and how it ends. */
 
 const TENANT = 'one.test'
-const PROCEDURE = 'https://one.test/procedure'
 
 const session = (sub: string, over: { email?: string | null; emailVerified?: boolean } = {}) => ({
   tenant: TENANT,
@@ -23,45 +20,37 @@ const load = async (env: Record<string, string> = {}) => {
   vi.resetModules()
   for (const key of Object.keys(process.env)) if (key.startsWith('FG_POLICY_')) delete process.env[key]
   Object.assign(process.env, { FG_MEMBERS_ID_URL: 'https://{tenant}/id', FG_MEMBERS_PROCEDURE_URL: 'https://{tenant}/procedure', FG_POLICY_BUNDLE: 'none' }, env)
-  const [advisors, organizations, members, keys, list, signals, { resolveSite }] = await Promise.all([
+  const [advisors, organizations, members, list, { resolveSite }] = await Promise.all([
     import('@fairgarden/members/lib/advisors'),
     import('@fairgarden/members/lib/organization'),
     import('@fairgarden/members/lib/members'),
-    import('@fairgarden/members/lib/client-keys'),
     import('@fairgarden/members/lib/member-list'),
-    import('@fairgarden/members/lib/signals'),
     import('@fairgarden/members/lib/site'),
   ])
-  return { ...advisors, ...organizations, ...members, ...keys, ...list, ...signals, site: resolveSite(`host~${TENANT}`, new Headers({ host: TENANT }))! }
+  return { ...advisors, ...organizations, ...members, ...list, site: resolveSite(`host~${TENANT}`, new Headers({ host: TENANT }))! }
 }
 
 describe('advisors', () => {
   const database = useDatabase()
-  /** Who was sent an invitation, and what procedure was told. */
+  /** Who was sent an invitation. */
   let invited: string[]
-  let told: string[]
-  let answers: () => number
   beforeEach(async () => {
     invited = []
-    told = []
-    answers = () => 202
-    vi.stubGlobal('fetch', async (url: string, { body }: { body: string }) => {
-      if (url === `${PROCEDURE}/api/v1alpha1/securityevents`) {
-        told.push(body)
-        return new Response(null, { status: answers() })
-      }
+    vi.stubGlobal('fetch', async (_url: string, { body }: { body: string }) => {
       const { email } = JSON.parse(body).spec
       if (email.startsWith('bounces')) return new Response('no', { status: 502 })
       invited.push(email)
       return Response.json({}, { status: 201 })
     })
-    for (const table of ['members_organizations', 'members_roll', 'members_members', 'members_advisors']) await database.pool.query(`delete from ${table}`)
+    for (const table of ['members_organizations', 'members_roll', 'members_members', 'members_advisors', 'members_signals']) await database.pool.query(`delete from ${table}`)
   })
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
+  /** Whom procedure has yet to be told of. */
+  const untold = async () => (await database.pool.query('select sub from members_signals where tenant = $1 order by sub', [TENANT])).rows.map(({ sub }) => sub)
 
   it('are who set an organization up for a group they are not in, once its members are invited', async () => {
     const { openOrganization, organizationOf, sayKind, putDown, rollOf, inviteEveryone, findAdvisor, findMember, peopleIn, advisingNow, site } = await load()
@@ -79,6 +68,8 @@ describe('advisors', () => {
     expect(await findMember(TENANT, 'ada')).toBeUndefined()
     expect(await findAdvisor(TENANT, 'ada')).toMatchObject({ name: 'ada at id', email: 'ada@example.com', organization: 'Maple Land Trust', since: expect.any(Date) })
     expect(await advisingNow(TENANT)).toEqual([{ name: 'ada at id', organization: 'Maple Land Trust' }])
+    // Until then they were who sets it up, as far as procedure knows.
+    expect(await untold()).toEqual(['ada'])
 
     // It starts again: whoever that was is nobody at the id service now.
     await openOrganization(TENANT, 'new')
@@ -107,11 +98,18 @@ describe('advisors', () => {
     const [found] = await advisorsOf(TENANT)
     expect(found).toMatchObject({ sub: 'k1', since: expect.any(Date) })
 
-    expect(await endAdvisor('two.test', found.id)).toBeUndefined()
-    expect(await endAdvisor(TENANT, found.id)).toBe('k1')
+    await endAdvisor('two.test', found.id)
+    await endAdvisor(TENANT, 'no such one')
+    expect([(await advisorsOf(TENANT)).length, await untold()]).toEqual([1, []])
+    await endAdvisor(TENANT, found.id)
+    expect([await advisorsOf(TENANT), await untold()]).toEqual([[], ['k1']])
     // Signing in again makes them nothing: they would have to be asked again.
     await takeUpAdvising(TENANT, session('k1', { email: 'kim@example.com' }))
-    expect([await advisorsOf(TENANT), await noLongerAdvises(TENANT, 'k1')]).toEqual([[], false])
+    expect(await findAdvisor(TENANT, 'k1')).toBeUndefined()
+    // Nor is there anything to say of whoever is none.
+    await database.pool.query('delete from members_signals')
+    await noLongerAdvises(TENANT, 'k1')
+    expect(await untold()).toEqual([])
   })
 
   it('are none any more once they are members', async () => {
@@ -119,7 +117,15 @@ describe('advisors', () => {
     await askAdvisor(site, { name: 'Kim', email: 'kim@example.com', organization: null }, 'en')
     await takeUpAdvising(TENANT, session('kim'))
     await admitMember(TENANT, { sub: 'kim', email: 'kim@example.com', name: 'Kim', status: 'active' })
-    expect(await findAdvisor(TENANT, 'kim')).toBeUndefined()
+    expect([await findAdvisor(TENANT, 'kim'), await untold()]).toEqual([undefined, ['kim']])
+  })
+
+  it('stop by themselves as well', async () => {
+    const { askAdvisor, findAdvisor, takeUpAdvising, noLongerAdvises, site } = await load()
+    await askAdvisor(site, { name: 'Kim', email: 'kim@example.com', organization: null }, 'en')
+    await takeUpAdvising(TENANT, session('kim'))
+    await noLongerAdvises(TENANT, 'kim')
+    expect([await findAdvisor(TENANT, 'kim'), await untold()]).toEqual([undefined, ['kim']])
   })
 
   it.skipIf(!hasOpa)('keep the list only until somebody who lets people in has signed in', async () => {
@@ -134,20 +140,5 @@ describe('advisors', () => {
     expect(await somebodyMay()).toBe(false)
     await takePlace(TENANT, session('ben'))
     expect(await somebodyMay()).toBe(true)
-  })
-
-  it('have procedure told at once that they are something else now', async () => {
-    const { signInAgain, publishedKeys, site } = await load()
-    await signInAgain(site, 'kim')
-    expect(told).toHaveLength(1)
-    const { payload } = await jwtVerify(told[0], createLocalJWKSet({ keys: await publishedKeys(TENANT) } as never), { issuer: site.url, audience: PROCEDURE, typ: EVENT_TYPE })
-    expect(payload).toMatchObject({ sub_id: { format: 'iss_sub', iss: 'https://one.test/id', sub: 'kim' }, events: { [SESSION_REVOKED]: {} } })
-    expect(decodeJwt(told[0]).exp).toBeUndefined()
-
-    // It not being there changes nothing of what was decided here.
-    const said = vi.spyOn(console, 'error').mockImplementation(() => {})
-    answers = () => 500
-    await signInAgain(site, 'kim')
-    expect(said).toHaveBeenCalledOnce()
   })
 })

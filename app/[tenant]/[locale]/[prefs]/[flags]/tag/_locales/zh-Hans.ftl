@@ -6,6 +6,6 @@ copy-address = 复制地址
 address-copied = 地址已复制。
 address-not-copied = 请自行选中并复制地址。此浏览器不允许自动复制。
 no-address = 您的名牌还没有地址
-no-address-note = 地址由您偏好的名字生成。您的账户会说明还缺什么。有了之后，请在这里重新登录。
+no-address-note = 地址由您偏好的名字生成。您的账户会说明还缺什么。有了之后，会显示在这里。
 address-coming = 地址会自动出现。请过一分钟再加载此页面。
 what-they-see = 对方看到的内容

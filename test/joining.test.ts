@@ -4,6 +4,7 @@ import { inspect } from 'node:util'
 import { and, eq } from 'drizzle-orm'
 import { createLocalJWKSet, jwtVerify } from 'jose'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { newerClaims } from '@fairgarden/policy/signals'
 import { useDatabase } from './helpers/database'
 
 const HOST = 'one.test'
@@ -50,7 +51,7 @@ describe('telling the id service who is joining', () => {
   const load = async () => {
     vi.resetModules()
     Object.assign(process.env, { FG_MEMBERS_SECRET: 'a-test-secret', FG_MEMBERS_ID_URL: issuer })
-    const [{ tellOfJoining }, { resolveSite }, members, schema, { db }, keys, tags] = await Promise.all([
+    const [{ tellOfJoining }, { resolveSite }, members, schema, { db }, keys, tags, people] = await Promise.all([
       import('@fairgarden/members/lib/joining'),
       import('@fairgarden/members/lib/site'),
       import('@fairgarden/members/lib/members'),
@@ -58,9 +59,10 @@ describe('telling the id service who is joining', () => {
       import('@fairgarden/members/lib/db'),
       import('@fairgarden/members/lib/client-keys'),
       import('@fairgarden/members/lib/usernames'),
+      import('@fairgarden/members/lib/people'),
     ])
     const site = resolveSite(`host~${HOST}`, new Headers({ host: HOST }))!
-    return { tell: (sub = 'ana') => tellOfJoining(site, sub), site, members, schema, database: await db(), keys, tags }
+    return { tell: (sub = 'ana') => tellOfJoining(site, sub), site, members, schema, database: await db(), keys, tags, people }
   }
   let app: Awaited<ReturnType<typeof load>>
   beforeEach(async () => {
@@ -109,6 +111,21 @@ describe('telling the id service who is joining', () => {
     await app.tell()
     expect(told).toHaveLength(2)
     expect((await app.members.findMember(HOST, 'ana'))?.username).toBe('ana-ruiz')
+  })
+
+  it('leads to them by what it answered, and says no name by it that is from before that', async () => {
+    const event = (at: number, claims: Record<string, string | null>) => app.people.changeClaims(HOST, { sub: 'ola', at: new Date(at), newerThan: (known) => newerClaims(claims, new Date(at), known) })
+    const row = async () => (await app.members.findMember(HOST, 'ola'))!
+    await app.members.admitMember(HOST, { sub: 'ola', email: 'ola@example.com', name: 'Old Legal', status: 'active' })
+    await event(Date.now() - 2000, { name: null, nickname: null, preferred_username: null })
+    answers = 'new-legal'
+    await app.tell('ola')
+    expect(told).toHaveLength(1)
+    // The list still has the last name there was, and nobody else is told it.
+    expect(await row()).toMatchObject({ name: 'Old Legal', username: null })
+    expect((await app.tags.whoGoesBy(HOST, 'new-legal'))?.sub).toBe('ola')
+    await event(Date.now() + 1000, { name: 'New Legal', nickname: null, preferred_username: 'new-legal' })
+    expect(await row()).toMatchObject({ name: 'New Legal', username: 'new-legal' })
   })
 
   it('is never of somebody who only signed in, nor of one who has yet to hand in what they answered', async () => {
@@ -167,11 +184,11 @@ describe('telling the id service who is joining', () => {
     answers = null
     await app.tell()
     expect((await app.members.findMember(HOST, 'ana'))?.username).toBeNull()
-    await app.members.refreshMember(HOST, 'ana', { name: 'Ana Ruiz', username: null })
+    await app.people.rememberSignIn(HOST, { sub: 'ana', toldAt: Date.now() + 1000 }, { name: 'Ana Ruiz', username: null })
     answers = 'ana-ruiz'
     await app.tell()
     expect(told).toHaveLength(2)
-    await app.members.refreshMember(HOST, 'ana', { name: 'Ana Ruiz', username: 'ana-ruiz' })
+    await app.people.rememberSignIn(HOST, { sub: 'ana', toldAt: Date.now() + 2000 }, { name: 'Ana Ruiz', username: 'ana-ruiz' })
     await app.tell()
     expect(told).toHaveLength(2)
   })

@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation'
 import { chosenIn } from '@fairgarden/members/lib/chosen'
 import { wordsOf } from '@fairgarden/members/lib/hours-written'
 import { href, type Place } from '@fairgarden/members/lib/href'
-import { openedBy, type NotTaken } from '@fairgarden/members/lib/opened'
+import { STAYS } from '@fairgarden/members/lib/kept-form'
+import { openedBy, signInFirst, type NotTaken } from '@fairgarden/members/lib/opened'
 import { hasDues, mayConfirm, mayKeepDues } from '@fairgarden/members/lib/policy'
 import { isAbout, LONGEST_LINE, REMINDER_WORDS, type ReminderAbout } from '@fairgarden/members/lib/reminder-written'
 import { leftOf, putAway, sendReminders } from '@fairgarden/members/lib/reminders'
@@ -27,6 +28,8 @@ export async function remind(place: Place, about: ReminderAbout, _before: Remind
   const typed = { to: chosenIn(form, 'to').slice(0, 2000), words: chosenIn(form, 'words')[0]?.slice(0, 20) ?? '', line: String(form.get('line') ?? '').slice(0, 1000) }
   const back = { typed, whose: String(form.get('whose') ?? '').slice(0, 64), at: Date.now() }
   const { site, member, refused } = await openedBy(place, form)
+  // Whom they can remind is not on a page that is drawn for nobody.
+  if (refused === 'signed-out' && !form.has(STAYS)) return signInFirst(place, `/reminders/${about}`, { wrote: typed.line !== '' })
   if (refused) return { ...back, error: refused }
   const may = isAbout(about) && inStanding(member) && (about === 'dues' ? (await hasDues(site)) && (await mayKeepDues(site, member, 'Confirm')) : await mayConfirm(site, member, 'Confirm'))
   if (!may) redirect(href('/', place))
@@ -42,7 +45,8 @@ export async function remind(place: Place, about: ReminderAbout, _before: Remind
 
 /** Put one's own away. */
 export async function away(place: Place, id: string, form: FormData): Promise<void> {
-  const { site, member } = await openedBy(place, form)
+  const { site, member, refused } = await openedBy(place, form)
+  if (refused === 'signed-out') return signInFirst(place, '/events/reminders')
   if (member) {
     await putAway(site.tenant, member.sub, String(id))
     revalidatePath(href('/', place), 'layout')

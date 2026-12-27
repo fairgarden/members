@@ -74,6 +74,13 @@ test.describe('an organization being set up', () => {
 
     await page.getByLabel('Name').fill('Ed Poe')
     await page.getByLabel('Email address').fill('ed@example.com')
+    // Their session is over by then: it is all still there, and is taken once they have one again.
+    const cookies = await page.context().cookies()
+    await page.context().clearCookies({ name: 'fg_members_session' })
+    await page.getByRole('button', { name: 'Add to the List' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: "You're signed out." })).toBeVisible()
+    await expect(page.getByLabel('Name')).toHaveValue('Ed Poe')
+    await page.context().addCookies(cookies)
     await page.getByRole('button', { name: 'Add to the List' }).click()
     await expect(page.getByText('One person was added.')).toBeVisible()
     await expect(page.getByLabel('Name')).toHaveValue('')

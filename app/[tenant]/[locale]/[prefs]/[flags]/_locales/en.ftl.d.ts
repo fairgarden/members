@@ -238,6 +238,12 @@ export interface Messages {
   ErrorSignInFailed: Message<Record<never, never>>
   /**
    * ```ftl
+   * error-ended-meanwhile = You were signed out while you were signing in. Sign in again.
+   * ```
+   */
+  ErrorEndedMeanwhile: Message<Record<never, never>>
+  /**
+   * ```ftl
    * error-referral-unavailable = That referral link has been used, or has expired. Ask for another.
    * ```
    */
@@ -259,6 +265,52 @@ export interface Messages {
    */
   YouAreSignedOut: Message<Record<never, never>>
   /**
+   * After that, where the id service does not answer as they sign out.
+   *
+   * ```ftl
+   * signed-out-here = You're not signed out of your account yet, since it can't be reached right now.
+   * ```
+   */
+  SignedOutHere: Message<Record<never, never>>
+  /**
+   * After that, with a link to the account.
+   *
+   * ```ftl
+   * sign-out-there = Sign out there once it can be. On a computer that others use, don't leave before you have.
+   * ```
+   */
+  SignOutThere: Message<Record<never, never>>
+  /**
+   * After “You're signed out.”, for somebody who pressed something here once their session was over.
+   *
+   * ```ftl
+   * error-signed-out = Nothing was changed. Sign in again.
+   * ```
+   */
+  ErrorSignedOut: Message<Record<never, never>>
+  /**
+   * The same after a form that they wrote in, in a browser without JavaScript.
+   *
+   * ```ftl
+   * error-signed-out-form = Your browser may still have what you wrote. Sign in again in a new tab, then come back here and go back a page.
+   * ```
+   */
+  ErrorSignedOutForm: Message<Record<never, never>>
+  /**
+   * In its place once they have signed in again, where they load this page anew.
+   *
+   * ```ftl
+   * still-written = Your browser may still have what you wrote.
+   * ```
+   */
+  StillWritten: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * still-written-note = Go back a page in your browser.
+   * ```
+   */
+  StillWrittenNote: Message<Record<never, never>>
+  /**
    * Where the id service does not answer, on the way to signing in as well.
    *
    * ```ftl
@@ -272,6 +324,20 @@ export interface Messages {
    * ```
    */
   ErrorUnknown: Message<Record<never, never>>
+  /**
+   * In place of a page that could not be made: any of them, for anybody. Under it is the way to load it again.
+   *
+   * ```ftl
+   * trouble = Something is wrong here
+   * ```
+   */
+  Trouble: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * trouble-lede = This page can't be shown right now. It's nothing you did, and you don't need to sign in again. Load the page again in a few minutes.
+   * ```
+   */
+  TroubleLede: Message<Record<never, never>>
   /**
    * ```ftl
    * become-a-member = Become a member
@@ -1216,7 +1282,7 @@ export interface Messages {
    * For somebody who signed in where another member had this open.
    *
    * ```ftl
-   * someone-else = This page was opened by another member, so nothing was saved.
+   * someone-else = This page was opened by somebody else, so nothing was saved.
    * ```
    */
   SomeoneElse: Message<Record<never, never>>
@@ -1253,7 +1319,7 @@ export interface Messages {
    */
   Discarded: Message<Record<never, never>>
   /**
-   * Under the form, a part of its own: what the others see that their account keeps, as the id service said when they signed in.
+   * Under the form, a part of its own: what the others see that their account keeps, as the id service last said.
    *
    * ```ftl
    * from-account = From your account
@@ -1262,7 +1328,7 @@ export interface Messages {
   FromAccount: Message<Record<never, never>>
   /**
    * ```ftl
-   * from-account-note = Your account keeps your name. To go by another name, add a preferred name there. It shows here once you sign in again.
+   * from-account-note = Your account keeps your name. To go by another name, add a preferred name there. It then shows here too.
    * ```
    */
   FromAccountNote: Message<Record<never, never>>
@@ -1369,7 +1435,7 @@ export interface Messages {
   NotChangedYet: Message<Record<never, never>>
   /**
    * ```ftl
-   * showing-unfinished = What you chose is saved in your account. It takes effect here once you sign in again.
+   * showing-unfinished = What you chose is saved in your account. It takes effect here soon, or at the latest when you next sign in.
    * ```
    */
   ShowingUnfinished: Message<Record<never, never>>
@@ -2911,7 +2977,7 @@ export interface Messages {
    * In that list, where something of it can't be looked up.
    *
    * ```ftl
-   * cannot-show = We can't show everything here right now. Load the page again in a little while.
+   * cannot-show = Something is missing here. Load the page again soon.
    * ```
    */
   CannotShow: Message<Record<never, never>>

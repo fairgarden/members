@@ -5,6 +5,7 @@ import { expect, type Browser, type BrowserContextOptions, type Locator, type Pa
 import pg from 'pg'
 import { ENOUGH, monthsBefore } from '../lib/home.ts'
 import { dayNow, monthOf, yearNow } from '../lib/hours-written.ts'
+import { LANGUAGE_TAGS } from '../lib/languages.ts'
 import { arrived, atHome, goRefer, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 
 /** One with documents, that ask for hours and dues, and with procedure beside it; the one the tests begin at has neither. */
@@ -17,7 +18,7 @@ const TODAY = dayNow()
 const add = (email: string, name: string, ...roles: string[]) =>
   execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', name, ...roles.flatMap((role) => ['--role', role])], {
     cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '54422' },
+    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
     stdio: 'ignore',
   })
 const queryAt = (port: string) => async (text: string, values: unknown[] = []) => {
@@ -27,8 +28,8 @@ const queryAt = (port: string) => async (text: string, values: unknown[] = []) =
   await client.end()
   return rows
 }
-const query = queryAt('54422')
-const queryPlain = queryAt('54420')
+const query = queryAt('30422')
+const queryPlain = queryAt('30420')
 /** By another name than the one they sign in with, which is as long as their address: from the next page on. */
 const called = (name: string, email: string) => query('update members_members set name = $1 where sub = $2', [name, email])
 const nameOf = (email: string) => `Member ${email.split('@')[0]}`
@@ -62,6 +63,11 @@ const parts = (page: Page) => main(page).getByRole('heading', { level: 2 })
 const bar = (page: Page) => main(page).locator('header').first()
 /** What there is under the tab that is picked: “All”, to begin with. */
 const events = (page: Page) => main(page).getByRole('tabpanel')
+/** Goes to one of its tabs, once what was open has gone. */
+const pick = async (page: Page, tab: string) => {
+  await page.getByRole('tab', { name: tab }).click()
+  await expect(events(page)).toHaveCount(1)
+}
 const event = (page: Page, words: string | RegExp) => events(page).getByRole('listitem').filter({ hasText: words })
 /** The way to log hours that is on every page, in the bar over it. */
 const toLog = (page: Page) => page.getByRole('banner').getByRole('link', { name: 'Log Hours', exact: true })
@@ -95,7 +101,7 @@ test.describe('the first page', () => {
     await expect(part(page, 'Your latest hours')).toHaveCount(0)
     // Nor of what it no longer has.
     for (const says of ['Apps', 'Show Your Code', 'How you stand']) await expect(main(page)).not.toContainText(says)
-    await page.getByRole('tab', { name: 'Reminders' }).click()
+    await pick(page, 'Reminders')
     await expect(events(page)).toContainText('Nothing waits for you.')
     await expect(events(page).getByRole('link')).toHaveCount(0)
     await hours.getByRole('link', { name: 'Log Hours' }).click()
@@ -194,7 +200,7 @@ test.describe('the first page', () => {
     }
     // Nothing of either for somebody without a duty, nor in what their page is made of.
     const page = await somebody(browser, ana)
-    await page.getByRole('tab', { name: 'Reminders' }).click()
+    await pick(page, 'Reminders')
     await expect(events(page)).toContainText('Nothing waits for you.')
     await expect(part(page, "Everyone's dues this year")).toHaveCount(0)
     expect(await page.content()).toMatch(/"applicants":0,"duesAsks":0|\\"applicants\\":0,\\"duesAsks\\":0/)
@@ -262,12 +268,12 @@ test.describe('the first page', () => {
     for (const nth of [1, 2]) await met(nth)
     await signIn(page, email)
     const more = events(page).getByRole('paragraph').getByRole('link', { name: /^Show / })
-    await page.getByRole('tab', { name: 'Reminders' }).click()
+    await pick(page, 'Reminders')
     await expect(more).toHaveText('Show More')
     for (const nth of [3, 4, 5, 6, 7, 8, 9]) await met(nth)
     await page.reload()
     await expect(more).toHaveText('Show More')
-    await page.getByRole('tab', { name: 'Reminders' }).click()
+    await pick(page, 'Reminders')
     await expect(more).toHaveText('Show All 9')
     await more.click()
     await expect(page).toHaveURL('/events/reminders')
@@ -290,8 +296,15 @@ test.describe('the first page', () => {
         const tops: number[] = []
         await page.setViewportSize({ width, height })
         await page.goto('/')
+        // Where the foot of it is, in every frame from here on.
+        await events(page).evaluate((one) => {
+          const [its, feet] = [one.closest('section')!, new Set<number>()]
+          const look = () => requestAnimationFrame(look) && feet.add(Math.round(its.getBoundingClientRect().bottom + scrollY))
+          look()
+          Object.assign(window, { feet })
+        })
         for (const tab of ['All', 'Reminders', 'Activity']) {
-          await page.getByRole('tab', { name: tab }).click()
+          await pick(page, tab)
           const { ends, top, lines } = await main(page).evaluate((all) => {
             const list = all.querySelector('[role=tabpanel]:not([hidden]) ol, [role=tabpanel]:not([hidden]) ul')!
             const shown = [...list.children].filter((one) => one.checkVisibility())
@@ -315,6 +328,8 @@ test.describe('the first page', () => {
         expect(await main(page).evaluate((all) => [...all.querySelectorAll('[role=tabpanel], [role=tabpanel] *')].filter((one) => /auto|scroll/.test(getComputedStyle(one).overflowY)).length)).toBe(0)
         // Whichever is picked.
         expect(new Set(tops).size, `${tops} at ${width} by ${height}`).toBe(1)
+        // Nor for a moment, as it goes from one to the next.
+        expect(await page.evaluate(() => [...(window as unknown as { feet: Set<number> }).feet]), `at ${width} by ${height}`).toEqual([tops[0]])
       }
     }
   })
@@ -826,7 +841,7 @@ test.describe('where there is no other service, and nobody else’s documents', 
     await signIn(page, email)
     await join(page)
     await log(email, 'Swept the path', { at: queryPlain })
-    const cannot = "We can't show everything here right now. Load the page again in a little while."
+    const cannot = "Something is missing here. Load the page again soon."
     const others = async () => {
       for (const place of ['/status', '/policy', '/profile', '/hours', '/events', '/events/reminders', '/events/activity']) expect((await page.goto(place))!.status(), place).toBe(200)
     }
@@ -835,9 +850,9 @@ test.describe('where there is no other service, and nobody else’s documents', 
       expect((await page.goto('/'))!.status()).toBe(200)
       await expect(events(page).getByRole('listitem')).toHaveText([cannot, /You logged .*Swept the path/])
       await expect(part(page, 'Your hours')).toContainText('1 hour, 30 minutes this year')
-      await page.getByRole('tab', { name: 'Reminders' }).click()
+      await pick(page, 'Reminders')
       await expect(events(page).getByRole('listitem')).toHaveText([cannot])
-      await page.getByRole('tab', { name: 'Activity' }).click()
+      await pick(page, 'Activity')
       await expect(events(page).getByRole('listitem')).toHaveText([/Swept the path/])
       await others()
       await page.goto('/events')
@@ -845,6 +860,17 @@ test.describe('where there is no other service, and nobody else’s documents', 
       await expect(part(page, 'Activity')).toContainText('Swept the path')
       await page.goto('/events/reminders')
       await expect(main(page)).toContainText(cannot)
+      // All of it, on a phone too: nothing more is to be opened for the rest.
+      const cut: string[] = []
+      for (const locale of LANGUAGE_TAGS) {
+        await page.goto(`/${locale}`)
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 667 })
+          const some = await events(page).getByRole('listitem').first().evaluate((row) => [row, ...row.querySelectorAll('*')].filter((one) => one.scrollHeight > one.clientHeight + 1 && getComputedStyle(one).overflowY !== 'visible').map((one) => one.textContent))
+          cut.push(...some.map((words) => `${width} px: ${words}`))
+        }
+      }
+      expect(cut).toEqual([])
     } finally {
       await queryPlain('alter table members_reminders_away rename to members_reminders')
     }
@@ -854,7 +880,7 @@ test.describe('where there is no other service, and nobody else’s documents', 
       expect((await page.goto('/'))!.status()).toBe(200)
       await expect(events(page).getByRole('listitem')).toHaveText([cannot])
       await expect(part(page, 'Your latest hours')).toContainText('Swept the path')
-      await page.getByRole('tab', { name: 'Reminders' }).click()
+      await pick(page, 'Reminders')
       await expect(events(page)).toContainText('Nothing waits for you.')
       await others()
       await expect(main(page)).toContainText(cannot)
@@ -1024,7 +1050,7 @@ test.describe('the id service hears that somebody joins', () => {
     await page.goto('/tag')
     // Nothing for them to do, then: it is not theirs to sign in again for.
     await expect(main(page)).toContainText('It comes by itself.')
-    await expect(main(page)).not.toContainText('sign in here again')
+    await expect(main(page)).not.toContainText('Once there is one, it shows here')
     expect(await heard(page, email)).toEqual([])
   })
 })

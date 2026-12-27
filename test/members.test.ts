@@ -1,4 +1,3 @@
-import path from 'node:path'
 import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { db } from '@fairgarden/members/lib/db'
@@ -11,11 +10,11 @@ import {
   membershipClaim,
   ReferralUnavailableError,
   referralsOf,
-  refreshMember,
   updateProfile,
 } from '@fairgarden/members/lib/members'
 import { referrals } from '@fairgarden/members/lib/schema'
 import { ROOT, useDatabase } from './helpers/database'
+import { signsIn } from './helpers/signing-in'
 
 const TENANT = 'one.test'
 const OTHER = 'other.test'
@@ -24,7 +23,7 @@ describe('members', () => {
   const database = useDatabase()
 
   it('are made by joining, not by signing in, and refreshed on sign-in after', async () => {
-    expect(await refreshMember(TENANT, 'sub-1', { email: 'first@example.com', name: 'First Name' })).toBeUndefined()
+    expect(await signsIn(TENANT, 'sub-1', { email: 'first@example.com', name: 'First Name' })).toBeUndefined()
     expect(await findMember(TENANT, 'sub-1')).toBeUndefined()
 
     const first = await admitMember(TENANT, { sub: 'sub-1', email: 'first@example.com', name: 'First Name', status: 'probationary' })
@@ -32,15 +31,11 @@ describe('members', () => {
     // Joining again changes nothing.
     expect(await admitMember(TENANT, { sub: 'sub-1', email: 'first@example.com', name: null, status: 'active' })).toEqual(first)
 
-    const again = await refreshMember(TENANT, 'sub-1', { email: 'changed@example.com', name: null })
-    expect(again).toMatchObject({ email: 'changed@example.com', name: null, joinedAt: first.joinedAt })
-    // Sharing it no longer is not having none: the last one they gave stays.
-    for (const email of [null, undefined]) {
-      expect(await refreshMember(TENANT, 'sub-1', { email, name: 'Back' })).toMatchObject({
-        email: 'changed@example.com',
-        name: 'Back',
-      })
-    }
+    const again = await signsIn(TENANT, 'sub-1', { email: 'changed@example.com', name: 'Another Name' })
+    expect(again).toMatchObject({ email: 'changed@example.com', name: 'Another Name', joinedAt: first.joinedAt })
+    // Sharing it no longer is not having none: the last one they gave stays, for everybody is in the list, and somebody may have to write to them.
+    for (const none of [null, undefined]) expect(await signsIn(TENANT, 'sub-1', { email: none, name: none })).toMatchObject({ email: 'changed@example.com', name: 'Another Name' })
+    expect(await signsIn(TENANT, 'sub-1', { email: false, name: 'Back' })).toMatchObject({ email: 'changed@example.com', name: 'Back' })
   })
 
   it('may have no email address, where an OPA server of the organization’s own let them in without one', async () => {
@@ -55,7 +50,7 @@ describe('members', () => {
   })
 
   it('release their membership, and no name with it, nor anything they tell or show the other members', async () => {
-    await refreshMember(TENANT, 'sub-2', { name: 'Second', nickname: 'Two', shownEmail: 'two@example.com', shownPhone: '555' })
+    await signsIn(TENANT, 'sub-2', { name: 'Second', nickname: 'Two', shownEmail: 'two@example.com', shownPhone: '555' })
     await updateProfile(TENANT, 'sub-2', { skills: ['Carpentry'], notice: 'week', ways: ['paper'], showsRoles: true, showsSince: true })
     const member = (await findMember(TENANT, 'sub-2'))!
     expect(membershipClaim(member)).toEqual({
@@ -91,7 +86,7 @@ describe('members', () => {
   it("keep each tenant's members apart: one sub, two memberships, neither seen on the other site", async () => {
     await admitMember(TENANT, { sub: 'shared', email: 'here@example.com', name: 'Here', status: 'active' })
     expect(await findMember(OTHER, 'shared')).toBeUndefined()
-    expect(await refreshMember(OTHER, 'shared', { email: 'there@example.com', name: null })).toBeUndefined()
+    expect(await signsIn(OTHER, 'shared', { email: 'there@example.com', name: null })).toBeUndefined()
     expect(await updateProfile(OTHER, 'shared', { bio: 'Intruder' })).toBeUndefined()
     const there = await admitMember(OTHER, { sub: 'shared', email: 'there@example.com', name: null, status: 'probationary' })
     expect(there.status).toBe('probationary')
@@ -110,6 +105,7 @@ describe('members', () => {
   it('roll back to nothing and forward again', async () => {
     const migrations = declaredMigrations(ROOT)!
     expect(await rollback(database.pool, migrations.directory, migrations, { to: '0' })).toEqual([
+      '0019_signals',
       '0018_worked_together',
       '0017_home',
       '0016_dues_and_standing',
@@ -150,6 +146,7 @@ describe('members', () => {
       '0016_dues_and_standing',
       '0017_home',
       '0018_worked_together',
+      '0019_signals',
     ])
   })
 })

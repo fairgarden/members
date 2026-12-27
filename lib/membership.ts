@@ -8,7 +8,7 @@ import { findMember, type Member } from './members.ts'
 import { broughtBy, decideStanding, duesSaid, mayConfirm, rolesSaid, type Right, type StandingAsk, type StandingFacts } from './policy.ts'
 import { rolesFrom } from './roles.ts'
 import { hours, members, membershipChanges } from './schema.ts'
-import { signInAgain } from './signals.ts'
+import { signsInAgain } from './signals.ts'
 import type { Site } from './site.ts'
 import { inStanding, STANDING } from './standing.ts'
 
@@ -93,7 +93,7 @@ export const changeMembership = async (site: Site, by: string, sub: string, to: 
     // The documents are not asked in here, which can take a while: whoever asked is looked at again.
     const outcome = await (await db()).transaction(async (tx): Promise<Changed | 'again' | 'same'> => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`members changes ${tenant}`}, 0))`)
-      const people = await tx.select().from(members).where(and(eq(members.tenant, tenant), inArray(members.sub, [by, sub]))).orderBy(members.sub).for('update')
+      const people = await tx.select().from(members).where(and(eq(members.tenant, tenant), inArray(members.sub, [by, sub]))).orderBy(members.sub).for('no key update')
       const [now, theirs] = [by, sub].map((one) => people.find((member) => member.sub === one))
       if (!now || standingKey(now) !== standingKey(actor)) return 'again'
       if (!theirs) return 'gone'
@@ -101,10 +101,10 @@ export const changeMembership = async (site: Site, by: string, sub: string, to: 
       if (standingKey(theirs) !== drawn) return { changed: { status: theirs.status, roles: theirs.roles } }
       await tx.update(members).set({ status: to.status, roles, updatedAt: sql`now()` }).where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
       await tx.insert(membershipChanges).values({ tenant, sub, statusBefore: theirs.status, status: to.status, rolesBefore: theirs.roles, roles, because: to.because, changedBy: by })
+      await signsInAgain(tx, tenant, sub)
       return 'done'
     })
     if (outcome === 'again') continue
-    if (outcome === 'done') await signInAgain(site, sub)
     return outcome === 'same' ? 'done' : outcome
   }
   return 'not-yours'

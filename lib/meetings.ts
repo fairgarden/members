@@ -5,6 +5,8 @@ import { ASKED_DAYS } from './hours-written.ts'
 import { calledBy } from './listing.ts'
 import type { Member } from './members.ts'
 import { seenName } from './names.ts'
+import { newest } from './people.ts'
+import { holding } from './revocations.ts'
 import { applications, meetings, members } from './schema.ts'
 import type { Session } from './session.ts'
 import { inStanding, whoCounts } from './standing.ts'
@@ -95,17 +97,18 @@ export const meetingWith = async (tenant: string, sub: string, member: string): 
  * now, it is not kept. Only for somebody new: not for a member, nor for
  * whoever advises the organization. Whether it is said now.
  */
-export const sayMet = async (tenant: string, { sub, name = null, nickname = null }: Pick<Session, 'sub' | 'name' | 'nickname'>, address: string): Promise<boolean> => {
+export const sayMet = async (tenant: string, session: Pick<Session, 'sub' | 'name' | 'nickname' | 'toldAt'>, address: string): Promise<boolean> => {
+  const { sub } = session
   const member = await whoGoesBy(tenant, address)
   if (!member || !inStanding(member) || nameToAnybody(member) === null) return false
   const [already] = await (await db()).select({ sub: members.sub }).from(members).where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
   if (already || (await findAdvisor(tenant, sub))) return false
-  return (await db()).transaction(async (tx) => {
-    // One at a time of theirs, so that two tabs do not make four of three.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`met ${tenant} ${sub}`}))`)
+  // One at a time of theirs, so that two tabs do not make four of three.
+  return holding(tenant, sub, async (tx) => {
     const { is, before } = await standsWith(tx, tenant, sub, member.sub)
     if (is !== 'may-say') return is === 'waiting' || is === 'confirmed'
-    const given = nameGiven({ nickname, name })
+    const { name, nickname = null } = await newest(tx, tenant, sub, session)
+    const given = nameGiven({ name, nickname })
     if (before) {
       await tx.update(meetings).set({ takenBackAt: null, name: given }).where(and(eq(meetings.tenant, tenant), eq(meetings.id, before.id)))
       if (before.isConfirmed) await refer(tx, tenant, sub, member)
@@ -168,16 +171,19 @@ const refer = async (tx: Transaction, tenant: string, sub: string, member: Pick<
 
 /**
  * A member says whether they met somebody. With a yes they referred them,
- * unless another member did before: see `refer`. Whom it was about, or
- * undefined where there is nothing to answer any more.
+ * unless another member did before: see `refer`. What whoever it was about
+ * goes by, or undefined where there is nothing to answer any more.
  */
 export const answerMet = async (tenant: string, member: Pick<Member, 'sub' | 'status'>, id: string, isYes: boolean): Promise<{ name: string | null } | undefined> => {
   if (!UUID.test(id) || !inStanding(member)) return undefined
-  return (await db()).transaction(async (tx) => {
+  const asked = and(one(tenant, id), eq(meetings.member, member.sub), isOpen)
+  const [about] = await (await db()).select({ sub: meetings.sub }).from(meetings).where(asked)
+  if (!about) return undefined
+  return holding(tenant, about.sub, async (tx) => {
     const [said] = await tx
       .update(meetings)
       .set({ answeredAt: sql`now()`, ...(isYes ? { confirmedAt: sql`now()` } : {}) })
-      .where(and(one(tenant, id), eq(meetings.member, member.sub), isOpen))
+      .where(asked)
       .returning({ sub: meetings.sub, name: meetings.name })
     if (said && isYes) await refer(tx, tenant, said.sub, member)
     return said && { name: said.name }
@@ -195,9 +201,18 @@ export const confirmedBy = async (tenant: string, sub: string, within?: Executor
   return whoCounts(...found.map(({ member }) => member))
 }
 
-/** As they sign in: what the members they named are asked about. */
+/**
+ * They go by something else now: what the members they named are asked about.
+ * With no name any more they are asked nothing, as where it is taken back,
+ * since nobody can tell whom it is about. That one said no already is not to
+ * be seen from it, so that goes as well, and only a yes stays; said again,
+ * each has the answer it had. What was said with no name from the start
+ * stays: the member is asked about somebody who gave none.
+ */
 export const renameMeetings = async (tenant: string, sub: string, person: Pick<Member, 'nickname' | 'name'>, within: Executor): Promise<void> => {
-  await within.update(meetings).set({ name: nameGiven(person) }).where(and(byWhom(tenant, sub), isRecent, isSaid))
+  const name = nameGiven(person)
+  if (name === null) await within.update(meetings).set(TAKEN_BACK).where(and(byWhom(tenant, sub), isSaid, isNotNull(meetings.name), isNull(meetings.confirmedAt)))
+  await within.update(meetings).set({ name }).where(and(byWhom(tenant, sub), isSaid))
 }
 
 /** They are a member from now on, and what they said before that goes with it: once they are deleted, so is this. */

@@ -17,7 +17,7 @@ const temporary = tmpdir()
 const dir = mkdtempSync(path.join(temporary, 'fg-members-test-'))
 process.env.TMPDIR = dir
 process.env.FG_MEMBERS_DATA_DIR = dir
-process.env.FG_MEMBERS_EMBEDDED_DATABASE_PORT = String(56000 + (process.pid % 1000))
+process.env.FG_MEMBERS_EMBEDDED_DATABASE_PORT = String(26000 + (process.pid % 1000))
 
 afterAll(() => {
   process.env.TMPDIR = temporary

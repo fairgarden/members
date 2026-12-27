@@ -114,7 +114,7 @@ don't say why. In the table for everybody, a member's share is done or still to 
 where that is so of everything that goes by hours.
 
 Nothing in Members is stopped by the answer. Members does not record it, nor the hours it
-told. With the [decision log](#every-decision-is-recorded) on standard output, each answer
+told. With the [decision log](#which-decisions-are-recorded) on standard output, each answer
 is a line there without the hours, but with the documents' reasons: a rule that writes the
 hours into its reason puts them there.
 
@@ -181,7 +181,8 @@ distribution, members has no policy to copy.
 
 Which of a member's claims go to the service asking. All of them, which is members' own rule:
 the id service has asked the documents already whether that service may have a membership,
-and the member has agreed. What was sent is recorded.
+and the member has agreed. What was sent to another service is
+[recorded](#which-decisions-are-recorded). The id service also asks for itself, which isn't.
 
 ## The terms of membership, for anyone to read
 
@@ -231,13 +232,20 @@ is signed with a key procedure publishes at its `/auth/jwks`. How it works is
 in the docs of [@fairgarden/policy](https://github.com/fairgarden/policy),
 under *Deploying*.
 
-## Every decision is recorded
+## Which decisions are recorded
 
-In `members_policy_decisions`, in OPA's decision log format, labelled with
-the revision of the policy that made it, and kept
+What is decided about somebody, and what of their membership another service gets, also as
+they look at it before they agree, is recorded in `members_policy_decisions`, in OPA's
+decision log format, labelled with the revision of the policy that made it, and kept
 `FG_MEMBERS_POLICY_LOG_RETENTION_DAYS` (400): what is older is deleted once a day. Every revision members runs is
 kept in `members_policy_revisions`. Who somebody is, beyond their `sub`, is in none of
 it, nor are the claims on offer to a service: the result records what left.
+
+Two kinds are left out, though the policy decides them like any other. One is what a page
+here asks before it shows something, as nothing comes of it. The other is what the id
+service asks for itself, as the client `fg-id-account`: whether somebody may check a detail,
+or, for name tags, who is a member, which it asks about everybody at once. That goes on to no
+other service. Whatever could not be decided is recorded, with the error, whoever asked.
 
 ```bash
 pnpm policy:log --subject d4618cea-… --since 30d

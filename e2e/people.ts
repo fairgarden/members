@@ -67,6 +67,13 @@ export const goRefer = async (page: Page) => {
 /** What somebody tells the id service: a name they prefer, from their next sign-in on, whether they have a username of it, and what they would tick once it asks what other members may be shown. */
 export const share = async (page: Page, login: string, shares: { nickname?: string; username?: boolean | 'once joining'; email_shown?: string; phone_number_shown?: string }) => {
   await page.request.post(`${MOCK_ID}/test/shares`, { data: { login, ...shares } })
+  await untilNextSecond()
+}
+
+/** An ID token says no more than the second it is from, so one from the same second as the last says nothing newer. */
+export const untilNextSecond = async () => {
+  const next = Math.ceil((Date.now() + 1) / 1000) * 1000
+  await expect.poll(() => Date.now(), { intervals: [50] }).toBeGreaterThanOrEqual(next)
 }
 
 /** Wait until the page they are on the way to is there: the one being left is still in it until then, and says some of the same things. */

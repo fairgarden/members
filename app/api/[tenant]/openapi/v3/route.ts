@@ -4,7 +4,8 @@ import { resolveSite } from '@fairgarden/members/lib/site'
 // reviews the site's id service sends, whose schema is the id service's own,
 // referenced rather than copied so the two cannot drift; the organization's
 // policy, which procedure delivers, and which anyone can have as far as it is
-// members' own; and, for whoever runs the deployment, replacing the keys
+// members' own; what the id service says has changed of somebody; and, for
+// whoever runs the deployment, replacing the keys
 // members signs in with, and saying what somebody is to the organization.
 export const GET = async (request: Request, { params }: { params: Promise<{ tenant: string }> }) => {
   const site = resolveSite((await params).tenant, request.headers)
@@ -138,6 +139,21 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
           },
           'x-kubernetes-action': 'create',
           'x-kubernetes-group-version-kind': { group: 'policy.fairgarden.org', version: 'v1alpha1', kind: 'PolicyDelivery' },
+        },
+      },
+      '/api/v1alpha1/securityevents': {
+        post: {
+          operationId: 'receiveSecurityEvent',
+          summary: 'Say that somebody’s sessions are over, or what they share has changed',
+          description:
+            'Called by the id service, with a security event as RFC 8935 pushes them: CAEP’s `session-revoked`, of all of somebody’s sessions or those of one sign-in, or `token-claims-change`, with what they let this service know now. Taken twice, it is the same as once.',
+          security: [],
+          requestBody: { required: true, content: { 'application/secevent+jwt': { schema: { type: 'string', description: 'A JWT, signed with a key that the id service publishes; typ secevent+jwt, and this site’s members URL as its audience.' } } } },
+          responses: {
+            202: { description: 'Taken' },
+            400: { description: 'Not one to take, with why in `err`', content: { 'application/json': { schema: { type: 'object', properties: { err: { type: 'string' }, description: { type: 'string' } } } } } },
+            default: { description: 'It could not be taken just now, and is to be sent again', content: { 'application/json': { schema: statusSchema } } },
+          },
         },
       },
       '/api/v1alpha1/keyrotations': {

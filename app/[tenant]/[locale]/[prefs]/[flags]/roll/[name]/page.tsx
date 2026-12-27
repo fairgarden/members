@@ -12,11 +12,12 @@ import { LocaleRoll } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[f
 import { PersonFields } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/_ui/PersonFields'
 import { invitePerson, removePerson, savePerson } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/actions'
 import { dayIn } from '@fairgarden/members/lib/hours-written'
-import { href } from '@fairgarden/members/lib/href'
+import { href, signInHref } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { findListed } from '@fairgarden/members/lib/organization'
 import { keeperAt } from '@fairgarden/members/lib/roll-keeper'
+import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
 import { Note, Page, Stack } from '@fairgarden/members/lib/ui/Page'
 
 type Params = PageProps['params'] & Promise<{ name: string }>
@@ -32,7 +33,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ListedPage({ params, searchParams }: { params: Params; searchParams: Promise<{ error?: string; sent?: string }> }) {
   const { tenant, locale, name } = await params
   const place = { tenant, locale }
-  const { site, session, settingUp } = await keeperAt(place, 'Preview')
+  const page = `/roll/${name}`
+  const { site, session, settingUp } = await keeperAt(place, 'Preview', page)
   const listed = await findListed(site.tenant, decodeURIComponent(name))
   const theirOwn = listed?.claimedBy === session.sub
   // Taken off it, or a member by now, whose own profile it is.
@@ -51,45 +53,43 @@ export default async function ListedPage({ params, searchParams }: { params: Par
       {error === 'taken' ? <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleRoll.AddressTaken />} /> : null}
       {error === 'not-sent' ? <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleRoll.InvitationNotSent />} /> : null}
       {sent ? <Alert status="success" statusLabel={<Locale.StatusSuccess />} title={<LocaleRoll.InvitationSent />} /> : null}
-      <form action={savePerson.bind(null, place, listed.id)}>
-        <Stack>
-          <PersonFields person={listed} whoOnly={!settingUp} />
-          {settingUp ? (
-            <Stack tight>
-              <p id="membership" className={type.typeFieldLabel}>
-                <LocaleRoll.Membership />
-              </p>
-              <RadioGroup name="status" aria-labelledby="membership" defaultValue={listed.status}>
-                <Radio value="active">
-                  <LocaleRoll.FullMember />
-                </Radio>
-                <Radio value="probationary">
-                  <LocaleRoll.ProbationaryMember />
-                </Radio>
-              </RadioGroup>
-            </Stack>
-          ) : (
-            <SpecList>
-              <SpecListItem label={<LocaleRoll.Membership />}>{listed.status === 'probationary' ? <LocaleRoll.ProbationaryMember /> : <LocaleRoll.FullMember />}</SpecListItem>
-              {listed.roles.length > 0 ? (
-                <SpecListItem label={<LocaleRoll.Roles />}>
-                  <bdi>{listed.roles.join(', ')}</bdi>
-                </SpecListItem>
-              ) : null}
-              {listed.since ? (
-                <SpecListItem label={<Locale.MemberSince />}>
-                  {dayIn(locale, listed.since)}
-                </SpecListItem>
-              ) : null}
-            </SpecList>
-          )}
-          <Stack row>
-            <Button type="submit" variant="solid">
-              <LocaleRoll.Save />
-            </Button>
+      <KeptForm action={savePerson.bind(null, place, listed.id)} whose={session.sub} ofOthers signIn={signInHref(place, page)} again={href(page, place)}>
+        <PersonFields person={listed} whoOnly={!settingUp} />
+        {settingUp ? (
+          <Stack tight>
+            <p id="membership" className={type.typeFieldLabel}>
+              <LocaleRoll.Membership />
+            </p>
+            <RadioGroup name="status" aria-labelledby="membership" defaultValue={listed.status}>
+              <Radio value="active">
+                <LocaleRoll.FullMember />
+              </Radio>
+              <Radio value="probationary">
+                <LocaleRoll.ProbationaryMember />
+              </Radio>
+            </RadioGroup>
           </Stack>
+        ) : (
+          <SpecList>
+            <SpecListItem label={<LocaleRoll.Membership />}>{listed.status === 'probationary' ? <LocaleRoll.ProbationaryMember /> : <LocaleRoll.FullMember />}</SpecListItem>
+            {listed.roles.length > 0 ? (
+              <SpecListItem label={<LocaleRoll.Roles />}>
+                <bdi>{listed.roles.join(', ')}</bdi>
+              </SpecListItem>
+            ) : null}
+            {listed.since ? (
+              <SpecListItem label={<Locale.MemberSince />}>
+                {dayIn(locale, listed.since)}
+              </SpecListItem>
+            ) : null}
+          </SpecList>
+        )}
+        <Stack row>
+          <Button type="submit" variant="solid">
+            <LocaleRoll.Save />
+          </Button>
         </Stack>
-      </form>
+      </KeptForm>
       {settingUp && theirOwn ? null : (
         <Stack row>
           {!settingUp && listed.email ? (

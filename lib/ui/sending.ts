@@ -1,6 +1,7 @@
 'use client'
 
 import { startTransition, useActionState, useState, type FormEvent } from 'react'
+import { STAYS } from '@fairgarden/members/lib/kept-form'
 import { orUnsent } from './or-unsent'
 import { useScripted } from './scripted'
 
@@ -37,6 +38,7 @@ export function useSending<State extends Answered>(
     event.preventDefault()
     if (pending) return
     const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter)
+    form.set(STAYS, '')
     prepare(form)
     startTransition(() => submit(form))
   }

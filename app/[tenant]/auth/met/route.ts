@@ -1,7 +1,10 @@
+import { after } from 'next/server'
 import { beginSignIn } from '@fairgarden/members/lib/auth'
 import { homeSaying, href } from '@fairgarden/members/lib/href'
+import { withoutValues } from '@fairgarden/members/lib/log'
 import { sayMet } from '@fairgarden/members/lib/meetings'
 import { currentSession, saveFlow } from '@fairgarden/members/lib/session'
+import { tellAfter } from '@fairgarden/members/lib/signals'
 import { resolveSite } from '@fairgarden/members/lib/site'
 import { pathOf, usernameIn } from '@fairgarden/members/lib/username'
 import { memberHere } from '@fairgarden/members/lib/viewer'
@@ -27,11 +30,18 @@ export const POST = async (request: Request, { params }: Params) => {
 
   const met = usernameIn(String(form.get('address') ?? ''))
   if (!met) return to('/')
-  const session = await currentSession(site)
-  if (session) {
-    const isSaid = !(await memberHere(site, session)) && (await sayMet(site.tenant, session, met))
-    // Their page says why not.
-    return to(isSaid ? '/' : pathOf(met))
+  try {
+    const session = await currentSession(site)
+    if (session) {
+      // The list of members may have a place for them.
+      after(() => tellAfter(site))
+      const isSaid = !(await memberHere(site, session)) && (await sayMet(site.tenant, session, met))
+      // Their page says why not.
+      return to(isSaid ? '/' : pathOf(met))
+    }
+  } catch (error) {
+    console.error('[members] that somebody met a member could not be kept', withoutValues(error))
+    return to(pathOf(met))
   }
   try {
     const { url, flow } = await beginSignIn(site, '/', { met })

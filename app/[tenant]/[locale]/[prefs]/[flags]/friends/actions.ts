@@ -6,6 +6,7 @@ import { befriend, declineFriend, endFriendship } from '@fairgarden/members/lib/
 import { memberById } from '@fairgarden/members/lib/hours'
 import { href, type Place } from '@fairgarden/members/lib/href'
 import { listAnswerFor } from '@fairgarden/members/lib/list-access'
+import { signInFirst } from '@fairgarden/members/lib/opened'
 import { mayConfirm } from '@fairgarden/members/lib/policy'
 import { currentSession } from '@fairgarden/members/lib/session'
 import { siteOf } from '@fairgarden/members/lib/site-request'
@@ -24,7 +25,7 @@ export type FriendStep = 'add' | 'decline' | 'end'
 export async function friend(place: Place, { step, whose, other, from }: { step: FriendStep; whose: string; other: string; from: 'page' | 'friends' }): Promise<void> {
   const site = await siteOf(place.tenant)
   const session = await currentSession(site)
-  if (!session) redirect(href('/?error=expired', place))
+  if (!session) return signInFirst(place, from === 'page' ? `/list/${encodeURIComponent(other)}` : '/friends')
   const [member, them] = await Promise.all([memberHere(site, session), memberById(site.tenant, String(other))])
   if (!member || !inStanding(member) || member.id !== whose) redirect(href('/', place))
   // Whom they see in the list, and nobody else.

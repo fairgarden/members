@@ -64,7 +64,7 @@ export const sendReminders = async (tenant: string, by: string, { to, about, wor
     const known = to.filter((id) => UUID.test(id))
     if (known.length === 0) return 0
     // Held while they are looked up, in one order whoever sends: two who send at once send one between them.
-    const people = await tx.select({ sub: members.sub }).from(members).where(and(eq(members.tenant, tenant), inArray(members.id, known), inArray(members.status, [...STANDING]))).orderBy(members.sub).for('update')
+    const people = await tx.select({ sub: members.sub }).from(members).where(and(eq(members.tenant, tenant), inArray(members.id, known), inArray(members.status, [...STANDING]))).orderBy(members.sub).for('no key update')
     const had = new Set((await tx.select({ sub: reminders.sub }).from(reminders).where(and(eq(reminders.tenant, tenant), eq(reminders.about, about), gt(reminders.sentAt, LATELY)))).map(({ sub }) => sub))
     const left = people.filter(({ sub }) => sub !== by && !had.has(sub))
     if (left.length > 0) await tx.insert(reminders).values(left.map(({ sub }) => ({ tenant, sub, about, year: yearNow(), words, line, sentBy: by })))

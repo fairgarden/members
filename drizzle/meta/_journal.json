@@ -134,6 +134,13 @@
       "when": 1798247736166,
       "tag": "0018_worked_together",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798358846422,
+      "tag": "0019_signals",
+      "breakpoints": true
     }
   ]
 }

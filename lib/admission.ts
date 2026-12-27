@@ -2,6 +2,7 @@ import { findAnswers, type Answered, type Answers } from './answers.ts'
 import { confirmedBy } from './meetings.ts'
 import { findApplication, findMember, findReferral, type Application, type Member } from './members.ts'
 import { applicationForm, decideAdmission, type Admission, type AskedFact, type Facts } from './policy.ts'
+import { addressNow } from './people.ts'
 import type { Session } from './session.ts'
 import type { Site } from './site.ts'
 import { whoCounts } from './standing.ts'
@@ -90,6 +91,8 @@ export const standingOf = async (site: Site, session: Session, purpose: 'Preview
 
 export interface Applicant {
   application: Application
+  /** Why nobody can let them in now: they had to have such an address to ask, and have to still. */
+  email?: EmailNeed
   admission: Admission | undefined
   referrer?: Member
   /** What this service told the policy by itself, which nobody is asked. */
@@ -102,11 +105,12 @@ export interface Applicant {
 
 /** Where somebody who asked to join stands, for whoever looks them over. */
 export const applicantOf = async (site: Site, application: Application, purpose: 'Preview' | 'Confirm'): Promise<Applicant> => {
-  const [referrer, answered] = await Promise.all([application.referredBy ? findMember(site.tenant, application.referredBy) : undefined, findAnswers(site.tenant, application.sub)])
+  const [referrer, answered, address] = await Promise.all([application.referredBy ? findMember(site.tenant, application.referredBy) : undefined, findAnswers(site.tenant, application.sub), addressNow(site.tenant, application)])
   const { facts, by } = confirmedOf(application)
   const known = knownOf(referrer, Boolean(answered?.handedInAt))
-  const admission = await decideAdmission(site, { sub: application.sub, purpose, facts: { ...facts, ...known }, confirmed: by })
-  return { application, admission, referrer, known: Object.keys(known), changing: Boolean(answered && !answered.handedInAt), ...(answered?.handedInAt ? { answers: answered.answers } : {}) }
+  const email = emailNeed(address)
+  const admission = await decideAdmission(site, { sub: application.sub, purpose: email ? 'Preview' : purpose, facts: { ...facts, ...known }, confirmed: by })
+  return { application, ...(email ? { email } : {}), admission, referrer, known: Object.keys(known), changing: Boolean(answered && !answered.handedInAt), ...(answered?.handedInAt ? { answers: answered.answers } : {}) }
 }
 
 /** What a form says of an applicant, for the facts it was asked: null for one it says is not known yet. */

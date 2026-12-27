@@ -9,7 +9,8 @@ import { duesIn, LONGEST_ASK, moneyIn, readAs, type DuesWrongs, type TypedDues }
 import { memberById, yearAt } from '@fairgarden/members/lib/hours'
 import { latestFor, wordsOf, yearNow } from '@fairgarden/members/lib/hours-written'
 import { href, type Place } from '@fairgarden/members/lib/href'
-import { openedBy, type NotTaken } from '@fairgarden/members/lib/opened'
+import { STAYS } from '@fairgarden/members/lib/kept-form'
+import { openedBy, signInFirst, type NotTaken } from '@fairgarden/members/lib/opened'
 import { duesSaid, mayKeepDues } from '@fairgarden/members/lib/policy'
 import { inStanding } from '@fairgarden/members/lib/standing'
 
@@ -33,6 +34,9 @@ export interface DuesFormState {
 
 /** The year a member's own form is about: the one it is, or the one that was over as they wrote. */
 const lateFor = (year: unknown): number | undefined => [yearNow(), yearNow() - 1].find((one) => one === year)
+
+/** The page of a year's dues: a member's own, or that member's for whoever keeps the record. */
+const pageOf = (id: string | null, year: number) => `/dues${id === null ? '' : `/member/${encodeURIComponent(id)}`}${year === yearNow() ? '' : `/${Number(year)}`}`
 
 /** Every page that says how somebody's dues stand. */
 const drawAgain = (place: Place) => revalidatePath(href('/', place), 'layout')
@@ -85,6 +89,8 @@ export interface WayState {
 export async function choose(place: Place, id: string | null, year: number, _before: WayState, form: FormData): Promise<WayState> {
   const sent = { way: chosenIn(form, 'way')[0]?.slice(0, 200) ?? '', whose: String(form.get('whose') ?? '').slice(0, 64), at: Date.now() }
   const { site, member, refused } = await openedBy(place, form)
+  // Which ways there are is not on a page that is drawn for nobody.
+  if (refused === 'signed-out' && !form.has(STAYS)) return signInFirst(place, pageOf(id, year))
   if (refused) return { ...sent, error: refused }
   const [theirs, dues, keeps] = await Promise.all([id === null ? member : memberById(site.tenant, String(id)), duesSaid(site), inStanding(member) && mayKeepDues(site, member, 'Confirm')])
   const about = theirs && (id === null ? lateFor(year) : yearAt(String(year), yearNow(), await duesYears(site.tenant, theirs.sub)))
@@ -130,10 +136,11 @@ export async function ask(place: Place, year: number, _before: AskState, form: F
 
 /** Ask for nothing any more: what they wrote is deleted. */
 export async function takeBack(place: Place, year: number, form: FormData): Promise<void> {
-  const { site, member } = await openedBy(place, form)
+  const { site, member, refused } = await openedBy(place, form)
+  if (refused === 'signed-out') return signInFirst(place, pageOf(null, year))
   if (member) {
     await takeAskBack(site.tenant, member.sub, Number(year))
     drawAgain(place)
   }
-  redirect(href(year === yearNow() ? '/dues' : `/dues/${Number(year)}`, place))
+  redirect(href(pageOf(null, year), place))
 }

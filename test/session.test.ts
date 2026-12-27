@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { EncryptJWT } from 'jose'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useDatabase } from './helpers/database'
 
 /** The cookies a browser would send back, and what was set on them. */
 const jar = new Map<string, { value: string; path?: string; domain?: string }>()
@@ -13,7 +15,12 @@ vi.mock('next/headers', () => ({
 }))
 
 describe('sessions', () => {
-  const saved = { ...process.env }
+  // Whether one is over is asked each time.
+  useDatabase()
+  let saved: NodeJS.ProcessEnv
+  beforeAll(() => {
+    saved = { ...process.env }
+  })
   beforeEach(() => {
     vi.resetModules()
     jar.clear()
@@ -83,7 +90,7 @@ describe('sessions', () => {
         // What joining would keep of them is only left out where nothing else is any help: no letter anybody has is as long as that.
         if (!isMember && letter !== '\u0001') expect(session).toMatchObject({ name: they.name, nickname: they.nickname, shownEmail: they.shownEmail, shownPhone: they.shownPhone })
         // A member's row has it.
-        if (isMember) for (const kept of ['nickname', 'shownEmail', 'shownPhone']) expect(session).not.toHaveProperty(kept)
+        if (isMember) for (const kept of ['nickname', 'shownEmail', 'shownPhone'] as const) expect(session[kept]).toBeUndefined()
       }
     }
     // Most have it all.
@@ -99,6 +106,46 @@ describe('sessions', () => {
     const { email: _declined, ...rest } = person
     await startSession(here, rest, AS)
     expect(await currentSession(here)).not.toHaveProperty('email')
+  })
+
+  it('are what they are sealed as, and nothing under the name of another', async () => {
+    const { site, startSession, currentSession, saveFlow, takeFlow, saveWanted, wantedPage } = await load()
+    const here = site('host~one.test', 'one.test')
+    const NAMES = ['fg_members_session', 'fg_members_flow', 'fg_members_wanted'] as const
+    await startSession(here, person, AS)
+    await saveFlow(here, { verifier: 'v', state: 's', nonce: 'n', returnTo: '/' })
+    await saveWanted(here, '/list')
+    const sealed = new Map(NAMES.map((name) => [name, jar.get(name)!]))
+    const read = async () => [(await currentSession(here))?.sub, (await takeFlow(here))?.state, await wantedPage(here)]
+    expect(await read()).toEqual(['person', 's', '/list'])
+    for (const under of NAMES) {
+      jar.clear()
+      // Each of the others, under this name.
+      for (const other of NAMES.filter((name) => name !== under)) {
+        jar.set(under, sealed.get(other)!)
+        expect(await read(), `${other} as ${under}`).toEqual([undefined, undefined, undefined])
+      }
+    }
+  })
+
+  it('go on where they are from the release before, which sealed nothing of what they are', async () => {
+    const { site, currentSession, takeFlow } = await load()
+    const { getConfig } = await import('@fairgarden/members/lib/config')
+    const here = site('host~one.test', 'one.test')
+    const old = async (name: string, typ: string | undefined, payload: Record<string, unknown>) => {
+      const header = { alg: 'dir', enc: 'A256GCM', ...(typ ? { typ } : {}) }
+      jar.set(name, { value: await new EncryptJWT({ tenant: 'one.test', ...payload }).setProtectedHeader(header).setIssuedAt().setExpirationTime('1h').encrypt(getConfig().sessionKeys[0]) })
+    }
+    const flow = { verifier: 'v', state: 's', nonce: 'n', returnTo: '/' }
+    await old('fg_members_session', undefined, person)
+    await old('fg_members_flow', undefined, flow)
+    expect([(await currentSession(here))?.sub, (await takeFlow(here))?.state]).toEqual(['person', 's'])
+    // Neither is the other all the same; nor is one of another app that has the same secret.
+    await old('fg_members_session', undefined, { ...flow, sub: 'person' })
+    await old('fg_members_flow', undefined, person)
+    expect([await currentSession(here), await takeFlow(here)]).toEqual([undefined, undefined])
+    await old('fg_members_session', 'fg-procedure-session', person)
+    expect(await currentSession(here)).toBeUndefined()
   })
 })
 

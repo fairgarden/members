@@ -66,7 +66,7 @@ export const saveProfile = async (tenant: string, sub: string, form: { whose: st
       .select()
       .from(members)
       .where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
-      .for('update')
+      .for('no key update')
     if (!member) return undefined
     const { whose, typed, drawn } = form
     if (member.id !== whose) return { refused: 'someone-else', answers: [], drawn }

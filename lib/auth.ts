@@ -2,8 +2,9 @@ import { importJWK } from 'jose'
 import * as client from 'openid-client'
 import { signingKey } from './client-keys.ts'
 import { getConfig } from './config.ts'
+import { withoutValues } from './log.ts'
 import type { Flow } from './session.ts'
-import { hasShown, scopesFor, sharedIn, shownScopes, textIn, usernameFrom } from './shared.ts'
+import { hasShown, scopesFor, shownScopes, textIn, toldIn } from './shared.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -18,7 +19,9 @@ import type { Site } from './site.ts'
  * with the id service's issuer for its own tenant, with that site's keys.
  */
 
-const discovered = new Map<string, Promise<client.ServerMetadata>>()
+/** How long what an id service says of itself is gone by: another release of it has other claims to say. */
+const ASK_AGAIN_MS = 10 * 60_000
+const discovered = new Map<string, { at: number; metadata: Promise<client.ServerMetadata> }>()
 
 /** An http issuer is only ever local development. */
 const locally = (issuer: string) => (issuer.startsWith('http:') ? [client.allowInsecureRequests] : [])
@@ -26,18 +29,20 @@ const locally = (issuer: string) => (issuer.startsWith('http:') ? [client.allowI
 /** What a site's id service says of itself. */
 export const serverMetadata = ({ issuer }: Pick<Site, 'issuer'>): Promise<client.ServerMetadata> => {
   const known = discovered.get(issuer)
-  if (known) return known
+  if (known && Date.now() - known.at < ASK_AGAIN_MS) return known.metadata
   // A preview can be asked for any number of tenants.
   if (discovered.size > 200) discovered.clear()
-  const found = client
+  const metadata = client
     .discovery(new URL(issuer), getConfig().clientId, undefined, undefined, { execute: locally(issuer) })
     .then((configuration) => configuration.serverMetadata())
     .catch((error: unknown) => {
+      // It does not answer now: what it said last is more than nothing.
+      if (known) return known.metadata
       discovered.delete(issuer)
       throw error
     })
-  discovered.set(issuer, found)
-  return found
+  discovered.set(issuer, { at: Date.now(), metadata })
+  return metadata
 }
 
 /** Members as a client of a site's id service; `key` for asking it for anything. */
@@ -61,7 +66,7 @@ const callbackUrl = (site: Site) => `${site.url}/auth/callback`
 const begin = async (site: Site, { scope, prompt, ...going }: { scope: string[]; prompt?: 'consent' } & Pick<Flow, 'returnTo' | 'asks' | 'locale' | 'met'>): Promise<{ url: URL; flow: Omit<Flow, 'tenant'> }> => {
   const configuration = await signed(site)
   const verifier = client.randomPKCECodeVerifier()
-  const flow: Omit<Flow, 'tenant'> = { verifier, state: client.randomState(), nonce: client.randomNonce(), ...going }
+  const flow: Omit<Flow, 'tenant'> = { verifier, state: client.randomState(), nonce: client.randomNonce(), scope, ...going }
   const url = await client.buildAuthorizationUrlWithPAR(configuration, {
     redirect_uri: callbackUrl(site),
     scope: scope.join(' '),
@@ -133,7 +138,16 @@ export const beginSignIn = async (site: Site, returnTo: string, { consent = fals
     (async () => begin(site, { scope: scopesFor((await serverMetadata(site)).scopes_supported), prompt: consent ? 'consent' : undefined, returnTo, ...(met ? { met } : {}) }))()
   )
 
-/** Exchange the code the id service sent back for what it says of whoever was there. */
+/**
+ * How far the clock of the id service can be ahead of this one: as far as for
+ * what it tells of (`receiveEvent`). Whoever came with an ID token from
+ * later than that would have a session, and what is known of them, that
+ * nothing ends or changes until that moment is here. The library looks at how
+ * old a token is, and not at this.
+ */
+const CLOCKS_APART_S = 60
+
+/** Exchange the code the id service sent back for what it says of whoever was there, and which of its ID tokens says it. */
 const complete = async (site: Site, search: string, flow: Flow) => {
   const configuration = await signed(site)
   // Rebuilt from the site's URL, so the redirect URI matches exactly
@@ -148,14 +162,20 @@ const complete = async (site: Site, search: string, flow: Flow) => {
     // access token is let go, and with it the key it was issued to.
     { DPoP: client.getDPoPHandle(configuration, await client.randomDPoPKeyPair('ES256')) }
   )
-  return { claims: tokens.claims()!, idToken: tokens.id_token!, supported: configuration.serverMetadata().scopes_supported, claimsSupported: configuration.serverMetadata().claims_supported }
+  const claims = tokens.claims()!
+  // Whoever runs this reads it in the log; whoever was signing in, that it did not work.
+  if (claims.iat > Date.now() / 1000 + CLOCKS_APART_S) throw new Error(`The clock of the id service is more than ${CLOCKS_APART_S} seconds ahead of this one, so nobody can sign in: one of the two is wrong`)
+  const { scopes_supported: scopes, claims_supported: supported } = configuration.serverMetadata()
+  // One of the release before did not write down what it asked for.
+  const asked = flow.scope ?? (flow.asks === 'shown' ? shownScopes(scopes) : scopesFor(scopes))
+  return { claims, idToken: tokens.id_token!, came: { sub: claims.sub, sid: textIn(claims.sid), toldAt: claims.iat * 1000 }, told: toldIn(claims, { asked, supported }) }
 }
 
 /** Who it was that said what to show, and what: the way back from `beginShowing`, which is not a sign-in and says no more. */
 export const completeShowing = async (site: Site, search: string, flow: Flow) => {
-  const { claims, supported } = await complete(site, search, flow)
-  const { shownEmail, shownPhone } = sharedIn(claims, supported)
-  return { sub: claims.sub, shownEmail, shownPhone }
+  const { came, told } = await complete(site, search, flow)
+  const { shownEmail, shownPhone } = told
+  return { came, told: { shownEmail, shownPhone } }
 }
 
 /**
@@ -163,21 +183,13 @@ export const completeShowing = async (site: Site, search: string, flow: Flow) =>
  * them, which is for the browser to go by rather than for the session.
  */
 export const completeSignIn = async (site: Site, search: string, flow: Flow) => {
-  const { claims, idToken, supported, claimsSupported } = await complete(site, search, flow)
-  const emailVerified = claims.email_verified === true
+  const { claims, idToken, came, told } = await complete(site, search, flow)
   return {
     /** They opened the site, and nobody has said yet who its members are. */
     organizer: claims.organizer === true,
-    session: {
-      sub: claims.sub,
-      // Only ever one they have proven is theirs, whatever the service sends.
-      ...('email' in claims ? { email: (emailVerified && textIn(claims.email)) || null } : {}),
-      emailVerified,
-      name: textIn(claims.name) ?? null,
-      ...sharedIn(claims, supported),
-      username: usernameFrom(claims, claimsSupported),
-      idToken,
-    },
+    came,
+    told,
+    idToken,
     preferences: {
       locale: textIn(claims.locale),
       // With their profile shared there are always pronouns, so a gender
@@ -188,10 +200,16 @@ export const completeSignIn = async (site: Site, search: string, flow: Flow) => 
   }
 }
 
-export const signOutUrl = async (site: Site, idToken: string | undefined): Promise<URL> => {
-  const configuration = await configurationFor(site)
-  return client.buildEndSessionUrl(configuration, {
-    post_logout_redirect_uri: site.url,
-    ...(idToken ? { id_token_hint: idToken } : {}),
-  })
+/** Where somebody is signed out of the id service as well; or undefined, where nobody knows where that is just now. */
+export const signOutUrl = async (site: Site, idToken: string | undefined): Promise<string | undefined> => {
+  try {
+    const configuration = await within(LONGEST_WAIT_MS, configurationFor(site))
+    return client.buildEndSessionUrl(configuration, {
+      post_logout_redirect_uri: site.url,
+      ...(idToken ? { id_token_hint: idToken } : {}),
+    }).href
+  } catch (error) {
+    console.error('[members] somebody is signed out here, and not of the id service', withoutValues(error))
+    return undefined
+  }
 }

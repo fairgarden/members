@@ -1,21 +1,22 @@
 import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import jsQR from 'jsqr'
-import { and, eq, sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { isElsewhere, seenAt } from '@fairgarden/members/lib/at-tag'
 import { connection, db } from '@fairgarden/members/lib/db'
 import { befriend, declineFriend, endFriendship, friendshipOf, friendsOf, isAskedByFriend } from '@fairgarden/members/lib/friends'
 import { answerMet, claimedOf, confirmedBy, forgetOldMeetings, metBy, MOST_NAMED, sayMet, takeBackMet } from '@fairgarden/members/lib/meetings'
-import { admitMember, applyToJoin, createReferral, findApplication, findMember, refreshMember, withdrawApplication, type Member } from '@fairgarden/members/lib/members'
+import { admitMember, applyToJoin, createReferral, findApplication, findMember, withdrawApplication, type Member } from '@fairgarden/members/lib/members'
 import { qrOf } from '@fairgarden/members/lib/qr'
-import { applications, friends, meetings, members, referrals } from '@fairgarden/members/lib/schema'
-import { usernameFrom } from '@fairgarden/members/lib/shared'
+import { applications, friends, meetings, members, people, referrals } from '@fairgarden/members/lib/schema'
+import { toldIn } from '@fairgarden/members/lib/shared'
 import { askedIn, UNREAD } from '@fairgarden/members/lib/unread'
 import { isTaken, OWN_PLACES, usernameIn } from '@fairgarden/members/lib/username'
 import { whoGoesBy } from '@fairgarden/members/lib/usernames'
 import type { Viewer } from '@fairgarden/members/lib/viewer'
 import { useDatabase } from './helpers/database'
+import { isTold, signsIn } from './helpers/signing-in'
 
 const TENANT = 'one.test'
 
@@ -53,9 +54,10 @@ describe('the address on a name tag', () => {
   })
 
   it('is told apart from one of an id service that knows of none', () => {
-    expect(usernameFrom({ preferred_username: 'maya-o' }, ['preferred_username'])).toBe('maya-o')
-    expect(usernameFrom({}, ['sub', 'preferred_username'])).toBeNull()
-    expect(usernameFrom({}, ['sub'])).toBeUndefined()
+    const told = (claims: Record<string, unknown>, supported: string[]) => toldIn(claims, { asked: ['openid', 'profile'], supported }).username
+    expect(told({ preferred_username: 'maya-o' }, ['preferred_username'])).toBe('maya-o')
+    expect(told({}, ['sub', 'preferred_username'])).toBeNull()
+    expect(told({}, ['sub'])).toBeUndefined()
   })
 
   it('leads on where it is written another way', () => {
@@ -138,21 +140,21 @@ describe('whoever a name tag leads to', () => {
     await add('legal', null, undefined)
   })
   afterEach(async () => {
-    for (const table of [meetings, friends, applications, referrals]) await (await db()).delete(table)
+    for (const table of [meetings, friends, applications, referrals, people]) await (await db()).delete(table)
   })
 
   it('keeps every username they had, and nobody takes one', async () => {
     await add('ren', 'Ren', 'ren')
-    const signIn = (username: string | null | undefined, nickname: string | null = 'Ren') => refreshMember(TENANT, 'ren', { name: 'Legal Ren', nickname, username })
+    const signIn = (username: string | null | undefined, nickname: string | null = 'Ren') => signsIn(TENANT, 'ren', { name: 'Legal Ren', nickname, username })
     await signIn('ren-k')
     expect((await member('ren')).username).toBe('ren-k')
     expect((await whoGoesBy(TENANT, 'REN'))?.sub).toBe('ren')
     // One of a release before says nothing of it.
     await signIn(undefined)
     expect((await member('ren')).username).toBe('ren-k')
-    // Theirs is taken, or they prefer no name any more: what they had leads to them, and says no name they did not choose.
+    // That there is none takes none away: it is on a name tag. Once they prefer no name any more, it says none that they did not choose.
     await signIn(null)
-    expect(await seenAt(nobody, PLAIN, 'ren')).toMatchObject({ as: 'guest', name: 'Ren', username: null })
+    expect(await seenAt(nobody, PLAIN, 'ren')).toMatchObject({ as: 'guest', name: 'Ren', username: 'ren-k' })
     await signIn(null, null)
     expect(await seenAt(nobody, PLAIN, 'ren')).toEqual({ as: 'nobody' })
     // The address of one of our pages is no name.
@@ -168,7 +170,7 @@ describe('whoever a name tag leads to', () => {
     for (const [typed, sub] of [['федор-с', 'fedor'], ['ФЁДОР С.', 'fedor'], ['احمد', 'ahmad'], [encodeURIComponent('احمد'), 'ahmad']]) expect((await whoGoesBy(TENANT, typed))?.sub, typed).toBe(sub)
     expect(isElsewhere('фёдор-с', encodeURIComponent('федор-с'))).toBe(true)
     // Two of the same person's are one of theirs.
-    await refreshMember(TENANT, 'fedor', { name: null, nickname: 'Федор С.', username: 'федор-с' })
+    await signsIn(TENANT, 'fedor', { name: null, nickname: 'Федор С.', username: 'федор-с' })
     expect((await whoGoesBy(TENANT, 'фёдор-с'))?.sub).toBe('fedor')
     // The id service gives nobody one that looks like another's. Where it had, the address would be nobody's.
     await add('other', 'Ахмад', 'احمد')
@@ -420,13 +422,46 @@ describe('whoever a name tag leads to', () => {
     expect(await asked()).toEqual(['Newt'])
     expect(await metBy(TENANT, 'new')).toMatchObject([{ given: 'Newt' }])
     // As they next sign in; and nothing comes back to what was taken back.
-    await refreshMember(TENANT, 'new', { name: 'Legal New', nickname: 'Nova' })
+    await signsIn(TENANT, 'new', { name: 'Legal New', nickname: 'Nova' })
     expect(await asked()).toEqual(['Nova'])
     await takesBack('new', 'Maya O.')
-    await refreshMember(TENANT, 'new', { name: 'Legal New', nickname: 'Nova' })
+    await signsIn(TENANT, 'new', { name: 'Legal New', nickname: 'Nova' })
     expect((await (await db()).select().from(meetings)).map(({ name }) => name)).toEqual([null])
     await sayMet(TENANT, { sub: 'nameless', name: null }, 'maya-o')
     expect(await asked()).toEqual([null])
+    // Who gave none from the start is asked about as that, however often they come by.
+    await signsIn(TENANT, 'nameless', { name: null })
+    await applyToJoin(TENANT, { sub: 'nameless', email: 'nameless@example.com', name: null })
+    await signsIn(TENANT, 'nameless', { name: null })
+    expect(await asked()).toEqual([null])
+  })
+
+  it('is asked of nobody who has no name any more, and a yes stays a yes', async () => {
+    const kept = async () => (await (await db()).select().from(meetings)).map(({ member: of, name, takenBackAt }) => `${of}: ${name}, ${takenBackAt ? 'gone' : 'there'}`).sort()
+    for (const address of ['maya-o', 'bo-l', 'cy']) await sayMet(TENANT, { ...session('new'), nickname: 'Newt' }, address)
+    await answers('maya', true)
+    await answers('bo', false)
+    // Of whoever is no member, no name that they prefer is not yet that they have none.
+    await isTold(TENANT, 'new', { nickname: null })
+    expect(await claimedOf(TENANT, 'cy')).toHaveLength(1)
+    await isTold(TENANT, 'new', { name: null, preferred_username: null })
+    // The question goes, and so does the one that was answered with a no: to them it is all the same, so nothing tells them of that.
+    expect(await claimedOf(TENANT, 'cy')).toEqual([])
+    expect(await kept()).toEqual(['bo: null, gone', 'cy: null, gone', 'maya: null, there'])
+    expect((await metBy(TENANT, 'new')).map(({ name }) => name)).toEqual(['Maya O.'])
+    expect((await confirmedBy(TENANT, 'new'))?.sub).toBe('maya')
+    // Said again with a name, it is the question there was, with the answer there was.
+    await isTold(TENANT, 'new', { nickname: 'Nova' })
+    for (const address of ['bo-l', 'cy']) expect(await sayMet(TENANT, session('new'), address)).toBe(true)
+    expect([await claimedOf(TENANT, 'bo'), (await claimedOf(TENANT, 'cy')).map(({ name }) => name)]).toEqual([[], ['Nova']])
+  })
+
+  it('is said by the name they have by then, whatever the page they said it on knew', async () => {
+    const before = { sub: 'new', name: 'Legal New', nickname: 'Newt', toldAt: Date.now() - 60_000 }
+    await signsIn(TENANT, 'new', { name: 'Legal New', nickname: 'Newt' })
+    await isTold(TENANT, 'new', { nickname: 'Nova' })
+    expect(await sayMet(TENANT, before, 'maya-o')).toBe(true)
+    expect((await claimedOf(TENANT, 'maya')).map(({ name }) => name)).toEqual(['Nova'])
   })
 
   it('goes with a member who said it before they joined, once they are deleted', async () => {
@@ -445,7 +480,7 @@ describe('whoever a name tag leads to', () => {
     // Whatever goes wrong as the username is kept, the name is not kept without it.
     await database.execute(sql`create function no_usernames() returns trigger language plpgsql as $$ begin raise exception 'not now'; end $$`)
     await database.execute(sql`create trigger no_usernames before insert or update on members_usernames for each row execute function no_usernames()`)
-    await expect(refreshMember(TENANT, 'both', { name: 'Legal Both', nickname: null, username: 'legal-both' })).rejects.toThrow()
+    await expect(signsIn(TENANT, 'both', { name: 'Legal Both', nickname: null, username: 'legal-both' })).rejects.toThrow()
     await database.execute(sql`drop trigger no_usernames on members_usernames`)
     await database.execute(sql`drop function no_usernames()`)
     expect(await member('both')).toMatchObject({ nickname: 'Both', username: 'both' })

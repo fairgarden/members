@@ -9,7 +9,7 @@ import { arrived, atHome, signIn, test, uniqueEmail } from './people'
 /** Going by documents that have dues, kept by a treasurer, and that ask things of good standing: see e2e/documents. */
 const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
-const DATABASE = '54422'
+const DATABASE = '30422'
 const YEAR = yearNow()
 const MONTH = new Date().getUTCMonth() + 1
 
@@ -659,6 +659,8 @@ test('a reminder is on their first page until they put it away, and once a month
   await page.getByRole('checkbox', { name: nameOf(ana) }).first().click()
   await page.getByRole('radio', { name: /hard to pay, tell us/ }).first().click()
   await page.getByLabel('A line of your own').fill('Come by on Sunday')
+  // The browser is not to offer it to whoever is next at it.
+  expect(await page.getByLabel('A line of your own').evaluate((input: HTMLInputElement) => input.form!.autocomplete)).toBe('off')
   await page.getByRole('button', { name: 'Send a Reminder' }).click()
   await expect(page.getByText('One reminder sent.')).toBeVisible()
   await expect(page.getByRole('checkbox', { name: nameOf(ana) })).toHaveCount(0)
@@ -674,6 +676,26 @@ test('a reminder is on their first page until they put it away, and once a month
   await expect(sections(mine)).toContainText('Come by on Sunday')
   await mine.getByRole('button', { name: 'Put Away' }).click()
   await expect(mine.getByText('Come by on Sunday')).toHaveCount(0)
+})
+
+test('a reminder sent without JavaScript once a session is over leads to signing in, and back to the line in it', async ({ browser }) => {
+  test.skip(MONTH <= 3, 'Nothing is due yet, and there is nobody to remind.')
+  const [ana, keeper] = [uniqueEmail('reminded'), uniqueEmail('reminds')]
+  add(ana)
+  add(keeper, 'Treasurer')
+  await longAgo(ana)
+  const page = await somebody(browser, keeper, { javaScriptEnabled: false })
+  await page.goto('/reminders/dues')
+  await page.getByLabel('A line of your own').fill('Come by on Sunday')
+  await page.context().clearCookies({ name: 'fg_members_session' })
+  await page.getByRole('button', { name: 'Send a Reminder' }).click()
+  await expect(page).toHaveURL('/?error=signed_out_form')
+  await expect(page.getByText("You're signed out.")).toBeVisible()
+  expect(await query('select 1 from members_reminders where sent_by = $1', [keeper])).toEqual([])
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('link', { name: 'Sign In in a New Tab' }).click()])
+  await expect(tab).toHaveURL('/reminders/dues')
+  await page.goBack()
+  await expect(page.getByLabel('A line of your own')).toHaveValue('Come by on Sunday')
 })
 
 test('a reminder is of nobody whose membership is on hold, and says so where nobody was reminded', async ({ browser }) => {

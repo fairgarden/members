@@ -24,7 +24,7 @@ const nothing: WrittenDues = { months: null, state: 'none', amount: null, thousa
 const at20 = (ways: Way[]): KeptWay[] => ways.map((way) => keptAs(way, { yearly: 20_000, currency: 'USD' }))
 const [YEARLY, MONTHLY, SEASON] = at20(waysIn({ yearly: { every: 1, unit: 'year', months: ['march'] }, monthly: { every: 1, unit: 'month' }, season: { every: 1, unit: 'month', months: ['april', 'may', 'june', 'july', 'august', 'september', 'october'] } }))
 
-const signInAgain = vi.fn(async (_site: unknown, _sub: string) => {})
+const signsInAgain = vi.fn(async (_tx: unknown, _tenant: string, _sub: string) => {})
 
 /** What a deployment goes by, as the modules it is loaded with have it: none, or the club's documents of the browser tests. */
 const load = async (env: Record<string, string> = {}) => {
@@ -33,7 +33,7 @@ const load = async (env: Record<string, string> = {}) => {
   Object.assign(process.env, env.FG_POLICY_BUNDLE ? {} : { FG_POLICY_BUNDLE: 'none' }, env)
   process.env.FG_MEMBERS_ID_URL ??= 'https://{tenant}/id'
   // Whether their sessions elsewhere are ended is what is looked at: how, has a test of its own in advisors.test.ts.
-  vi.doMock('@fairgarden/members/lib/signals', () => ({ signInAgain }))
+  vi.doMock('@fairgarden/members/lib/signals', () => ({ signsInAgain }))
   const { resolveSite } = await import('@fairgarden/members/lib/site')
   const [policy, dues, membership, reminders, members, schema, { db }] = await Promise.all([
     import('@fairgarden/members/lib/policy'),
@@ -660,7 +660,7 @@ describe('dues, status and reminders', () => {
 
   describe('what a member is', () => {
     beforeEach(async () => {
-      signInAgain.mockClear()
+      signsInAgain.mockClear()
       await start()
     })
     const to = (roles: string[], status: 'active' | 'lapsed' = 'active') => ({ roles, status, because: 'As agreed in May' })
@@ -677,7 +677,7 @@ describe('dues, status and reminders', () => {
       expect(await changesOf(TENANT, 'ana')).toMatchObject([{ added: ['Treasurer'], taken: ['Gardener'], statusBefore: 'active', status: 'active', because: 'As agreed in May', by: { name: 'bo' } }])
       expect(await changesOf(TENANT, 'bo')).toEqual([])
       // Once, for the one change there was.
-      expect(signInAgain.mock.calls.map(([, sub]) => sub)).toEqual(['ana'])
+      expect(signsInAgain.mock.calls.map(([, , sub]) => sub)).toEqual(['ana'])
       expect((await app.membership.rolesHere(app.site, 'en'))).toEqual(['Gardener', 'Officer', 'Treasurer'])
     })
 

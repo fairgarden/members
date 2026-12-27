@@ -10,7 +10,7 @@ import { join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 const MEMBERS = 'http://localhost:3120'
 const CLUB = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
-const PORTS: Record<string, [string, string]> = { [MEMBERS]: ['54420', 'e2e/.data'], [CLUB]: ['54422', 'e2e/.club'] }
+const PORTS: Record<string, [string, string]> = { [MEMBERS]: ['30420', 'e2e/.data'], [CLUB]: ['30422', 'e2e/.club'] }
 
 const query = async (text: string, values: unknown[] = [], at = CLUB) => {
   const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${PORTS[at][0]}/postgres?sslmode=disable` })
@@ -232,15 +232,28 @@ test('an address from before their name changed leads to the one in use', async 
   await stranger.goto(`/${maya.username}`)
   await expect(stranger).toHaveURL(`/${after.username}`)
   await expect(stranger.getByRole('heading', { level: 1, name: after.name })).toBeVisible()
-  // Their name is taken from now on, by somebody or other: no address of their own, and the one from before still leads to them.
-  await share(maya.page, maya.email, { nickname: after.name })
+  // Another name, which is taken, by somebody or other: the address that they had is the one on their tag, with the name.
+  const taken = fresh('Myra').name
+  await share(maya.page, maya.email, { nickname: taken })
+  await maya.page.context().clearCookies()
+  await signIn(maya.page, maya.email)
+  await maya.page.goto('/tag')
+  await expect(main(maya.page).getByRole('link', { name: `localhost:3122/${after.username}` })).toBeVisible()
+  await expect(main(maya.page).getByRole('heading', { name: taken })).toBeVisible()
+  await stranger.goto(`/${maya.username}`)
+  await expect(stranger).toHaveURL(`/${after.username}`)
+  await expect(stranger.getByRole('heading', { level: 1, name: taken })).toBeVisible()
+  // Once they prefer no name, there is only their legal one, which they never let be on a tag: there is no address for it, and the ones from before say it to nobody.
+  await share(maya.page, maya.email, {})
   await maya.page.context().clearCookies()
   await signIn(maya.page, maya.email)
   await maya.page.goto('/tag')
   await expect(maya.page.getByText("There's no address for your tag yet")).toBeVisible()
   await expect(maya.page.getByRole('link', { name: 'Go to Your Account' })).toBeVisible()
-  await stranger.goto(`/${maya.username}`)
-  await expect(stranger.getByRole('heading', { level: 1, name: after.name })).toBeVisible()
+  for (const username of [maya.username, after.username]) {
+    await stranger.goto(`/${username}`)
+    await expect(stranger.getByRole('heading', { level: 1, name: 'Nobody goes by this here' })).toBeVisible()
+  }
 })
 
 test('a member who is signed out signs in from the address, and is brought back to it', async ({ browser }) => {

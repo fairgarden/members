@@ -87,9 +87,9 @@ const numberIn = (text: string): number | undefined => {
   return /^(?:\d{1,4}(?:\.\d{0,4})?|\.\d{1,4})$/.test(plain) ? Number(plain) : undefined
 }
 
-/** Words as they are kept: on the lines they were written on, without what shows nothing. */
+/** Words as they are kept: on the lines they were written on, without what shows nothing, or turns the direction of what comes after it. */
 export const wordsOf = (text: string): string => {
-  const plain = text.replace(/\r\n?/g, '\n').replace(/[\0-\x08\x0B-\x1F\x7F]/g, '').trim()
+  const plain = text.replace(/\r\n?/g, '\n').replace(/[\0-\x08\x0B-\x1F\x7F\u202A-\u202E\u2066-\u2069]/g, '').trim()
   return isSeen(plain) ? plain : ''
 }
 
