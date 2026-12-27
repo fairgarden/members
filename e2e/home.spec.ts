@@ -789,6 +789,8 @@ test.describe('where there is no other service, and nobody else’s documents', 
   test.describe.configure({ mode: 'serial' })
 
   test('the first page names none, asks for nothing, and has everybody’s hours only of enough of them', async ({ page }) => {
+    // What an attempt before this one logged would be counted as well.
+    await queryPlain('delete from members_hours')
     const email = uniqueEmail('only')
     await signIn(page, email)
     await join(page)
