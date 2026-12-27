@@ -1,6 +1,6 @@
 lede = Indiquez ce que chaque personne a fait. Qui a tout fait devient membre.
 nobody = Personne ne demande à devenir membre pour le moment.
-asked-on = Demande faite le { DATETIME($applied, dateStyle: "long") }
+asked-on = Demande faite le { $day }
 progress = { $done } sur { $all } faits
 welcomed = { $name } est maintenant membre.
 declined = La demande de { $name } n’a pas été acceptée.
@@ -12,6 +12,9 @@ what-they-have-done = Ce qui est fait
 not-known-yet = Pas encore connu
 save = Enregistrer
 save-note = Quand tout est fait, enregistrer cette page rend la personne membre.
+email-unverified = Son adresse e-mail n’est plus confirmée.
+email-unshared = Cette personne ne partage plus son adresse e-mail.
+not-until-then = Vous pouvez tout de même enregistrer ce qui est fait. Elle ne pourra devenir membre qu’une fois cela réglé de son côté.
 changing = Cette personne modifie ses réponses. Vous pourrez continuer quand elle aura remis sa demande.
 decline = Refuser
 decline-note = Si cette personne ne doit pas devenir membre, refusez sa demande. Elle en est informée, et peut en refaire une.

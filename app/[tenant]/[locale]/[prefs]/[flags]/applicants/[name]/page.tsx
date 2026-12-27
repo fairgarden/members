@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import type { ReactNode } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { SpecList, SpecListItem } from '@fairgarden/design/data/spec-list'
@@ -7,16 +8,18 @@ import { Alert } from '@fairgarden/design/feedback/alert'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { confirm, decline } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/actions'
 import { LocaleApplicants } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/applicants/_locales'
-import { applicantOf } from '@fairgarden/members/lib/admission'
+import { applicantOf, type EmailNeed } from '@fairgarden/members/lib/admission'
 import { findAnswers } from '@fairgarden/members/lib/answers'
 import { confirmerOf } from '@fairgarden/members/lib/confirmer'
-import { href } from '@fairgarden/members/lib/href'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
+import { href, signInHref } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { findApplication, findMember, nameOf } from '@fairgarden/members/lib/members'
 import type { AskedFact } from '@fairgarden/members/lib/policy'
 import { AnswerList } from '@fairgarden/members/lib/ui/AnswerList'
 import { FactFields } from '@fairgarden/members/lib/ui/FactFields'
+import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { RequirementState } from '@fairgarden/members/lib/ui/Requirements'
 import styles from '../applicants.module.css'
@@ -25,6 +28,12 @@ type Params = PageProps['params'] & Promise<{ name: string }>
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: await Locale.Applicants.text() }
+}
+
+/** Why somebody can't be let in whatever they have done: what they are told themselves, on their own page. */
+const EMAIL_NEEDS: Record<EmailNeed, ReactNode> = {
+  unshared: <LocaleApplicants.EmailUnshared />,
+  unverified: <LocaleApplicants.EmailUnverified />,
 }
 
 const BACK = (
@@ -40,8 +49,10 @@ const BACK = (
  * organization's application is here too, and still is once they have joined.
  */
 export default async function ApplicantPage({ params }: { params: Params }) {
-  const { site, place } = await confirmerOf(params, '/applicants')
-  const sub = decodeURIComponent((await params).name)
+  const { site, place, member: confirmer } = await confirmerOf(params, '/applicants')
+  const { locale, name } = await params
+  const page = `/applicants/${name}`
+  const sub = decodeURIComponent(name)
   const found = await findApplication(site.tenant, sub)
   if (!found || found.declinedAt) {
     const [member, kept] = await Promise.all([findMember(site.tenant, sub), findAnswers(site.tenant, sub)])
@@ -55,7 +66,7 @@ export default async function ApplicantPage({ params }: { params: Params }) {
       </Page>
     )
   }
-  const { application, admission, referrer, known, answers, changing } = await applicantOf(site, found, 'Preview')
+  const { application, admission, email, referrer, known, answers, changing } = await applicantOf(site, found, 'Preview')
 
   // Each thing to say once, under the first requirement that turns on it.
   const values = Object.fromEntries(Object.entries(application.confirmed).map(([id, { value }]) => [id, value]))
@@ -79,7 +90,7 @@ export default async function ApplicantPage({ params }: { params: Params }) {
           <TextLink href={`mailto:${application.email}`}>{application.email}</TextLink>
         </SpecListItem>
         <SpecListItem label={<LocaleApplicants.Asked />}>
-          <Locale.JoinedOn joined={application.appliedAt} />
+          {dayIn(locale, application.appliedAt)}
         </SpecListItem>
         {referrer ? <SpecListItem label={<LocaleApplicants.Referrer />}>{nameOf(referrer)}</SpecListItem> : null}
       </SpecList>
@@ -88,9 +99,14 @@ export default async function ApplicantPage({ params }: { params: Params }) {
           <AnswerList answers={answers} />
         </Section>
       ) : null}
+      {email ? (
+        <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={EMAIL_NEEDS[email]}>
+          <LocaleApplicants.NotUntilThen />
+        </Alert>
+      ) : null}
       {changing ? <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<LocaleApplicants.Changing />} /> : null}
       {changing ? null : admission ? (
-        <form action={confirm.bind(null, place, application.sub)}>
+        <KeptForm action={confirm.bind(null, place, application.sub)} whose={confirmer.sub} ofOthers signIn={signInHref(place, page)} again={href(page, place)}>
           <Section title={<LocaleApplicants.WhatTheyHaveDone />}>
             {parts.map(({ requirement, facts }) => (
               <div key={requirement.id} className={styles.requirement}>
@@ -113,11 +129,13 @@ export default async function ApplicantPage({ params }: { params: Params }) {
                 <LocaleApplicants.Save />
               </Button>
             </Stack>
-            <Note>
-              <LocaleApplicants.SaveNote />
-            </Note>
+            {email ? null : (
+              <Note>
+                <LocaleApplicants.SaveNote />
+              </Note>
+            )}
           </Section>
-        </form>
+        </KeptForm>
       ) : (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.JoiningUnavailable />} />
       )}

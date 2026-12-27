@@ -70,7 +70,7 @@ export function FactFields({ facts, values, under }: { facts: readonly AskedFact
         <FieldLabel>
           <span dir="auto">{asLabel(fact.label)}</span>
         </FieldLabel>
-        <Input chars={10} inputMode="decimal" autoComplete="off" suffix={fact.unit} defaultValue={typeof value === 'number' ? String(value) : ''} />
+        <Input chars={10} inputMode="decimal" suffix={fact.unit} defaultValue={typeof value === 'number' ? String(value) : ''} />
         {fact.help ? (
           <FieldDescription>
             <span dir="auto">{fact.help}</span>

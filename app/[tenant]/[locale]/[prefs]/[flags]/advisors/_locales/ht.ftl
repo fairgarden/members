@@ -1,11 +1,11 @@
 name = Non
 email = Adrès imèl
 invite = Envite
-invited-on = Envite { DATETIME($invited, dateStyle: "long") }
+invited-on = Envite { $day }
 invitation-sent = Envitasyon an ale.
 invitation-not-sent = Envitasyon an pa t ka ale. Eseye ankò.
 nobody = Òganizasyon an pa gen konseye.
-since = Depi { DATETIME($since, dateStyle: "long") }
+since = Depi { $day }
 end = Mete fen
 ended = Moun sa a pa konseye ankò.
 ask = Mande yon moun pou l vin konseye

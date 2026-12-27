@@ -5,6 +5,7 @@ import { db } from '@fairgarden/members/lib/db'
 import { admitMember, updateProfile } from '@fairgarden/members/lib/members'
 import { useDatabase } from './helpers/database'
 import { TENANT, useIssuer } from './helpers/issuer'
+import { signsIn } from './helpers/signing-in'
 
 describe('claims reviews from the id service', () => {
   useDatabase()
@@ -12,7 +13,8 @@ describe('claims reviews from the id service', () => {
 
   beforeAll(async () => {
     await admitMember(TENANT, { sub: 'member-1', email: 'one@example.com', name: 'Member One', status: 'active' })
-    await updateProfile(TENANT, 'member-1', { nickname: 'Uno', bio: 'Private, never released.' })
+    await signsIn(TENANT, 'member-1', { name: 'Uno', nickname: 'Uno', shownEmail: 'uno@example.com', shownPhone: '555' })
+    await updateProfile(TENANT, 'member-1', { bio: 'Private, never released.' })
   })
 
   /** As the route under `app/api/[tenant]/` hands it over, on the site it was sent to. */
@@ -37,7 +39,6 @@ describe('claims reviews from the id service', () => {
             status: 'active',
             since: expect.any(String),
             roles: [],
-            nickname: 'Uno',
           },
         },
       },

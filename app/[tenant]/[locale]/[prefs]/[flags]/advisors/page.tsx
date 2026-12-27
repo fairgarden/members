@@ -8,8 +8,11 @@ import { Input } from '@fairgarden/design/forms/input'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { advisorsOf } from '@fairgarden/members/lib/advisors'
 import { confirmerOf } from '@fairgarden/members/lib/confirmer'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
+import { href, signInHref } from '@fairgarden/members/lib/href'
 import { LONGEST } from '@fairgarden/members/lib/member-list'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
+import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { LocaleAdvisors } from './_locales'
 import { ask, end } from './actions'
@@ -30,7 +33,8 @@ const SAID: Record<string, { status: 'success' | 'danger'; title: ReactNode }> =
 
 /** Who helps the organization from outside it, for whoever lets people in: ending it, and asking somebody else to. */
 export default async function AdvisorsPage({ params, searchParams }: PageProps & { searchParams: Promise<{ said?: string }> }) {
-  const { site, place } = await confirmerOf(params, '/advisors')
+  const { locale } = await params
+  const { site, place, member } = await confirmerOf(params, '/advisors')
   const [advisors, { said }] = await Promise.all([advisorsOf(site.tenant), searchParams])
   const notice = said && Object.hasOwn(SAID, said) ? SAID[said] : undefined
   return (
@@ -49,7 +53,7 @@ export default async function AdvisorsPage({ params, searchParams }: PageProps &
                     <bdi>{email}</bdi>
                   </IndexRowDek>
                 ) : null}
-                <IndexRowMeta>{since ? <LocaleAdvisors.Since since={since} /> : invitedAt ? <LocaleAdvisors.InvitedOn invited={invitedAt} /> : null}</IndexRowMeta>
+                <IndexRowMeta>{since ? <LocaleAdvisors.Since day={dayIn(locale, since)} /> : invitedAt ? <LocaleAdvisors.InvitedOn day={dayIn(locale, invitedAt)} /> : null}</IndexRowMeta>
                 <form action={end.bind(null, place, id)} className={styles.end}>
                   <Button type="submit" size="sm" id={`end-${id}`} aria-labelledby={`end-${id} advisor-${id}`}>
                     <LocaleAdvisors.End />
@@ -66,36 +70,34 @@ export default async function AdvisorsPage({ params, searchParams }: PageProps &
       )}
       <Section title={<LocaleAdvisors.Ask />}>
         {/* Another one starts from an empty form. */}
-        <form key={advisors.length} action={ask.bind(null, place)}>
-          <Stack>
-            <Field name="name">
-              <FieldLabel>
-                <LocaleAdvisors.Name />
-              </FieldLabel>
-              <Input required maxLength={LONGEST} autoComplete="off" />
-            </Field>
-            <Field name="email">
-              <FieldLabel>
-                <LocaleAdvisors.Email />
-              </FieldLabel>
-              <Input type="email" required autoComplete="off" />
-            </Field>
-            <Field name="organization">
-              <FieldLabel marker={<Locale.Optional />}>
-                <LocaleAdvisors.Organization />
-              </FieldLabel>
-              <Input maxLength={LONGEST} autoComplete="off" />
-              <FieldDescription>
-                <LocaleAdvisors.OrganizationNote />
-              </FieldDescription>
-            </Field>
-            <Stack row>
-              <Button type="submit" variant="solid">
-                <LocaleAdvisors.Invite />
-              </Button>
-            </Stack>
+        <KeptForm key={advisors.length} action={ask.bind(null, place)} whose={member.sub} ofOthers signIn={signInHref(place, '/advisors')} again={href('/advisors', place)}>
+          <Field name="name">
+            <FieldLabel>
+              <LocaleAdvisors.Name />
+            </FieldLabel>
+            <Input required maxLength={LONGEST} />
+          </Field>
+          <Field name="email">
+            <FieldLabel>
+              <LocaleAdvisors.Email />
+            </FieldLabel>
+            <Input type="email" required />
+          </Field>
+          <Field name="organization">
+            <FieldLabel marker={<Locale.Optional />}>
+              <LocaleAdvisors.Organization />
+            </FieldLabel>
+            <Input maxLength={LONGEST} />
+            <FieldDescription>
+              <LocaleAdvisors.OrganizationNote />
+            </FieldDescription>
+          </Field>
+          <Stack row>
+            <Button type="submit" variant="solid">
+              <LocaleAdvisors.Invite />
+            </Button>
           </Stack>
-        </form>
+        </KeptForm>
       </Section>
     </Page>
   )

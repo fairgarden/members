@@ -1,0 +1,72 @@
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-px-5) var(--size-px-7-5);
+  max-inline-size: var(--fgd-container-text);
+}
+
+.events {
+  min-inline-size: 0;
+}
+
+.over,
+.rest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-5);
+  min-inline-size: 0;
+}
+
+.rest {
+  gap: var(--size-px-7);
+}
+
+/* On hold there are no events, and nothing to be told apart from under the bar. */
+.home:not(.beside) > .rest > :first-child,
+.home:not(.beside) > .rest > :first-child > [aria-busy] > :first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+/* Room for three columns: the sidebar's, what there is to look at, and the events, whatever else is over them. In the reader's own size of text, so that large text has it all in one. */
+@media screen and (width >= 80rem) {
+  .home.beside {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-rows: auto 1fr;
+    max-inline-size: none;
+  }
+
+  .beside > .over {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+
+  .beside > .events {
+    grid-area: 2 / 2;
+  }
+
+  .beside > .rest {
+    grid-area: 2 / 1;
+  }
+
+  /* Level with the events beside it, and so is what stands in for it. */
+  .beside > .rest > :first-child,
+  .beside > .rest > :first-child > [aria-busy] > :first-child {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+}
+
+@media print {
+  .home {
+    display: block;
+    max-inline-size: none;
+  }
+
+  .home > * + * {
+    margin-block-start: var(--size-px-7);
+  }
+
+  .rest > * {
+    break-inside: avoid;
+  }
+}

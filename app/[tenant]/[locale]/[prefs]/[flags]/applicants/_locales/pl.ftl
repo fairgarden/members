@@ -1,6 +1,6 @@
 lede = Zaznacz, co każda z tych osób już zrobiła. Kto zrobi wszystko, dołącza do społeczności.
 nobody = Teraz nikt nie prosi o przyjęcie.
-asked-on = Prośba z dnia { DATETIME($applied, dateStyle: "long") }
+asked-on = Prośba z dnia { $day }
 progress = Zrobione: { $done } z { $all }
 welcomed = { $name } należy teraz do społeczności.
 declined = Prośba od { $name } została odrzucona.
@@ -12,6 +12,9 @@ what-they-have-done = Co jest zrobione
 not-known-yet = Jeszcze nie wiadomo
 save = Zapisz
 save-note = Gdy wszystko jest zrobione, zapisanie tej strony przyjmuje tę osobę.
+email-unverified = Adres e-mail tej osoby nie jest już potwierdzony.
+email-unshared = Ta osoba nie udostępnia już swojego adresu e-mail.
+not-until-then = Nadal możesz zapisać to, co jest zrobione. Ta osoba dołączy dopiero wtedy, gdy to naprawi.
 changing = Odpowiedzi są teraz zmieniane. Można kontynuować, gdy wniosek zostanie złożony ponownie.
 decline = Odrzuć
 decline-note = Jeśli ta osoba nie ma dołączyć, odrzuć prośbę. Zobaczy to i będzie mogła poprosić ponownie.

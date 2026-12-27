@@ -1,0 +1,253 @@
+.title {
+  margin-block-end: var(--size-px-3);
+}
+
+/* All of a line leads where its link does. */
+.row {
+  position: relative;
+}
+
+.row a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.row a:focus-visible {
+  outline: none;
+}
+
+.row:has(a:focus-visible) {
+  outline: var(--border-size-2) solid var(--primary12);
+  outline-offset: var(--border-size-2);
+}
+
+/* What it says, in the design system's own parts of an entry: it has no way to cut them. */
+.row > :last-child > p:first-child {
+  overflow-wrap: anywhere;
+}
+
+/* As large as somebody's picture. */
+.mark {
+  --fgd-size-logo: var(--size-px-7);
+
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-px-7);
+}
+
+/* On its own page an event is there with all of its words. */
+.whole {
+  max-inline-size: var(--fgd-measure-reading);
+}
+
+/*
+ * On a first page each is as tall as the next, whatever it says: two lines of
+ * words, and one under them. So the list of each tab is as tall as the one with
+ * all of them, with fewer in it or none, and what is under it stays where it is.
+ */
+.few {
+  --lines: 4;
+
+  display: grid;
+  grid-template-rows: repeat(var(--lines), 1fr);
+}
+
+.few[data-lines='3'] {
+  --lines: 3;
+}
+
+.few[data-lines='2'] {
+  --lines: 2;
+}
+
+.few[data-lines='1'] {
+  --lines: 1;
+}
+
+/* What the design system's own type and gaps come to, so that one line of words has what is under it close by all the same. */
+.few > .row > :last-child {
+  box-sizing: border-box;
+  min-block-size: calc(2 * var(--fgd-font-size-body-ui) * var(--font-lineheight-3) + var(--under, 1) * var(--fgd-font-size-caption) * var(--font-lineheight-2) + 2 * var(--size-px-1));
+}
+
+.few > .row > :last-child > p:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.few > .row > :last-child > p:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--fgd-size-hit);
+  margin: 0;
+}
+
+.pages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--size-px-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pages a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--fgd-size-hit);
+}
+
+.unpicked {
+  display: none;
+}
+
+/* The tab they leave stays for a frame beside the one they picked: all that is under them would go down by a list, and back. */
+.panel[data-ending-style] {
+  display: none;
+}
+
+/*
+ * Over the rest of the page it takes about half of the window, as tall as
+ * that is in the reader's own size of text: so many lines, none of them in
+ * part, and the title of what is under them in the window as well. Its own is
+ * there to hear: the tabs say it to the eye.
+ */
+@media screen and (width < 80rem) {
+  .title {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .few > :nth-child(n + 5) {
+    display: none;
+  }
+
+  /* Nothing goes on from the last one there is. */
+  .few > :nth-child(4)::before {
+    content: none;
+  }
+}
+
+/* In letters twice as large the way on from one takes two lines of its own. */
+@media screen and (width < 20rem) {
+  .few {
+    --under: 2;
+  }
+
+  .few > .row > :last-child > p:nth-child(2) {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media screen and (width < 80rem) and (height < 51rem) {
+  .few[data-lines='4'] {
+    --lines: 3;
+  }
+
+  .few > :nth-child(n + 4) {
+    display: none;
+  }
+
+  .few > :nth-child(3)::before {
+    content: none;
+  }
+}
+
+@media screen and (width < 80rem) and (height < 45rem) {
+  .few:not([data-lines='1']) {
+    --lines: 2;
+  }
+
+  .few > :nth-child(n + 3) {
+    display: none;
+  }
+
+  .few > :nth-child(2)::before {
+    content: none;
+  }
+}
+
+/* In a column of its own there is nothing under it: each is as tall as it has to be, up to three lines of words. */
+@media screen and (width >= 80rem) {
+  .few {
+    display: block;
+  }
+
+  .few > .row > :last-child {
+    min-block-size: 0;
+  }
+
+  .few > .row > :last-child > p:first-child {
+    -webkit-line-clamp: 3;
+  }
+
+  .few > .row > :last-child > p:nth-child(2) {
+    white-space: normal;
+  }
+}
+
+/* Each tab's list shows then, which would be everything twice: there are the first alone, and the pages of the others. */
+@media (scripting: none) {
+  .unpicked {
+    display: block;
+  }
+
+  .tabs > :first-child,
+  .other > * {
+    display: none;
+  }
+
+  .panel {
+    margin-block-start: var(--size-px-2);
+  }
+
+  .panel.other {
+    margin: 0;
+  }
+}
+
+/* And so on paper, where there is nothing to press, and room for every word. */
+@media print {
+  .panel,
+  .panel.other {
+    margin: 0;
+  }
+
+  .panel > :not(.room),
+  .other > .room,
+  .more,
+  .pages,
+  .tabs > :first-child {
+    display: none;
+  }
+
+  .few {
+    display: block;
+  }
+
+  .few > .row > :last-child {
+    min-block-size: 0;
+  }
+
+  .few > .row > :last-child > p {
+    display: block;
+    white-space: normal;
+  }
+}

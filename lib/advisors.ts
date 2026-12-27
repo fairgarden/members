@@ -1,8 +1,10 @@
-import { and, asc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm'
-import { db, type Executor } from './db.ts'
+import { and, asc, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { db, type Executor, type Transaction } from './db.ts'
 import { sendInvitation } from './invitations.ts'
+import { hold, holding } from './revocations.ts'
 import { advisors, members } from './schema.ts'
 import type { Session } from './session.ts'
+import { signsInAgain } from './signals.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -78,13 +80,21 @@ export const takeUpAdvising = async (tenant: string, { sub, email, emailVerified
     .where(and(eq(advisors.tenant, tenant), eq(advisors.email, email.toLowerCase()), isNull(advisors.sub)))
 }
 
-/** They are none any more: who that was, where they had signed in. */
-export const endAdvisor = async (tenant: string, id: string): Promise<string | undefined> => {
-  if (!/^[0-9a-f-]{36}$/.test(id)) return undefined
-  const [ended] = await (await db()).delete(advisors).where(one(tenant, id)).returning()
-  return ended?.sub ?? undefined
+/** They are none any more, and whoever had signed in is known to its other services for that until they sign in there again. */
+const end = async (tx: Transaction, tenant: string, whom: SQL | undefined): Promise<void> => {
+  const [ended] = await tx.delete(advisors).where(whom).returning({ sub: advisors.sub })
+  if (ended?.sub) await signsInAgain(tx, tenant, ended.sub)
+}
+
+export const endAdvisor = async (tenant: string, id: string): Promise<void> => {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return
+  await (await db()).transaction(async (tx) => {
+    const [asked] = await tx.select({ sub: advisors.sub }).from(advisors).where(one(tenant, id))
+    if (asked?.sub) await hold(tx, tenant, asked.sub)
+    await end(tx, tenant, one(tenant, id))
+  })
 }
 
 /** They stop, or are a member from now on. */
-export const noLongerAdvises = async (tenant: string, sub: string, executor?: Executor): Promise<boolean> =>
-  (await (executor ?? (await db())).delete(advisors).where(theirs(tenant, sub)).returning({ id: advisors.id })).length > 0
+export const noLongerAdvises = async (tenant: string, sub: string, within?: Transaction): Promise<void> =>
+  within ? end(within, tenant, theirs(tenant, sub)) : holding(tenant, sub, (tx) => end(tx, tenant, theirs(tenant, sub)))

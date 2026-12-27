@@ -115,7 +115,28 @@ export interface Messages {
    */
   Close: Message<Record<never, never>>
   /**
-   * The button in the bar that says who is signed in, and signs them out.
+   * The groups of the sidebar, each over its pages: what is the member's own; the other people here;
+   * and what the organization leaves this member to do for it, such as answering people who ask to join. Only whoever has any sees the last.
+   *
+   * ```ftl
+   * nav-yours = Your membership
+   * ```
+   */
+  NavYours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * nav-people = People
+   * ```
+   */
+  NavPeople: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * nav-duties = Your duties
+   * ```
+   */
+  NavDuties: Message<Record<never, never>>
+  /**
+   * The button in the bar that says who is signed in. It opens the way to ask somebody to join, to their account, and out.
    *
    * ```ftl
    * account-menu = Account
@@ -205,7 +226,7 @@ export interface Messages {
   ErrorAccessDenied: Message<Record<never, never>>
   /**
    * ```ftl
-   * error-expired = Signing in took too long. Try again.
+   * error-expired = That took too long, or was finished in another tab. Start again.
    * ```
    */
   ErrorExpired: Message<Record<never, never>>
@@ -215,6 +236,12 @@ export interface Messages {
    * ```
    */
   ErrorSignInFailed: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * error-ended-meanwhile = You were signed out while you were signing in. Sign in again.
+   * ```
+   */
+  ErrorEndedMeanwhile: Message<Record<never, never>>
   /**
    * ```ftl
    * error-referral-unavailable = That referral link has been used, or has expired. Ask for another.
@@ -230,11 +257,87 @@ export interface Messages {
    */
   ErrorKeptForLater: Message<Record<never, never>>
   /**
+   * Over what became of it, for a member who was choosing what to show the others and whose session had ended by the time they came back.
+   *
+   * ```ftl
+   * you-are-signed-out = You're signed out.
+   * ```
+   */
+  YouAreSignedOut: Message<Record<never, never>>
+  /**
+   * After that, where the id service does not answer as they sign out.
+   *
+   * ```ftl
+   * signed-out-here = You're not signed out of your account yet, since it can't be reached right now.
+   * ```
+   */
+  SignedOutHere: Message<Record<never, never>>
+  /**
+   * After that, with a link to the account.
+   *
+   * ```ftl
+   * sign-out-there = Sign out there once it can be. On a computer that others use, don't leave before you have.
+   * ```
+   */
+  SignOutThere: Message<Record<never, never>>
+  /**
+   * After “You're signed out.”, for somebody who pressed something here once their session was over.
+   *
+   * ```ftl
+   * error-signed-out = Nothing was changed. Sign in again.
+   * ```
+   */
+  ErrorSignedOut: Message<Record<never, never>>
+  /**
+   * The same after a form that they wrote in, in a browser without JavaScript.
+   *
+   * ```ftl
+   * error-signed-out-form = Your browser may still have what you wrote. Sign in again in a new tab, then come back here and go back a page.
+   * ```
+   */
+  ErrorSignedOutForm: Message<Record<never, never>>
+  /**
+   * In its place once they have signed in again, where they load this page anew.
+   *
+   * ```ftl
+   * still-written = Your browser may still have what you wrote.
+   * ```
+   */
+  StillWritten: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * still-written-note = Go back a page in your browser.
+   * ```
+   */
+  StillWrittenNote: Message<Record<never, never>>
+  /**
+   * Where the id service does not answer, on the way to signing in as well.
+   *
+   * ```ftl
+   * account-unreachable = Your account can't be reached right now. Try again in a little while.
+   * ```
+   */
+  AccountUnreachable: Message<Record<never, never>>
+  /**
    * ```ftl
    * error-unknown = Something went wrong. Try again.
    * ```
    */
   ErrorUnknown: Message<Record<never, never>>
+  /**
+   * In place of a page that could not be made: any of them, for anybody. Under it is the way to load it again.
+   *
+   * ```ftl
+   * trouble = Something is wrong here
+   * ```
+   */
+  Trouble: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * trouble-lede = This page can't be shown right now. It's nothing you did, and you don't need to sign in again. Load the page again in a few minutes.
+   * ```
+   */
+  TroubleLede: Message<Record<never, never>>
   /**
    * ```ftl
    * become-a-member = Become a member
@@ -707,17 +810,17 @@ export interface Messages {
   AskToJoinNote: Message<Record<never, never>>
   /**
    * Variables:
-   *   $applied (Date) - The day they asked.
+   *   $day (String) - The day they asked.
    *
    * ```ftl
-   * asked-to-join = You asked to join on { DATETIME($applied, dateStyle: "long") }.
+   * asked-to-join = You asked to join on { $day }.
    * ```
    */
   AskedToJoin: Message<{
     /**
      * The day they asked.
      */
-    applied: Date | DateValue
+    day: string
   }>
   /**
    * ```ftl
@@ -756,17 +859,17 @@ export interface Messages {
   /**
    * For somebody whoever looks applicants over has turned down.
    * Variables:
-   *   $declined (Date) - When.
+   *   $day (String) - When.
    *
    * ```ftl
-   * turned-down = You asked to join, and were turned down on { DATETIME($declined, dateStyle: "long") }.
+   * turned-down = You asked to join, and were turned down on { $day }.
    * ```
    */
   TurnedDown: Message<{
     /**
      * When.
      */
-    declined: Date | DateValue
+    day: string
   }>
   /**
    * ```ftl
@@ -853,12 +956,6 @@ export interface Messages {
    */
   ApplicationForm: Message<Record<never, never>>
   /**
-   * ```ftl
-   * membership = Membership
-   * ```
-   */
-  Membership: Message<Record<never, never>>
-  /**
    * Each is a tag beside the member's name.
    *
    * ```ftl
@@ -921,26 +1018,6 @@ export interface Messages {
    */
   MemberRoles: Message<Record<never, never>>
   /**
-   * Variables:
-   *   $joined (Date) - The day they became a member.
-   *
-   * ```ftl
-   * joined-on = { DATETIME($joined, dateStyle: "long") }
-   * ```
-   */
-  JoinedOn: Message<{
-    /**
-     * The day they became a member.
-     */
-    joined: Date | DateValue
-  }>
-  /**
-   * ```ftl
-   * membership-note = Services you share your membership with see this and your nickname.
-   * ```
-   */
-  MembershipNote: Message<Record<never, never>>
-  /**
    * ```ftl
    * your-profile = Your profile
    * ```
@@ -948,22 +1025,10 @@ export interface Messages {
   YourProfile: Message<Record<never, never>>
   /**
    * ```ftl
-   * nickname = Nickname
-   * ```
-   */
-  Nickname: Message<Record<never, never>>
-  /**
-   * ```ftl
    * about-you = About You
    * ```
    */
   AboutYou: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * about-you-note = Other members see this.
-   * ```
-   */
-  AboutYouNote: Message<Record<never, never>>
   /**
    * ```ftl
    * save-profile = Save Profile
@@ -983,11 +1048,667 @@ export interface Messages {
    */
   SaveFailed: Message<Record<never, never>>
   /**
+   * Under the title: the one time the page says who sees this.
+   *
    * ```ftl
-   * session-ended = Your session ended. Sign in again.
+   * profile-lede = The member list shows the name you go by. It shows anything else only if you add it here, or share it from your account.
    * ```
    */
-  SessionEnded: Message<Record<never, never>>
+  ProfileLede: Message<Record<never, never>>
+  /**
+   * In its place, for somebody whose membership has lapsed or is suspended.
+   *
+   * ```ftl
+   * profile-lede-on-hold = While your membership is on hold, only people who can let new members in see your profile.
+   * ```
+   */
+  ProfileLedeOnHold: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-your-page = See What Others See
+   * ```
+   */
+  SeeYourPage: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * skills = What can you help with?
+   * ```
+   */
+  Skills: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * skills-note = One thing after another, with commas: Carpentry, grant writing
+   * ```
+   */
+  SkillsNote: Message<Record<never, never>>
+  /**
+   * Each answer is as good as the others: none may sound better or worse.
+   *
+   * ```ftl
+   * notice = How much notice do you need to help out?
+   * ```
+   */
+  Notice: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-weeks = Three weeks or more
+   * ```
+   */
+  NoticeWeeks: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-week = About a week
+   * ```
+   */
+  NoticeWeek: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-day = Ask me on the day
+   * ```
+   */
+  NoticeDay: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-unsaid = I'd rather not say
+   * ```
+   */
+  NoticeUnsaid: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * ways = How do you like to take part?
+   * ```
+   */
+  Ways: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-computer = On a computer
+   * ```
+   */
+  WayComputer: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-phone = On my phone
+   * ```
+   */
+  WayPhone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-paper = On paper
+   * ```
+   */
+  WayPaper: Message<Record<never, never>>
+  /**
+   * What it says of them, and nothing of what anybody else will do.
+   *
+   * ```ftl
+   * way-paper-note = You'd rather read and write on paper than on a screen.
+   * ```
+   */
+  WayPaperNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-talking = By talking it over
+   * ```
+   */
+  WayTalking: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-talking-note = You'd rather talk something through than write it down.
+   * ```
+   */
+  WayTalkingNote: Message<Record<never, never>>
+  /**
+   * What members knows of them: each is a box to turn on, with what it would show under it.
+   *
+   * ```ftl
+   * shows = What else should the other members see?
+   * ```
+   */
+  Shows: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shows-note = People who can let new members in always see your roles, when you joined, and how your membership stands.
+   * ```
+   */
+  ShowsNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shows-roles = My roles
+   * ```
+   */
+  ShowsRoles: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shows-since = When I became a member
+   * ```
+   */
+  ShowsSince: Message<Record<never, never>>
+  /**
+   * Off until they turn it on. What it does is under it.
+   *
+   * ```ftl
+   * shows-work = What I volunteer for
+   * ```
+   */
+  ShowsWork: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shows-work-note = On their first page and under “What's new”: what you logged in the last three months, and from now on, in your words and with the day. Never how long it took.
+   * ```
+   */
+  ShowsWorkNote: Message<Record<never, never>>
+  /**
+   * When it could not be saved, over or under the form.
+   *
+   * ```ftl
+   * signed-out = You're signed out. Sign in again in a new tab, then come back here and save. What you wrote is still here.
+   * ```
+   */
+  SignedOut: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-in-new-tab = Sign In in a New Tab
+   * ```
+   */
+  SignInNewTab: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * not-sent = It didn't get through. Check your connection, and save again. What you wrote is still here.
+   * ```
+   */
+  NotSent: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * outdated = This page has been updated since you opened it. Copy what you wrote, then load the page again.
+   * ```
+   */
+  Outdated: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * failed = Something went wrong on our side. Save again in a little while. What you wrote is still here.
+   * ```
+   */
+  Failed: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $box (String) - What the question is called: “About You”.
+   *   $most (Number) - How many characters there is room for.
+   *
+   * ```ftl
+   * too-long = “{ $box }” is too long. Shorten it to { $most } characters.
+   * ```
+   */
+  TooLong: Message<{
+    /**
+     * What the question is called: “About You”.
+     */
+    box: string
+    /**
+     * How many characters there is room for.
+     */
+    most: number | NumberValue
+  }>
+  /**
+   * After it, once, however many are.
+   *
+   * ```ftl
+   * still-here = What you wrote is still here.
+   * ```
+   */
+  StillHere: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $box (String) - What the question is called: “About You”.
+   *
+   * ```ftl
+   * changed-meanwhile = “{ $box }” was changed somewhere else after you opened this page.
+   * ```
+   */
+  ChangedMeanwhile: Message<{
+    /**
+     * What the question is called: “About You”.
+     */
+    box: string
+  }>
+  /**
+   * After it, once: saving a second time keeps theirs.
+   *
+   * ```ftl
+   * save-again = To keep what you wrote here instead, save again.
+   * ```
+   */
+  SaveAgain: Message<Record<never, never>>
+  /**
+   * For somebody who signed in where another member had this open.
+   *
+   * ```ftl
+   * someone-else = This page was opened by somebody else, so nothing was saved.
+   * ```
+   */
+  SomeoneElse: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * load-again = Load the Page Again
+   * ```
+   */
+  LoadAgain: Message<Record<never, never>>
+  /**
+   * Over the form, for somebody who followed a link with something typed, and came back.
+   *
+   * ```ftl
+   * not-saved-yet = Not saved yet.
+   * ```
+   */
+  NotSavedYet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * not-saved-yet-note = This is what you wrote before you left the page.
+   * ```
+   */
+  NotSavedYetNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * discard-changes = Discard Changes
+   * ```
+   */
+  DiscardChanges: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * discarded = Your changes are discarded.
+   * ```
+   */
+  Discarded: Message<Record<never, never>>
+  /**
+   * Under the form, a part of its own: what the others see that their account keeps, as the id service last said.
+   *
+   * ```ftl
+   * from-account = From your account
+   * ```
+   */
+  FromAccount: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * from-account-note = Your account keeps your name. To go by another name, add a preferred name there. It then shows here too.
+   * ```
+   */
+  FromAccountNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * goes-by = The name others see
+   * ```
+   */
+  GoesBy: Message<Record<never, never>>
+  /**
+   * On anybody's page in the member list too, over what they show.
+   *
+   * ```ftl
+   * email-address = Email address
+   * ```
+   */
+  EmailAddress: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * phone-number = Phone number
+   * ```
+   */
+  PhoneNumber: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $what (String) - The address, or the number.
+   *
+   * ```ftl
+   * shown-on-page = { $what }, shown on your page
+   * ```
+   */
+  ShownOnPage: Message<{
+    /**
+     * The address, or the number.
+     */
+    what: string
+  }>
+  /**
+   * The same for somebody whose membership has lapsed or is suspended, whose page the others can't open.
+   * Variables:
+   *   $what (String) - The address, or the number.
+   *
+   * ```ftl
+   * shown-later = { $what }, shown on your page again once your membership isn't on hold
+   * ```
+   */
+  ShownLater: Message<{
+    /**
+     * The address, or the number.
+     */
+    what: string
+  }>
+  /**
+   * ```ftl
+   * not-shown = Not shown on your page
+   * ```
+   */
+  NotShown: Message<Record<never, never>>
+  /**
+   * Asks on the id service's page about those two, and nothing else: while neither is shown, and once one is.
+   *
+   * ```ftl
+   * share-contact = Share Contact Details
+   * ```
+   */
+  ShareContact: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * change-contact = Change What Is Shown
+   * ```
+   */
+  ChangeContact: Message<Record<never, never>>
+  /**
+   * After that page, where something went wrong: a line that says whether anything changed here, and one that says why and what to do. What they chose there is kept there, whatever happens after.
+   *
+   * ```ftl
+   * nothing-changed = Nothing was changed.
+   * ```
+   */
+  NothingChanged: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * showing-failed = Your account didn't answer as it should. Try again in a little while.
+   * ```
+   */
+  ShowingFailed: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * page-unchanged = Nothing on this page changed.
+   * ```
+   */
+  PageUnchanged: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * showing-someone-else = You're signed in to another account there, and what you chose was saved for that one. Sign in there as yourself, then try again.
+   * ```
+   */
+  ShowingSomeoneElse: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * not-changed-yet = Your page hasn't changed yet.
+   * ```
+   */
+  NotChangedYet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * showing-unfinished = What you chose is saved in your account. It takes effect here soon, or at the latest when you next sign in.
+   * ```
+   */
+  ShowingUnfinished: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-in-again = Sign In Again
+   * ```
+   */
+  SignInAgain: Message<Record<never, never>>
+  /**
+   * The page's title, in the sidebar too.
+   *
+   * ```ftl
+   * member-list = Member list
+   * ```
+   */
+  MemberList: Message<Record<never, never>>
+  /**
+   * Under the title, with a link to the reader's own profile after it.
+   *
+   * ```ftl
+   * list-note = Every member is here by name. Anything more is there because they added it.
+   * ```
+   */
+  ListNote: Message<Record<never, never>>
+  /**
+   * After it, for whoever may let people in.
+   *
+   * ```ftl
+   * list-note-confirmer = You also see everyone's roles, when they joined, and how their membership stands, because you can let new members in. Other members see no more than each person shows.
+   * ```
+   */
+  ListNoteConfirmer: Message<Record<never, never>>
+  /**
+   * The label of a box that narrows the list as they type.
+   *
+   * ```ftl
+   * find = Find a member
+   * ```
+   */
+  Find: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * find-note = By name, or by a role or skill they show.
+   * ```
+   */
+  FindNote: Message<Record<never, never>>
+  /**
+   * How many are in the list.
+   * Variables:
+   *   $all (Number) - How many.
+   *
+   * ```ftl
+   * members-listed = { $all ->
+   *     [one] One member
+   *    *[other] { $all } members
+   * }
+   * ```
+   */
+  MembersListed: Message<{
+    /**
+     * How many.
+     */
+    all: number | NumberValue
+  }>
+  /**
+   * In its place, once something is typed in the box.
+   * Variables:
+   *   $found (Number) - How many match it.
+   *
+   * ```ftl
+   * people-found = { $found ->
+   *     [0] Nobody matches that.
+   *     [one] One person matches.
+   *    *[other] { $found } people match.
+   * }
+   * ```
+   */
+  PeopleFound: Message<{
+    /**
+     * How many match it.
+     */
+    found: number | NumberValue
+  }>
+  /**
+   * Empties the box.
+   *
+   * ```ftl
+   * clear-find = Show Everyone
+   * ```
+   */
+  ClearFind: Message<Record<never, never>>
+  /**
+   * Under the box, where the list is longer than a page.
+   *
+   * ```ftl
+   * find-one-page = This looks through the names on this page only.
+   * ```
+   */
+  FindOnePage: Message<Record<never, never>>
+  /**
+   * In place of a name, for somebody who gave none.
+   *
+   * ```ftl
+   * no-name = No name given
+   * ```
+   */
+  NoName: Message<Record<never, never>>
+  /**
+   * Beside the reader's own name.
+   *
+   * ```ftl
+   * you = You
+   * ```
+   */
+  You: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $day (String) - The day they became a member.
+   *
+   * ```ftl
+   * since = Member since { $day }
+   * ```
+   */
+  Since: Message<{
+    /**
+     * The day they became a member.
+     */
+    day: string
+  }>
+  /**
+   * Under the list, for whoever may let people in.
+   *
+   * ```ftl
+   * on-hold = Memberships on hold
+   * ```
+   */
+  OnHold: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * on-hold-note = Members who have lapsed or are suspended. Only people who can let new members in see this part.
+   * ```
+   */
+  OnHoldNote: Message<Record<never, never>>
+  /**
+   * The path over the title, for someone who hears the page.
+   *
+   * ```ftl
+   * breadcrumb = Where this page is
+   * ```
+   */
+  Breadcrumb: Message<Record<never, never>>
+  /**
+   * The page's title, in the sidebar too.
+   *
+   * ```ftl
+   * volunteer-hours = Volunteer hours
+   * ```
+   */
+  VolunteerHours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * hours-lede = Log what you do for your organization. Only you and people who can let new members in see it, unless you show it on your profile.
+   * ```
+   */
+  HoursLede: Message<Record<never, never>>
+  /**
+   * The same, for somebody who shows the others what they volunteer for.
+   *
+   * ```ftl
+   * hours-lede-shown = Log what you do for your organization. The other members see your words and the day, as you chose on your profile. Only you and people who can let new members in see how long it took.
+   * ```
+   */
+  HoursLedeShown: Message<Record<never, never>>
+  /**
+   * Links under it: to the form further down the page, and for whoever may let people in, to everybody's.
+   *
+   * ```ftl
+   * go-log-hours = Log Hours
+   * ```
+   */
+  GoLogHours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-everyones-hours = See Everyone's Hours
+   * ```
+   */
+  SeeEveryonesHours: Message<Record<never, never>>
+  /**
+   * Over a column of lengths of time, and over what is asked of members in each.
+   *
+   * ```ftl
+   * this-month = This month
+   * ```
+   */
+  ThisMonth: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * this-year = This year
+   * ```
+   */
+  ThisYear: Message<Record<never, never>>
+  /**
+   * The two kinds an entry can be of, over them, and under them both together.
+   *
+   * ```ftl
+   * kind-of-work = Kind of work
+   * ```
+   */
+  KindOfWork: Message<Record<never, never>>
+  /**
+   * Being there so that a garden or a hall is open to others.
+   *
+   * ```ftl
+   * keeping-open = Keeping the space open
+   * ```
+   */
+  KeepingOpen: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * other-work = Other work
+   * ```
+   */
+  OtherWork: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * hours-together = Total
+   * ```
+   */
+  HoursTogether: Message<Record<never, never>>
+  /**
+   * On a member's first page, after “Volunteer hours:”.
+   * Variables:
+   *   $length (String) - How long, in the page's language: “12 hours, 30 minutes”.
+   *
+   * ```ftl
+   * hours-this-year = { $length } this year
+   * ```
+   */
+  HoursThisYear: Message<{
+    /**
+     * How long, in the page's language: “12 hours, 30 minutes”.
+     */
+    length: string
+  }>
+  /**
+   * On the same page, with a link after it, while somebody waits for their answer.
+   *
+   * ```ftl
+   * worked-together-asked = Somebody says you worked together.
+   * ```
+   */
+  WorkedTogetherAsked: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * answer-them = Answer Them
+   * ```
+   */
+  AnswerThem: Message<Record<never, never>>
+  /**
+   * For whoever may let people in: a table of every member.
+   *
+   * ```ftl
+   * everyones-hours = Everyone's volunteer hours
+   * ```
+   */
+  EveryonesHours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * everyones-hours-lede = Choose a name to see that person's record, or to log hours for them. Only people who can let new members in see this page.
+   * ```
+   */
+  EveryonesHoursLede: Message<Record<never, never>>
   /**
    * ```ftl
    * refer-someone = Refer someone
@@ -1002,17 +1723,17 @@ export interface Messages {
   ReferNote: Message<Record<never, never>>
   /**
    * Variables:
-   *   $expires (Date) - The last day the link works.
+   *   $day (String) - The last day the link works.
    *
    * ```ftl
-   * referral-until = Until { DATETIME($expires, dateStyle: "medium") }
+   * referral-until = Until { $day }
    * ```
    */
   ReferralUntil: Message<{
     /**
      * The last day the link works.
      */
-    expires: Date | DateValue
+    day: string
   }>
   /**
    * ```ftl
@@ -1136,18 +1857,6 @@ export interface Messages {
   YourAccount: Message<Record<never, never>>
   /**
    * ```ftl
-   * your-account-note = Your email, name, gender, language, phone number and addresses are kept by your account, which decides who else sees them.
-   * ```
-   */
-  YourAccountNote: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * manage-account = Manage Your Account
-   * ```
-   */
-  ManageAccount: Message<Record<never, never>>
-  /**
-   * ```ftl
    * language = Language
    * ```
    */
@@ -1184,6 +1893,1545 @@ export interface Messages {
    * ```
    */
   ThemeDark: Message<Record<never, never>>
+  /**
+   * In the sidebar, and over their pages.
+   *
+   * ```ftl
+   * friends = Friends
+   * ```
+   */
+  Friends: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * friends-lede = Members you work with, easy to find again. Only the two of you know.
+   * ```
+   */
+  FriendsLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * name-tag = Your name tag
+   * ```
+   */
+  NameTag: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * name-tag-lede = Whoever scans its code comes to your page. To bring somebody in, hold it up or send them the address.
+   * ```
+   */
+  NameTagLede: Message<Record<never, never>>
+  /**
+   * On a member's first page: somebody who wants to join says that the two met, and this member is asked. Two buttons answer it.
+   * Variables:
+   *   $name (String) - What that person goes by.
+   *
+   * ```ftl
+   * did-you-meet = Did you meet { $name }?
+   * ```
+   */
+  DidYouMeet: Message<{
+    /**
+     * What that person goes by.
+     */
+    name: string
+  }>
+  /**
+   * The same of somebody who shared no name.
+   *
+   * ```ftl
+   * did-you-meet-somebody = Did you meet somebody who gave no name?
+   * ```
+   */
+  DidYouMeetSomebody: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * did-you-meet-note = They want to join, and say that you met. With a yes, you referred them. That can't be taken back.
+   * ```
+   */
+  DidYouMeetNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * we-met = We Met
+   * ```
+   */
+  WeMet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * we-did-not-meet = We Didn't Meet
+   * ```
+   */
+  WeDidNotMeet: Message<Record<never, never>>
+  /**
+   * After a yes, in place of the question. Here and below a name is never last: it may end in a full stop of its own.
+   * Variables:
+   *   $name (String) - What that person goes by.
+   *
+   * ```ftl
+   * you-referred = You referred { $name } for membership.
+   * ```
+   */
+  YouReferred: Message<{
+    /**
+     * What that person goes by.
+     */
+    name: string
+  }>
+  /**
+   * The same of somebody who shared no name.
+   *
+   * ```ftl
+   * you-referred-somebody = You referred them for membership.
+   * ```
+   */
+  YouReferredSomebody: Message<Record<never, never>>
+  /**
+   * After a no, in place of the question.
+   *
+   * ```ftl
+   * you-did-not-meet = Kept: you didn't meet. They aren't told.
+   * ```
+   */
+  YouDidNotMeet: Message<Record<never, never>>
+  /**
+   * After an answer to what was taken back since, or answered in another window.
+   *
+   * ```ftl
+   * nothing-to-answer = Nothing waits for an answer here any more.
+   * ```
+   */
+  NothingToAnswer: Message<Record<never, never>>
+  /**
+   * To whoever said so, for as long as there is no yes.
+   * Variables:
+   *   $name (String) - The member they named.
+   *
+   * ```ftl
+   * not-confirmed-yet = { $name } hasn't confirmed yet that you met.
+   * ```
+   */
+  NotConfirmedYet: Message<{
+    /**
+     * The member they named.
+     */
+    name: string
+  }>
+  /**
+   * Under it: the name the member is asked by.
+   * Variables:
+   *   $yours (String) - What the reader is named as.
+   *
+   * ```ftl
+   * named-as = They see { $yours } as your name.
+   * ```
+   */
+  NamedAs: Message<{
+    /**
+     * What the reader is named as.
+     */
+    yours: string
+  }>
+  /**
+   * ```ftl
+   * named-nothing = You gave no name.
+   * ```
+   */
+  NamedNothing: Message<Record<never, never>>
+  /**
+   * A button beside it, and what came of it.
+   *
+   * ```ftl
+   * take-back = Take Back
+   * ```
+   */
+  TakeBack: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $name (String) - The member they named.
+   *
+   * ```ftl
+   * taken-back = Taken back. { $name } isn't asked any more.
+   * ```
+   */
+  TakenBack: Message<{
+    /**
+     * The member they named.
+     */
+    name: string
+  }>
+  /**
+   * On a member's first page, with the link “Answer Them” after it.
+   *
+   * ```ftl
+   * friend-asks = Somebody asks to be friends.
+   * ```
+   */
+  FriendAsks: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $organization (String) - The organization's name.
+   *
+   * ```ftl
+   * guest-lede = { $name } is a member of { $organization }.
+   * ```
+   */
+  GuestLede: Message<{
+    name: string | number | NumberValue | Date | DateValue
+    /**
+     * The organization's name.
+     */
+    organization: string
+  }>
+  /**
+   * The same, where the organization's name is not known.
+   *
+   * ```ftl
+   * guest-lede-here = { $name } is a member here.
+   * ```
+   */
+  GuestLedeHere: Message<{
+    name: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * To their name tag, with a large code to hold up to somebody.
+   *
+   * ```ftl
+   * show-your-code = Show Your Code
+   * ```
+   */
+  ShowYourCode: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * log-together = Log Hours Together
+   * ```
+   */
+  LogTogether: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * add-friend = Add as a Friend
+   * ```
+   */
+  AddFriend: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * not-now = Not Now
+   * ```
+   */
+  NotNow: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * you-are-friends = You're friends.
+   * ```
+   */
+  YouAreFriends: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * you-asked = You asked { $name } to be friends.
+   * ```
+   */
+  YouAsked: Message<{
+    name: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * asks-you = { $name } asks to be friends.
+   * ```
+   */
+  AsksYou: Message<{
+    name: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * end-friendship = End Friendship
+   * ```
+   */
+  EndFriendship: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * about = About
+   * ```
+   */
+  About: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * add-to-profile = Add to Your Profile
+   * ```
+   */
+  AddToProfile: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * can-help-with = Can help with
+   * ```
+   */
+  CanHelpWith: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * change-profile = Change Your Profile
+   * ```
+   */
+  ChangeProfile: Message<Record<never, never>>
+  /**
+   * Where there is only their name.
+   *
+   * ```ftl
+   * nothing-yet = This member hasn't added anything else yet.
+   * ```
+   */
+  NothingYet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-notice-day = Ask on the day
+   * ```
+   */
+  TheirNoticeDay: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * notice-needed = Notice needed
+   * ```
+   */
+  NoticeNeeded: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-notice-week = About a week
+   * ```
+   */
+  TheirNoticeWeek: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-notice-weeks = Three weeks or more
+   * ```
+   */
+  TheirNoticeWeeks: Message<Record<never, never>>
+  /**
+   * A part of the page for whoever may let people in: how the membership stands, and what the others are not shown.
+   *
+   * ```ftl
+   * only-confirmers = Only for people who can let new members in
+   * ```
+   */
+  OnlyConfirmers: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * only-confirmers-note = Other members don't see this part.
+   * ```
+   */
+  OnlyConfirmersNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * takes-part = Likes to take part
+   * ```
+   */
+  TakesPart: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * theirs-on-hold = This membership is on hold. Only people who can let new members in see this page.
+   * ```
+   */
+  TheirsOnHold: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-way-computer = On a computer
+   * ```
+   */
+  TheirWayComputer: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-way-paper = On paper
+   * ```
+   */
+  TheirWayPaper: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-way-phone = On a phone
+   * ```
+   */
+  TheirWayPhone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * their-way-talking = By talking it over
+   * ```
+   */
+  TheirWayTalking: Message<Record<never, never>>
+  /**
+   * On their own page.
+   *
+   * ```ftl
+   * yours = This is your page, as the member list shows it.
+   * ```
+   */
+  Yours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * yours-only-name = The member list shows only this name.
+   * ```
+   */
+  YoursOnlyName: Message<Record<never, never>>
+  /**
+   * A button. They then sign in or sign up.
+   *
+   * ```ftl
+   * i-met = I Met { $name }
+   * ```
+   */
+  IMet: Message<{
+    name: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * Under the button, for somebody who is not signed in.
+   * Variables:
+   *   $name (String) - The member whose tag it is.
+   *
+   * ```ftl
+   * i-met-note = To join, say who brought you. You sign in or sign up next. { $name } is then asked to confirm that you met, and sees the name you go by here: your preferred name, or your legal name if you have none.
+   * ```
+   */
+  IMetNote: Message<{
+    /**
+     * The member whose tag it is.
+     */
+    name: string
+  }>
+  /**
+   * The same for somebody who is. One of the next two follows it.
+   * Variables:
+   *   $name (String) - The member whose tag it is.
+   *
+   * ```ftl
+   * i-met-note-signed-in = To join, say who brought you. { $name } is asked to confirm that you met.
+   * ```
+   */
+  IMetNoteSignedIn: Message<{
+    /**
+     * The member whose tag it is.
+     */
+    name: string
+  }>
+  /**
+   * Variables:
+   *   $name (String) - The member whose tag it is.
+   *   $yours (String) - What the reader goes by here.
+   *
+   * ```ftl
+   * they-see-name = { $name } will see { $yours } as your name.
+   * ```
+   */
+  TheySeeName: Message<{
+    /**
+     * The member whose tag it is.
+     */
+    name: string
+    /**
+     * What the reader goes by here.
+     */
+    yours: string
+  }>
+  /**
+   * Variables:
+   *   $name (String) - The member whose tag it is.
+   *
+   * ```ftl
+   * they-see-no-name = { $name } will see that you gave no name.
+   * ```
+   */
+  TheySeeNoName: Message<{
+    /**
+     * The member whose tag it is.
+     */
+    name: string
+  }>
+  /**
+   * After it, where the reader has no preferred name. The links “Go to Your Account” and “Check Again” follow.
+   *
+   * ```ftl
+   * that-is-legal-name = That's the legal name in your account. To go by another here, add a preferred name there, then check again.
+   * ```
+   */
+  ThatIsLegalName: Message<Record<never, never>>
+  /**
+   * Beside it, a link to sign in.
+   *
+   * ```ftl
+   * already-member = Sign In as a Member
+   * ```
+   */
+  AlreadyMember: Message<Record<never, never>>
+  /**
+   * In place of the button.
+   *
+   * ```ftl
+   * too-many = Three members haven't confirmed yet that you met. Once one of them does, or you take one back, you can name another.
+   * ```
+   */
+  TooMany: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * enough-named = You have named ten members in the last 60 days. You can name another once the first of those is 60 days ago.
+   * ```
+   */
+  EnoughNamed: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * how-to-join = See How to Join
+   * ```
+   */
+  HowToJoin: Message<Record<never, never>>
+  /**
+   * For an address that leads to nobody.
+   *
+   * ```ftl
+   * nobody = Nobody goes by this here
+   * ```
+   */
+  Nobody: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * nobody-note = Check the address, or ask whoever gave it to you.
+   * ```
+   */
+  NobodyNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * go-to-members = Go to Members
+   * ```
+   */
+  GoToMembers: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues = Dues
+   * ```
+   */
+  Dues: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues-lede = What this year's dues are, and what is recorded of yours. No money is paid here.
+   * ```
+   */
+  DuesLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * everyones-dues = Everyone's dues
+   * ```
+   */
+  EveryonesDues: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * everyones-dues-lede = Who has paid, for the people who keep this record. Nobody else sees it.
+   * ```
+   */
+  EveryonesDuesLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-totals = See Without Names
+   * ```
+   */
+  SeeTotals: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-everyones-dues = See Everyone's Dues
+   * ```
+   */
+  SeeEveryonesDues: Message<Record<never, never>>
+  /**
+   * How somebody's dues stand. Never as a debt: no word here shames anybody.
+   *
+   * ```ftl
+   * dues-paid = Paid
+   * ```
+   */
+  DuesPaid: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues-part = Partly paid
+   * ```
+   */
+  DuesPart: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues-arranged = Another arrangement
+   * ```
+   */
+  DuesArranged: Message<Record<never, never>>
+  /**
+   * Nothing is asked of them this year.
+   *
+   * ```ftl
+   * dues-waived = Not asked for
+   * ```
+   */
+  DuesWaived: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * dues-none = Nothing recorded yet
+   * ```
+   */
+  DuesNone: Message<Record<never, never>>
+  /**
+   * Each part is paid whose month is over, of dues that are paid in parts.
+   *
+   * ```ftl
+   * dues-so-far = Paid so far
+   * ```
+   */
+  DuesSoFar: Message<Record<never, never>>
+  /**
+   * Some of the parts are settled, and none of those by paying: they were not asked for, or something else was agreed.
+   *
+   * ```ftl
+   * dues-settled = Partly settled
+   * ```
+   */
+  DuesSettled: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $done (Number) - How many parts are settled.
+   *   $all (Number) - How many there are.
+   *
+   * ```ftl
+   * parts-of = { $done } of { $all } parts
+   * ```
+   */
+  PartsOf: Message<{
+    /**
+     * How many there are.
+     */
+    all: number | NumberValue
+    /**
+     * How many parts are settled.
+     */
+    done: number | NumberValue
+  }>
+  /**
+   * The page about a member's status and roles, and what changed of them.
+   *
+   * ```ftl
+   * your-status = Your status
+   * ```
+   */
+  YourStatus: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * your-status-lede = What you are in the organization, and each time that changed.
+   * ```
+   */
+  YourStatusLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-your-status = See Your Status
+   * ```
+   */
+  SeeYourStatus: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * send-reminder = Send a Reminder
+   * ```
+   */
+  SendReminder: Message<Record<never, never>>
+  /**
+   * What a member is reminded of on their first page: whoever sends it picks one of three. Kind, and never a demand.
+   *
+   * ```ftl
+   * remind-hours-gentle = Not all of this year's volunteer hours are written down yet. If you have done some, log them. If not, come along whenever it suits you.
+   * ```
+   */
+  RemindHoursGentle: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-hours-talk = If it's hard to find the time for volunteer hours, tell us. We can find something that fits.
+   * ```
+   */
+  RemindHoursTalk: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-hours-thanks = Not all of this year's volunteer hours are written down yet. If you have done some, log them. Thank you for everything you do.
+   * ```
+   */
+  RemindHoursThanks: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-dues-gentle = We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record.
+   * ```
+   */
+  RemindDuesGentle: Message<Record<never, never>>
+  /**
+   * The same, where something is written down already.
+   *
+   * ```ftl
+   * remind-dues-gentle-some = Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record.
+   * ```
+   */
+  RemindDuesGentleSome: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-dues-talk = If this year's dues are hard to pay, tell us. We can work something out.
+   * ```
+   */
+  RemindDuesTalk: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remind-dues-thanks = We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record. Thank you for everything you do.
+   * ```
+   */
+  RemindDuesThanks: Message<Record<never, never>>
+  /**
+   * The same, where something is written down already.
+   *
+   * ```ftl
+   * remind-dues-thanks-some = Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record. Thank you for everything you do.
+   * ```
+   */
+  RemindDuesThanksSome: Message<Record<never, never>>
+  /**
+   * Where whoever sent it wrote a line of their own, on the first page: that in place of the words above. All of it is on the page of reminders.
+   * Variables:
+   *   $line (String) - What they wrote: “We are at the gate every Sunday”.
+   *
+   * ```ftl
+   * remind-hours-line = Volunteer hours: “{ $line }”
+   * ```
+   */
+  RemindHoursLine: Message<{
+    /**
+     * What they wrote: “We are at the gate every Sunday”.
+     */
+    line: string
+  }>
+  /**
+   * The same, of dues.
+   * Variables:
+   *   $line (String) - What they wrote.
+   *
+   * ```ftl
+   * remind-dues-line = Dues: “{ $line }”
+   * ```
+   */
+  RemindDuesLine: Message<{
+    /**
+     * What they wrote.
+     */
+    line: string
+  }>
+  /**
+   * To that page, from there.
+   *
+   * ```ftl
+   * read-it = Read It
+   * ```
+   */
+  ReadIt: Message<Record<never, never>>
+  /**
+   * The reminder goes from the page, and doesn't come back.
+   *
+   * ```ftl
+   * put-away = Put Away
+   * ```
+   */
+  PutAway: Message<Record<never, never>>
+  /**
+   * With a link after it to the terms of membership.
+   *
+   * ```ftl
+   * who-asks = The organization decides what it asks.
+   * ```
+   */
+  WhoAsks: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $day (String) - Today: “December 24, 2026”.
+   *
+   * ```ftl
+   * as-of = As of { $day }
+   * ```
+   */
+  AsOf: Message<{
+    /**
+     * Today: “December 24, 2026”.
+     */
+    day: string
+  }>
+  /**
+   * Over the columns of the table.
+   *
+   * ```ftl
+   * name = Name
+   * ```
+   */
+  Name: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * day-unread = Enter the day again.
+   * ```
+   */
+  DayUnread: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $year (String) - The first year there is.
+   *
+   * ```ftl
+   * day-long-ago = Enter a day in { $year } or later.
+   * ```
+   */
+  DayLongAgo: Message<{
+    /**
+     * The first year there is.
+     */
+    year: string
+  }>
+  /**
+   * ```ftl
+   * day-future = That day hasn't come yet. Enter today or an earlier day.
+   * ```
+   */
+  DayFuture: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * unchecked = What your organization asks can't be checked right now. Try again later.
+   * ```
+   */
+  Unchecked: Message<Record<never, never>>
+  /**
+   * In place of their words, where they say no and give none.
+   *
+   * ```ftl
+   * no-reason = The documents say no. They don't say why.
+   * ```
+   */
+  NoReason: Message<Record<never, never>>
+  /**
+   * Over those that hours have nothing to do with, as coming to meetings.
+   *
+   * ```ftl
+   * not-kept = Also asked, but not kept here
+   * ```
+   */
+  NotKept: Message<Record<never, never>>
+  /**
+   * Beside a bar that fills up.
+   * Variables:
+   *   $done (String) - How long so far: “12 hours, 30 minutes”.
+   *   $needed (String) - How long is asked.
+   *
+   * ```ftl
+   * so-far = { $done } of { $needed }
+   * ```
+   */
+  SoFar: Message<{
+    /**
+     * How long so far: “12 hours, 30 minutes”.
+     */
+    done: string
+    /**
+     * How long is asked.
+     */
+    needed: string
+  }>
+  /**
+   * Over links to them.
+   *
+   * ```ftl
+   * other-years = Other years
+   * ```
+   */
+  OtherYears: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * change-status = Change Status or Roles
+   * ```
+   */
+  ChangeStatus: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $names (String) - Who can, joined as a list with “or”.
+   *
+   * ```ftl
+   * others-can = Nobody changes their own status or roles. { $names } can change yours.
+   * ```
+   */
+  OthersCan: Message<{
+    /**
+     * Who can, joined as a list with “or”.
+     */
+    names: string
+  }>
+  /**
+   * ```ftl
+   * nobody-else-can = Nobody changes their own status or roles, and you are the only one here who can let new members in. To step down, first give somebody else a role that can.
+   * ```
+   */
+  NobodyElseCan: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * good-standing = Good standing
+   * ```
+   */
+  GoodStanding: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * good-standing-note = What your organization's documents ask of a member in good standing. Nothing changes by itself.
+   * ```
+   */
+  GoodStandingNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * what-changed = What changed
+   * ```
+   */
+  WhatChanged: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * no-changes-yet = Nothing has changed yet.
+   * ```
+   */
+  NoChangesYet: Message<Record<never, never>>
+  /**
+   * Each has a status after it: “Status before: Probationary”, “Status now: Active”.
+   *
+   * ```ftl
+   * status-was = Status before:
+   * ```
+   */
+  StatusWas: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * status-now = Status now:
+   * ```
+   */
+  StatusNow: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $roles (String) - One or more, in the organization's own words.
+   *
+   * ```ftl
+   * roles-added = New role: { $roles }
+   * ```
+   */
+  RolesAdded: Message<{
+    /**
+     * One or more, in the organization's own words.
+     */
+    roles: string
+  }>
+  /**
+   * Variables:
+   *   $roles (String) - One or more, in the organization's own words.
+   *
+   * ```ftl
+   * roles-taken = No longer: { $roles }
+   * ```
+   */
+  RolesTaken: Message<{
+    /**
+     * One or more, in the organization's own words.
+     */
+    roles: string
+  }>
+  /**
+   * Variables:
+   *   $name (String) - Who changed it.
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-by = { $name }, { $day }
+   * ```
+   */
+  ChangedBy: Message<{
+    /**
+     * When.
+     */
+    day: string
+    /**
+     * Who changed it.
+     */
+    name: string
+  }>
+  /**
+   * Of a change that nobody here made: a member is told by whom, or by what.
+   * Variables:
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-by-operator = Whoever runs this service, { $day }
+   * ```
+   */
+  ChangedByOperator: Message<{
+    /**
+     * When.
+     */
+    day: string
+  }>
+  /**
+   * Variables:
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-by-list = From the list the organization started with, { $day }
+   * ```
+   */
+  ChangedByList: Message<{
+    /**
+     * When.
+     */
+    day: string
+  }>
+  /**
+   * The page's title, in the sidebar too.
+   *
+   * ```ftl
+   * home = Home
+   * ```
+   */
+  Home: Message<Record<never, never>>
+  /**
+   * For whoever keeps the record of dues: members who asked them for another arrangement.
+   * Variables:
+   *   $asking (Number) - How many.
+   *
+   * ```ftl
+   * dues-asks = { $asking ->
+   *     [one] One member wrote about their dues.
+   *    *[other] { $asking } members wrote about their dues.
+   * }
+   * ```
+   */
+  DuesAsks: Message<{
+    /**
+     * How many.
+     */
+    asking: number | NumberValue
+  }>
+  /**
+   * ```ftl
+   * see-dues-asks = Read What They Wrote
+   * ```
+   */
+  SeeDuesAsks: Message<Record<never, never>>
+  /**
+   * What the service with the organization's rules is called.
+   *
+   * ```ftl
+   * app-procedure = Procedures
+   * ```
+   */
+  AppProcedure: Message<Record<never, never>>
+  /**
+   * Over what waits for them and what was done lately: on the first page, and of the page with all of it. Then its three parts, each a tab and a page.
+   *
+   * ```ftl
+   * events = What's new
+   * ```
+   */
+  Events: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * events-all = All
+   * ```
+   */
+  EventsAll: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * reminders = Reminders
+   * ```
+   */
+  Reminders: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * activity = Activity
+   * ```
+   */
+  Activity: Message<Record<never, never>>
+  /**
+   * To the page with all of it.
+   *
+   * ```ftl
+   * show-more = Show More
+   * ```
+   */
+  ShowMore: Message<Record<never, never>>
+  /**
+   * The same, of what waits for them, where there are more than a few.
+   * Variables:
+   *   $count (Number) - How many there are.
+   *
+   * ```ftl
+   * show-all-reminders = Show All { $count }
+   * ```
+   */
+  ShowAllReminders: Message<{
+    /**
+     * How many there are.
+     */
+    count: number | NumberValue
+  }>
+  /**
+   * Where there is nothing of either.
+   *
+   * ```ftl
+   * nothing-waits = Nothing waits for you.
+   * ```
+   */
+  NothingWaits: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * no-activity-yet = When you or the others volunteer, it shows here.
+   * ```
+   */
+  NoActivityYet: Message<Record<never, never>>
+  /**
+   * In that list, where something of it can't be looked up.
+   *
+   * ```ftl
+   * cannot-show = Something is missing here. Load the page again soon.
+   * ```
+   */
+  CannotShow: Message<Record<never, never>>
+  /**
+   * In that list, with the way to the service that has them.
+   *
+   * ```ftl
+   * rules-changed = A new version of your organization's rules is in force.
+   * ```
+   */
+  RulesChanged: Message<Record<never, never>>
+  /**
+   * Under what was done, on its page: to what was done before, from there back to the last, and over what is not the last.
+   *
+   * ```ftl
+   * show-older = Show Older
+   * ```
+   */
+  ShowOlder: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * back-to-newest = Back to the Newest
+   * ```
+   */
+  BackToNewest: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $day (String) - The last day there is anything of: “May 19, 2026”.
+   *
+   * ```ftl
+   * up-to = Up to { $day }
+   * ```
+   */
+  UpTo: Message<{
+    /**
+     * The last day there is anything of: “May 19, 2026”.
+     */
+    day: string
+  }>
+  /**
+   * Under the oldest there is.
+   *
+   * ```ftl
+   * that-is-all = That's everything from the last three months.
+   * ```
+   */
+  ThatIsAll: Message<Record<never, never>>
+  /**
+   * Over a line of everybody's, by month.
+   *
+   * ```ftl
+   * everybodys-hours = Everybody's volunteer hours
+   * ```
+   */
+  EverybodysHours: Message<Record<never, never>>
+  /**
+   * Under it: of a few, or to the minute, somebody could work out whose hours they are.
+   * Variables:
+   *   $step (String) - “5 hours”.
+   *   $few (Number) - 5.
+   *
+   * ```ftl
+   * everybodys-note = The last twelve months that are over, each rounded to { $step }. A gap is a month with very few hours, or with hours from fewer than { $few } members.
+   * ```
+   */
+  EverybodysNote: Message<{
+    /**
+     * 5.
+     */
+    few: number | NumberValue
+    /**
+     * “5 hours”.
+     */
+    step: string
+  }>
+  /**
+   * In place of the line, while there is hardly anything to draw.
+   * Variables:
+   *   $few (Number) - 5.
+   *
+   * ```ftl
+   * too-few-months = Once { $few } members or more log volunteer hours for a few months, a chart of everybody's shows here.
+   * ```
+   */
+  TooFewMonths: Message<{
+    /**
+     * 5.
+     */
+    few: number | NumberValue
+  }>
+  /**
+   * Over everybody's in the table, which are rounded.
+   *
+   * ```ftl
+   * column-about-hours = Hours, about
+   * ```
+   */
+  ColumnAboutHours: Message<Record<never, never>>
+  /**
+   * Over their own, by month.
+   *
+   * ```ftl
+   * your-hours = Your hours
+   * ```
+   */
+  YourHours: Message<Record<never, never>>
+  /**
+   * Before each of everybody’s lengths of time, which are rounded.
+   * Variables:
+   *   $length (String) - How long: “120 hours”.
+   *
+   * ```ftl
+   * about-length = about { $length }
+   * ```
+   */
+  AboutLength: Message<{
+    /**
+     * How long: “120 hours”.
+     */
+    length: string
+  }>
+  /**
+   * ```ftl
+   * no-hours-yet = You haven't logged any volunteer hours this year yet.
+   * ```
+   */
+  NoHoursYet: Message<Record<never, never>>
+  /**
+   * Over a bar for each month.
+   * Variables:
+   *   $month (String) - “March”.
+   *   $length (String) - How long: “12 hours”.
+   *
+   * ```ftl
+   * your-busiest = Your busiest month: { $month }, { $length }
+   * ```
+   */
+  YourBusiest: Message<{
+    /**
+     * How long: “12 hours”.
+     */
+    length: string
+    /**
+     * “March”.
+     */
+    month: string
+  }>
+  /**
+   * The same of everybody's together.
+   * Variables:
+   *   $month (String) - “March”.
+   *   $length (String) - How long: “120 hours”.
+   *
+   * ```ftl
+   * their-busiest = Everybody's busiest month: { $month }, { $length }
+   * ```
+   */
+  TheirBusiest: Message<{
+    /**
+     * How long: “120 hours”.
+     */
+    length: string
+    /**
+     * “March”.
+     */
+    month: string
+  }>
+  /**
+   * Over the columns of the same as a table, which these two open and close.
+   *
+   * ```ftl
+   * column-month = Month
+   * ```
+   */
+  ColumnMonth: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * column-hours = Hours
+   * ```
+   */
+  ColumnHours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * show-table = Show as a Table
+   * ```
+   */
+  ShowTable: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * hide-table = Hide the Table
+   * ```
+   */
+  HideTable: Message<Record<never, never>>
+  /**
+   * Over a table of the last things they logged themselves, and its columns.
+   *
+   * ```ftl
+   * your-latest-hours = Your latest hours
+   * ```
+   */
+  YourLatestHours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * column-day = Day
+   * ```
+   */
+  ColumnDay: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * column-what = What
+   * ```
+   */
+  ColumnWhat: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * column-how-long = How long
+   * ```
+   */
+  ColumnHowLong: Message<Record<never, never>>
+  /**
+   * Under it.
+   *
+   * ```ftl
+   * see-all-your-hours = See All Your Hours
+   * ```
+   */
+  SeeAllYourHours: Message<Record<never, never>>
+  /**
+   * For whoever keeps the record of dues: over how many members have paid, and so on.
+   *
+   * ```ftl
+   * dues-this-year = Everyone's dues this year
+   * ```
+   */
+  DuesThisYear: Message<Record<never, never>>
+  /**
+   * The people, not this service: over how many of them there are.
+   *
+   * ```ftl
+   * the-members = Members
+   * ```
+   */
+  TheMembers: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * members-now = Members now
+   * ```
+   */
+  MembersNow: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * joined-this-year = Joined this year
+   * ```
+   */
+  JoinedThisYear: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-member-list = See the Member List
+   * ```
+   */
+  SeeMemberList: Message<Record<never, never>>
+  /**
+   * In the list of what was done lately, from here to the note under it: what they logged themselves.
+   * Variables:
+   *   $length (String) - How long: “2 hours, 30 minutes”.
+   *   $what (String) - What they wrote of it: “Watered the beds”.
+   *   $gender (String) - Whose it is.
+   *
+   * ```ftl
+   * you-logged = You logged { $length }: { $what }
+   * ```
+   */
+  YouLogged: Message<{
+    /**
+     * Only pl uses it, but every locale takes it.
+     */
+    gender: 'male' | 'female' | 'other' | (string & {})
+    /**
+     * How long: “2 hours, 30 minutes”.
+     */
+    length: string
+    /**
+     * What they wrote of it: “Watered the beds”.
+     */
+    what: string
+  }>
+  /**
+   * Of what somebody who may let people in logged for them.
+   * Variables:
+   *   $length (String) - How long: “2 hours, 30 minutes”.
+   *   $what (String) - What was done: “Watered the beds”.
+   *
+   * ```ftl
+   * logged-for-you = { $length } logged for you: { $what }
+   * ```
+   */
+  LoggedForYou: Message<{
+    /**
+     * How long: “2 hours, 30 minutes”.
+     */
+    length: string
+    /**
+     * What was done: “Watered the beds”.
+     */
+    what: string
+  }>
+  /**
+   * Of others, whose names are before it in bold: “Maya Ortiz volunteered: Watered the beds”.
+   * Variables:
+   *   $what (String) - What they wrote of it.
+   *   $people (Number) - How many they are.
+   *
+   * ```ftl
+   * volunteered = volunteered: { $what }
+   * ```
+   */
+  Volunteered: Message<{
+    /**
+     * Only de and es and fr and it and ko use it, but every locale takes it.
+     */
+    people: number | NumberValue
+    /**
+     * What they wrote of it.
+     */
+    what: string
+  }>
+  /**
+   * In place of the name, for somebody who gave none.
+   *
+   * ```ftl
+   * another-member = Another member
+   * ```
+   */
+  AnotherMember: Message<Record<never, never>>
+  /**
+   * After the names there are, as the last of them: “Kofi, Oswald, and 8 others”.
+   * Variables:
+   *   $others (Number) - How many more there are.
+   *
+   * ```ftl
+   * others = { $others ->
+   *     [one] one other
+   *    *[other] { $others } others
+   * }
+   * ```
+   */
+  Others: Message<{
+    /**
+     * How many more there are.
+     */
+    others: number | NumberValue
+  }>
+  /**
+   * Under what they logged themselves.
+   * Variables:
+   *   $name (String) - Whom they worked with: “Kofi, Oswald, and 8 others”.
+   *   $people (Number) - How many those are.
+   *
+   * ```ftl
+   * together-with = Together with { $name }
+   * ```
+   */
+  TogetherWith: Message<{
+    /**
+     * Whom they worked with: “Kofi, Oswald, and 8 others”.
+     */
+    name: string
+    /**
+     * Only ar and bn and de and ko and pl and ru and zh-Hans and zh-Hant use it, but every locale takes it.
+     */
+    people: number | NumberValue
+  }>
+  /**
+   * The same, where that member doesn't show it.
+   *
+   * ```ftl
+   * together-with-another = Together with another member
+   * ```
+   */
+  TogetherWithAnother: Message<Record<never, never>>
+  /**
+   * Under the list, with a link to their profile after it.
+   *
+   * ```ftl
+   * lately-note = Of the others, you see only those who chose to show what they volunteer for. You can too.
+   * ```
+   */
+  LatelyNote: Message<Record<never, never>>
+  /**
+   * What is under it is folded away: how to put this site among the apps of a device.
+   *
+   * ```ftl
+   * on-your-phone = Put this on your phone
+   * ```
+   */
+  OnYourPhone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * on-your-phone-note = It's then among your apps, on a phone or a computer, and opens in a window of its own.
+   * ```
+   */
+  OnYourPhoneNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * on-iphone = iPhone or iPad
+   * ```
+   */
+  OnIphone: Message<Record<never, never>>
+  /**
+   * The words in quotes are the phone's own, in the language it is set to.
+   *
+   * ```ftl
+   * on-iphone-how = In Safari, tap Share, then “Add to Home Screen”, then “Add”.
+   * ```
+   */
+  OnIphoneHow: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * on-android = Android
+   * ```
+   */
+  OnAndroid: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * on-android-how = In Chrome, open the menu with the three dots, then tap “Add to Home screen”, then “Install”.
+   * ```
+   */
+  OnAndroidHow: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * on-computer = Computer
+   * ```
+   */
+  OnComputer: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * on-computer-how = In Chrome or Edge, press the install button at the end of the address bar. In Safari on a Mac, open the File menu, then choose “Add to Dock”.
+   * ```
+   */
+  OnComputerHow: Message<Record<never, never>>
+  /**
+   * Where the browser offers to do it.
+   *
+   * ```ftl
+   * install = Install
+   * ```
+   */
+  Install: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * installed = Done. It's among your apps now.
+   * ```
+   */
+  Installed: Message<Record<never, never>>
 }
 
 declare const messages: LocaleMessages<Messages>

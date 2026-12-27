@@ -35,6 +35,7 @@ export const indicators = createIndicators({
   // Signing in and out, beside `[locale]` under the tenant: the same for every
   // locale and theme, since the redirect URI id knows members by must not
   // change with either. And the logo, which is the id service's: see
-  // `brand-proxy.ts`.
-  exclude: ['auth', 'brand'],
+  // `brand-proxy.ts`; and what this is among a device's apps: see
+  // `manifest.ts`.
+  exclude: ['auth', 'brand', 'manifest'],
 })

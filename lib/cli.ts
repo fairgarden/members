@@ -6,6 +6,9 @@ import { and, desc, eq, gte, like } from 'drizzle-orm'
 import { toEntry } from '@fairgarden/policy/drizzle'
 import { describeKeys, replaceKeys, resealKeys } from './client-keys.ts'
 import { openConnection, type Connection } from './db.ts'
+import { keepWithMember } from './meetings.ts'
+import { settle } from './people.ts'
+import { hold } from './revocations.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { applications, members, policyDecisions } from './schema.ts'
 
@@ -225,21 +228,28 @@ Object.assign(commands, {
     if (!values.sub || !values.email) throw new Error('Give the --sub the id service knows them by, and their --email.')
     if (values.status !== 'active' && values.status !== 'probationary') throw new Error('--status is active or probationary.')
     await withConnection(async ({ database }) => {
-      const [added] = await database
-        .insert(members)
-        .values({
-          tenant,
-          sub: values.sub!,
-          email: values.email!,
-          name: values.name ?? null,
-          status: values.status as 'active' | 'probationary',
-          roles: values.role,
-        })
-        .onConflictDoNothing()
-        .returning()
-      if (!added) throw new Error(`${values.sub} is already a member.`)
-      // They are asking no more.
-      await database.delete(applications).where(and(eq(applications.tenant, tenant), eq(applications.sub, added.sub)))
+      const added = await database.transaction(async (tx) => {
+        await hold(tx, tenant, values.sub!)
+        const [added] = await tx
+          .insert(members)
+          .values({
+            tenant,
+            sub: values.sub!,
+            email: values.email!,
+            name: values.name ?? null,
+            status: values.status as 'active' | 'probationary',
+            roles: values.role,
+          })
+          .onConflictDoNothing()
+          .returning()
+        if (!added) throw new Error(`${values.sub} is already a member.`)
+        // They are asking no more.
+        await tx.delete(applications).where(and(eq(applications.tenant, tenant), eq(applications.sub, added.sub)))
+        await keepWithMember(tenant, added.sub, tx)
+        // What the id service has said of them since they were last here is newer than what was typed.
+        await settle(tx, tenant, added.sub, {})
+        return added
+      })
       console.log(
         `Added ${added.email} to ${tenant}, ${added.status}${added.roles.length ? `, ${added.roles.join(', ')}` : ''}.`
       )

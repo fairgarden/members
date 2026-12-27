@@ -1,0 +1,9 @@
+more = 회원 더 보기
+previous = 이전 회원 보기
+closed = 회원 명단을 볼 수 없습니다.
+closed-for = 다음에 해당하는 회원만 볼 수 있습니다:
+closed-note = 누가 명단을 볼 수 있는지는 단체에서 정합니다.
+unchecked = 회원 명단을 볼 수 있는지 지금은 확인할 수 없습니다. 나중에 다시 시도해 주세요.
+nobody-here = 여기에는 페이지가 없습니다
+nobody-here-note = 찾으시는 분이 더 이상 회원 명단에 없을 수 있습니다.
+see-member-list = 회원 명단 보기

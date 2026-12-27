@@ -151,6 +151,9 @@ describe('setting an organization up', () => {
     expect(await takePlace(TENANT, session('stranger'))).toBeUndefined()
     expect(await takePlace(TENANT, session('b2', { email: 'Ben@Example.com' }))).toMatchObject({ sub: 'b2', roles: ['Secretary'], joinedAt: new Date('2019-04-12T12:00:00Z') })
     expect(await takePlace(TENANT, session('b3', { email: 'ben@example.com' }))).toBeUndefined()
+    // What the list gave him is kept as that, and nothing of somebody it gave no role.
+    const { changesOf } = await import('@fairgarden/members/lib/membership')
+    expect(await changesOf(TENANT, 'b2')).toMatchObject([{ added: ['Secretary'], through: 'list', because: null }])
     // Once they have, the list has no other for them.
     expect(await takePlace(TENANT, session('b2', { email: 'cleo@example.com' }))).toBeUndefined()
 

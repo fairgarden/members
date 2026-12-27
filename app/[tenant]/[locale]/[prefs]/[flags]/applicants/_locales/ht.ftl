@@ -1,6 +1,6 @@
 lede = Make sa chak moun fè. Moun ki fin fè tout vin manm.
 nobody = Pèsonn pa mande pou l vin manm kounye a.
-asked-on = Mande { DATETIME($applied, dateStyle: "long") }
+asked-on = Mande { $day }
 progress = { $done } fèt sou { $all }
 welcomed = { $name } se manm kounye a.
 declined = Demann { $name } an pa aksepte.
@@ -12,6 +12,9 @@ what-they-have-done = Sa ki fèt
 not-known-yet = Nou poko konnen
 save = Anrejistre
 save-note = Lè tout fèt, si w anrejistre paj sa a, moun nan vin manm.
+email-unverified = Adrès imèl li pa konfime ankò.
+email-unshared = Li pa pataje adrès imèl li ankò.
+not-until-then = Ou ka toujou anrejistre sa ki fèt. Li ka vin manm sèlman lè li fin ranje sa.
 changing = Moun nan ap chanje repons li yo. Ou ka kontinye lè li remèt yo ankò.
 decline = Refize
 decline-note = Si moun nan p ap vin manm, refize demann nan. Nou di li sa, epi li ka mande ankò.

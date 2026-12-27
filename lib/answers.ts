@@ -1,4 +1,5 @@
 import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { chosenIn } from './chosen.ts'
 import { db } from './db.ts'
 import type { Question, Values } from './policy.ts'
 import { answers, members, type Answered } from './schema.ts'
@@ -17,13 +18,19 @@ export type { Answered } from './schema.ts'
 /** As long as each can be. */
 export const LONGEST: Record<Question['answer'], number> = { line: 300, phone: 60, address: 600, paragraph: 5000, 'yes-no': 3, one: 100, several: 100, agree: 3 }
 
+/** Whether it is answered by picking, not by writing. */
+const isPicked = (answer: Question['answer']) => answer === 'one' || answer === 'several' || answer === 'yes-no' || answer === 'agree'
+
 /** What a form that was sent says, of what is asked. What could be no answer to a question is none. */
 export const answersIn = (form: FormData, questions: readonly Question[]): Answered[] => {
   const said = new Map<string, Answered>()
   for (const { id, asks, answer, options, when } of questions) {
     // Asked only of somebody who answered another so: what is left in it from before they changed that is nobody's answer.
     if (when && !when.is.includes(String(said.get(when.question)?.value))) continue
-    const given = form.getAll(`answer.${id}`).filter((value) => typeof value === 'string').map((value) => value.trim().slice(0, LONGEST[answer]))
+    const name = `answer.${id}`
+    // What there is to pick from is drawn by `Choices`; the rest is one box to write in. No database keeps a NUL.
+    const sent = isPicked(answer) ? chosenIn(form, name) : form.getAll(name).filter((value) => typeof value === 'string')
+    const given = sent.map((value) => value.replaceAll('\0', '').trim().slice(0, LONGEST[answer]))
     const picks = (options ?? []).filter((option) => given.includes(option.id)).map((option) => option.id)
     const value =
       answer === 'several' ? picks : answer === 'one' ? picks[0] : answer === 'yes-no' ? given.find((one) => one === 'yes' || one === 'no') : answer === 'agree' ? given.find((one) => one === 'yes') : given[0]

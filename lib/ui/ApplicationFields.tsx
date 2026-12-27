@@ -1,14 +1,10 @@
-import type { ReactNode } from 'react'
-import { Checkbox } from '@fairgarden/design/forms/checkbox'
-import { CheckboxGroup } from '@fairgarden/design/forms/checkbox-group'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/design/forms/field'
 import { Input } from '@fairgarden/design/forms/input'
-import { Radio } from '@fairgarden/design/forms/radio'
-import { RadioGroup } from '@fairgarden/design/forms/radio-group'
 import type from '@fairgarden/design/utils/type.module.css'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LONGEST } from '@fairgarden/members/lib/answers'
 import type { ApplicationForm, FormPart, Question, Values } from '@fairgarden/members/lib/policy'
+import { Choices } from './Choices'
 import { Words } from './Words'
 import styles from './application-fields.module.css'
 
@@ -24,50 +20,6 @@ interface Asking {
   left: readonly string[]
 }
 
-const idOf = (id: string) => `question-${id}`
-const noteOf = (id: string) => `question-${id}-note`
-const needsOf = (id: string) => `question-${id}-needs`
-
-/** What is said of a group of answers besides its question, for somebody who hears the page. */
-const saidOf = ({ id, help }: Question, needs: boolean): string | undefined => [help ? noteOf(id) : undefined, needs ? needsOf(id) : undefined].filter(Boolean).join(' ') || undefined
-
-/** Said by a question: what it needs, once it was handed in without. */
-function Needs({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <p id={needsOf(id)} className={`${type.typeCaption} ${styles.needs}`}>
-      {children}
-    </p>
-  )
-}
-
-/** The words over a group of answers, and what goes under it: a list to pick from has no one box to label. */
-function Group({ question, needs, children }: { question: Question; needs: boolean; children: ReactNode }) {
-  return (
-    <div className={styles.group}>
-      <p id={idOf(question.id)} className={type.typeFieldLabel}>
-        <span dir="auto">{question.asks}</span>
-        {question.required ? null : (
-          <>
-            {' '}
-            <Locale.Optional />
-          </>
-        )}
-      </p>
-      {question.help ? (
-        <p id={noteOf(question.id)} dir="auto" className={`${type.typeCaption} ${styles.note}`}>
-          {question.help}
-        </p>
-      ) : null}
-      {children}
-      {needs ? (
-        <Needs id={question.id}>
-          <Locale.NeedsAnswer />
-        </Needs>
-      ) : null}
-    </div>
-  )
-}
-
 const LINES = { paragraph: { rows: 4 }, address: { rows: 3, autoComplete: 'street-address' } } as const
 const PHONE = { type: 'tel', inputMode: 'tel', autoComplete: 'tel' } as const
 
@@ -79,43 +31,40 @@ function OneQuestion({ question, values, left }: Asking & { question: Question }
   const needs = left.includes(id)
   if (answer === 'agree') {
     return (
-      <div className={styles.group}>
-        <Checkbox name={name} value="yes" defaultChecked={value === 'yes'} aria-invalid={needs || undefined} aria-describedby={needs ? needsOf(id) : undefined} description={help ? <span dir="auto">{help}</span> : undefined}>
-          <span dir="auto">{asks}</span>
-        </Checkbox>
-        {needs ? (
-          <Needs id={id}>
-            <Locale.NeedsAgreement />
-          </Needs>
-        ) : null}
-      </div>
+      <Choices
+        id={`question-${id}`}
+        name={name}
+        kind="several"
+        needs={needs ? <Locale.NeedsAgreement /> : undefined}
+        chosen={value === 'yes' ? ['yes'] : []}
+        choices={[{ value: 'yes', label: <span dir="auto">{asks}</span>, note: help ? <span dir="auto">{help}</span> : undefined }]}
+      />
     )
   }
-  if (answer === 'yes-no' || answer === 'one') {
-    const picks = answer === 'yes-no' ? [{ id: 'yes', label: <Locale.Yes key="yes" /> }, { id: 'no', label: <Locale.No key="no" /> }] : options.map((option) => ({ id: option.id, label: <span dir="auto">{option.label}</span> }))
+  if (answer === 'yes-no' || answer === 'one' || answer === 'several') {
+    const choices = answer === 'yes-no' ? [{ value: 'yes', label: <Locale.Yes /> }, { value: 'no', label: <Locale.No /> }] : options.map((option) => ({ value: option.id, label: <span dir="auto">{option.label}</span> }))
     return (
-      <Group question={question} needs={needs}>
-        <RadioGroup name={name} aria-labelledby={idOf(id)} aria-describedby={saidOf(question, needs)} aria-invalid={needs || undefined} className={answer === 'yes-no' ? styles.beside : undefined} defaultValue={typeof value === 'string' ? value : undefined}>
-          {picks.map((pick, index) => (
-            <Radio key={pick.id} value={pick.id} data-nth={index + 1}>
-              {pick.label}
-            </Radio>
-          ))}
-        </RadioGroup>
-      </Group>
-    )
-  }
-  if (answer === 'several') {
-    return (
-      <Group question={question} needs={needs}>
-        <CheckboxGroup aria-labelledby={idOf(id)} aria-describedby={saidOf(question, needs)} defaultValue={Array.isArray(value) ? value : []}>
-          {options.map((option) => (
-            <Checkbox key={option.id} name={name} value={option.id}>
-              <span dir="auto">{option.label}</span>
-            </Checkbox>
-          ))}
-        </CheckboxGroup>
-      </Group>
+      <Choices
+        id={`question-${id}`}
+        name={name}
+        kind={answer === 'several' ? 'several' : 'one'}
+        asks={
+          <>
+            <span dir="auto">{asks}</span>
+            {required ? null : (
+              <>
+                {' '}
+                <Locale.Optional />
+              </>
+            )}
+          </>
+        }
+        note={help ? <span dir="auto">{help}</span> : undefined}
+        needs={needs ? <Locale.NeedsAnswer /> : undefined}
+        chosen={Array.isArray(value) ? value : typeof value === 'string' ? [value] : []}
+        choices={choices}
+        laid={answer === 'yes-no' ? 'beside' : answer === 'several' ? 'paired' : 'stacked'}
+      />
     )
   }
   const typed = { maxLength: LONGEST[answer], defaultValue: typeof value === 'string' ? value : '' }

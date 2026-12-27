@@ -1,11 +1,11 @@
 name = نام
 email = ای میل ایڈریس
 invite = دعوت دیں
-invited-on = دعوت کی تاریخ: { DATETIME($invited, dateStyle: "long") }
+invited-on = دعوت کی تاریخ: { $day }
 invitation-sent = دعوت نامہ بھیج دیا گیا۔
 invitation-not-sent = دعوت نامہ نہیں بھیجا جا سکا۔ دوبارہ کوشش کریں۔
 nobody = تنظیم کا کوئی مشیر نہیں ہے۔
-since = { DATETIME($since, dateStyle: "long") } سے
+since = { $day } سے
 end = ختم کریں
 ended = یہ اب مشیر نہیں ہیں۔
 ask = کسی کو مشیر بننے کے لیے کہیں

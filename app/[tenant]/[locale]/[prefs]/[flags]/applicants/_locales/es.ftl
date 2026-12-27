@@ -1,6 +1,6 @@
 lede = Marque lo que ha hecho cada persona. Quien lo haya hecho todo pasa a ser miembro.
 nobody = Nadie pide unirse en este momento.
-asked-on = Solicitud del { DATETIME($applied, dateStyle: "long") }
+asked-on = Solicitud del { $day }
 progress = { $done } de { $all } hechos
 welcomed = { $name } ya es miembro.
 declined = La solicitud de { $name } no se aceptó.
@@ -12,6 +12,9 @@ what-they-have-done = Lo que ya está hecho
 not-known-yet = Aún no se sabe
 save = Guardar
 save-note = Cuando todo esté hecho, al guardar esta página la persona pasa a ser miembro.
+email-unverified = Su correo electrónico ya no está confirmado.
+email-unshared = Ya no comparte su correo electrónico.
+not-until-then = Aun así, puede guardar lo que ya está hecho. La persona solo podrá unirse cuando lo haya corregido.
 changing = Está cambiando sus respuestas. Podrá seguir cuando entregue la solicitud de nuevo.
 decline = Rechazar
 decline-note = Si no se va a unir, rechace la solicitud. Se le avisa, y puede volver a pedirlo.

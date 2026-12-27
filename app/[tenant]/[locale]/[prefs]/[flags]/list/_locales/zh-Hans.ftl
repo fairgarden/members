@@ -1,0 +1,9 @@
+more = 查看更多会员
+previous = 查看前面的会员
+closed = 您不能查看会员名单。
+closed-for = 名单仅供符合以下条件的会员查看：
+closed-note = 谁能查看名单由组织决定。
+unchecked = 目前无法确认您是否可以查看会员名单。请稍后再试。
+nobody-here = 这里没有页面
+nobody-here-note = 这个人可能已经不在会员名单中了。
+see-member-list = 查看会员名单

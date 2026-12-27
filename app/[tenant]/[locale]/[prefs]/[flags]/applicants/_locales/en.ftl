@@ -5,8 +5,8 @@ lede = Mark what each of them has done. Whoever has done everything becomes a me
 nobody = Nobody is asking to join right now.
 # Under each name.
 # Variables:
-#   $applied (Date) - The day they asked.
-asked-on = Asked on { DATETIME($applied, dateStyle: "long") }
+#   $day (String) - The day they asked.
+asked-on = Asked on { $day }
 # Variables:
 #   $done (Number) - How many of the things that joining takes they have done.
 #   $all (Number) - How many there are.
@@ -33,6 +33,11 @@ what-they-have-done = What they have done
 not-known-yet = Not Known Yet
 save = Save
 save-note = When everything is done, saving this makes them a member.
+# Over what they have done, where nobody can let them in as long as this is so.
+email-unverified = Their email address isn't verified any more.
+email-unshared = They don't share their email address any more.
+# Under either.
+not-until-then = You can still save what they have done. They can only join once they've put this right.
 # In place of what they have done, while an answer that is needed is missing.
 changing = They're changing what they answered. You can go on once they hand it in again.
 decline = Turn Down

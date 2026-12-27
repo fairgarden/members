@@ -1,0 +1,36 @@
+/* A circle round its glyph, as the design system's icon-only Button is, which takes a glyph of its own set alone. */
+.way {
+  --fgd-focus-offset: var(--border-size-2);
+
+  flex: none;
+  min-inline-size: var(--button-height);
+  min-block-size: var(--button-height);
+  padding: calc((var(--button-height) - var(--size-px-4)) / 2 - var(--button-edge));
+}
+
+/* In a bar with others beside it, as large as a finger by itself: what each has to press past its own edge would be over the next one's. */
+.bare {
+  min-inline-size: var(--fgd-size-hit);
+  min-block-size: var(--fgd-size-hit);
+  margin-inline-end: var(--size-px-1);
+  padding: calc((var(--fgd-size-hit) - var(--fgd-size-icon-tag)) / 2 - var(--button-edge));
+}
+
+.glyph {
+  display: block;
+  inline-size: var(--fgd-size-icon-tag);
+  block-size: var(--fgd-size-icon-tag);
+}
+
+@media (hover: hover) {
+  .way:hover {
+    color: var(--role-link-hover);
+  }
+}
+
+/* There is nothing to press on paper. */
+@media print {
+  .way {
+    display: none;
+  }
+}

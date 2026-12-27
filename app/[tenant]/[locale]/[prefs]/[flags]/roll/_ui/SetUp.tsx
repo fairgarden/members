@@ -8,7 +8,7 @@ import { RadioGroup } from '@fairgarden/design/forms/radio-group'
 import type from '@fairgarden/design/utils/type.module.css'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { answerKind, bringFounders, invite } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/actions'
-import { idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
+import { href, idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import { LONGEST, peopleIn } from '@fairgarden/members/lib/member-list'
 import { missingFrom, rollOf } from '@fairgarden/members/lib/organization'
@@ -16,6 +16,7 @@ import { foundersIn, hasRules, mayConfirm, whoConfirms } from '@fairgarden/membe
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
 import type { Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
+import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
 import { LanguageSwitch } from '@fairgarden/members/lib/ui/LanguageSwitch'
 import { Note, Page, Stack } from '@fairgarden/members/lib/ui/Page'
 import { RequirementState } from '@fairgarden/members/lib/ui/Requirements'
@@ -198,26 +199,24 @@ export async function SetUp({
         </h2>
         <p>{advises ? <Locale.InvitationsNoteAdvisor /> : <Locale.InvitationsNote />}</p>
         {ruled && everyone ? (
-          <form action={invite.bind(null, place)}>
-            <Stack>
-              {advises ? (
-                <Field name="organization">
-                  <FieldLabel marker={<Locale.Optional />}>
-                    <Locale.FromOrganization />
-                  </FieldLabel>
-                  <Input maxLength={LONGEST} autoComplete="organization" />
-                  <FieldDescription>
-                    <Locale.FromOrganizationNote />
-                  </FieldDescription>
-                </Field>
-              ) : null}
-              <Stack row>
-                <Button type="submit" variant="solid" size="lg">
-                  <Locale.InviteEveryone />
-                </Button>
-              </Stack>
+          <KeptForm action={invite.bind(null, place)} whose={session.sub} signIn={signInHref(place, '/')} again={href('/', place)}>
+            {advises ? (
+              <Field name="organization">
+                <FieldLabel marker={<Locale.Optional />}>
+                  <Locale.FromOrganization />
+                </FieldLabel>
+                <Input maxLength={LONGEST} autoComplete="organization" />
+                <FieldDescription>
+                  <Locale.FromOrganizationNote />
+                </FieldDescription>
+              </Field>
+            ) : null}
+            <Stack row>
+              <Button type="submit" variant="solid" size="lg">
+                <Locale.InviteEveryone />
+              </Button>
             </Stack>
-          </form>
+          </KeptForm>
         ) : (
           <Note>
             <Locale.InviteLater />

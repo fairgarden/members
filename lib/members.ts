@@ -2,15 +2,22 @@ import { randomBytes } from 'node:crypto'
 import { and, asc, count, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm'
 import { noLongerAdvises } from './advisors.ts'
 import { db, type Transaction } from './db.ts'
+import { confirmedBy, keepWithMember, takeBackMeetings } from './meetings.ts'
+import { seenName } from './names.ts'
+import { addressNow, settle } from './people.ts'
 import type { AdmittedStatus } from './policy.ts'
+import type { Profile } from './profile.ts'
+import { holding } from './revocations.ts'
 import { answers, applications, members, referrals, type ConfirmedFact } from './schema.ts'
+import type { Shared } from './shared.ts'
+import { STANDING, whoCounts } from './standing.ts'
 
 export type Member = typeof members.$inferSelect
 export type Referral = typeof referrals.$inferSelect
 export type Application = typeof applications.$inferSelect
 
-/** What to call a member on their own pages: as they asked to be, or by what they shared. */
-export const nameOf = ({ nickname, name, email }: Member): string | null => nickname ?? name ?? email
+/** What to call a member on their own pages, and to whoever lets people in: as they prefer, or by what they shared. To another member it is `calledBy`, in `listing.ts`. */
+export const nameOf = ({ nickname, name, email }: Member): string | null => seenName(nickname) ?? seenName(name) ?? email
 
 /*
  * Every member and referral belongs to one tenant — the site they joined —
@@ -18,28 +25,6 @@ export const nameOf = ({ nickname, name, email }: Member): string | null => nick
  * same `sub` on two sites is two people, since each site has its own id
  * service, and their memberships never meet.
  */
-
-/**
- * On sign-in: refresh what the id service told us about a member, or about
- * somebody who asked to be one. Signing in does not make anyone one; joining
- * does, when the policy admits them. The last email address they shared stays
- * until they share another.
- */
-export const refreshMember = async (
-  tenant: string,
-  sub: string,
-  { email, name }: { email?: string | null; name: string | null }
-): Promise<Member | undefined> => {
-  const database = await db()
-  const told = { ...(email ? { email } : {}), name, updatedAt: sql`now()` }
-  const [member] = await database
-    .update(members)
-    .set(told)
-    .where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
-    .returning()
-  if (!member) await database.update(applications).set(told).where(and(eq(applications.tenant, tenant), eq(applications.sub, sub)))
-  return member
-}
 
 export class ReferralUnavailableError extends Error {
   constructor() {
@@ -62,10 +47,21 @@ const useReferral = async (tx: Transaction, tenant: string, code: string, sub: s
   return used.referrer
 }
 
-export interface Joining {
+/** Who referred somebody who joins, or asks to: with the link they come with, with one they asked with before, or by confirming that the two met. */
+const referrerOf = async (tx: Transaction, tenant: string, sub: string, link: string | undefined, before: string | null | undefined): Promise<string | null> => {
+  const known = [link, before].filter((by) => typeof by === 'string')
+  const found = known.length > 0 ? await tx.select().from(members).where(and(eq(members.tenant, tenant), inArray(members.sub, known))) : []
+  const [linked, asked] = [link, before].map((by) => found.find((member) => member.sub === by))
+  return whoCounts(linked, asked, await confirmedBy(tenant, sub, tx))?.sub ?? link ?? before ?? null
+}
+
+/** Somebody who joins from their own session has what they shared at once; whom somebody else lets in, once they next sign in or change it. */
+export interface Joining extends Shared {
   sub: string
   email?: string | null
   name: string | null
+  /** When the id service said all this, where it is from their own session. */
+  toldAt?: number
   status: AdmittedStatus
   /** The referral link they came with. */
   referral?: string
@@ -81,6 +77,14 @@ export class NoLongerAskingError extends Error {
   }
 }
 
+/** The id service says by now that their address is not proven to be theirs, or they share none: nobody joins without, whoever lets them in. */
+export class AddressUnprovenError extends Error {
+  constructor() {
+    super('They have no address that is proven to be theirs.')
+    this.name = 'AddressUnprovenError'
+  }
+}
+
 /** Whether somebody is this applicant's, on this site. */
 const theirs = (tenant: string, sub: string) => and(eq(applications.tenant, tenant), eq(applications.sub, sub))
 
@@ -88,25 +92,29 @@ const theirs = (tenant: string, sub: string) => and(eq(applications.tenant, tena
  * Make someone a member, as the policy admitted them, using up the referral
  * they joined with, and what they asked it with. Joining again — from a second
  * tab, say — changes nothing, and uses up no referral. `asked` is where
- * somebody else lets them in: only while they are still asking.
+ * somebody else lets them in: only while they are still asking, and with an
+ * address that is still proven to be theirs.
  */
 export const admitMember = async (tenant: string, joining: Joining, { asked = false } = {}): Promise<Member> => {
-  const database = await db()
+  const { sub } = joining
   try {
-    return await database.transaction(async (tx) => {
-      const { sub, email, name, status } = joining
-      const referredBy = joining.referral ? await useReferral(tx, tenant, joining.referral, sub) : (joining.referredBy ?? null)
-      const [member] = await tx.insert(members).values({ tenant, sub, email, name, status, referredBy }).onConflictDoNothing().returning()
+    return await holding(tenant, sub, async (tx) => {
+      const { email, name, status, nickname, shownEmail, shownPhone } = joining
+      if (asked && !(await addressNow(tenant, { sub, email: email ?? '' }, tx)).emailVerified) throw new AddressUnprovenError()
+      const referredBy = await referrerOf(tx, tenant, sub, joining.referral && (await useReferral(tx, tenant, joining.referral, sub)), joining.referredBy)
+      const [made] = await tx.insert(members).values({ tenant, sub, email, name, nickname, shownEmail, shownPhone, status, referredBy }).onConflictDoNothing().returning()
       // Undoes claiming the referral.
-      if (!member) throw new AlreadyMember()
+      if (!made) throw new AlreadyMember()
+      await settle(tx, tenant, sub, joining)
+      await keepWithMember(tenant, sub, tx)
       const waiting = await tx.delete(applications).where(theirs(tenant, sub)).returning({ declinedAt: applications.declinedAt })
       if (asked && !waiting.some(({ declinedAt }) => declinedAt === null)) throw new NoLongerAskingError()
       await noLongerAdvises(tenant, sub, tx)
-      return member
+      return (await findMember(tenant, sub, tx))!
     })
   } catch (error) {
     if (!(error instanceof AlreadyMember)) throw error
-    return (await findMember(tenant, joining.sub))!
+    return (await findMember(tenant, sub))!
   }
 }
 
@@ -117,19 +125,21 @@ export const admitMember = async (tenant: string, joining: Joining, { asked = fa
  */
 export const applyToJoin = async (
   tenant: string,
-  { sub, email, name, referral }: { sub: string; email: string; name: string | null; referral?: string }
+  { sub, email, name, referral, toldAt }: Pick<Joining, 'sub' | 'name' | 'referral' | 'toldAt'> & { email: string }
 ): Promise<Application> =>
-  (await db()).transaction(async (tx) => {
-    const referredBy = referral ? await useReferral(tx, tenant, referral, sub) : null
-    const told = { email, name, ...(referredBy ? { referredBy } : {}) }
-    const [application] = await tx
+  holding(tenant, sub, async (tx) => {
+    const link = referral && (await useReferral(tx, tenant, referral, sub))
+    const [before] = await tx.select({ referredBy: applications.referredBy }).from(applications).where(theirs(tenant, sub)).for('update')
+    const told = { email, name, referredBy: await referrerOf(tx, tenant, sub, link, before?.referredBy) }
+    await tx
       .insert(applications)
       .values({ tenant, sub, ...told })
       .onConflictDoUpdate({
         target: [applications.tenant, applications.sub],
         set: { ...told, appliedAt: sql`case when ${applications.declinedAt} is null then ${applications.appliedAt} else now() end`, declinedAt: null, updatedAt: sql`now()` },
       })
-      .returning()
+    await settle(tx, tenant, sub, { email, name, toldAt })
+    const [application] = await tx.select().from(applications).where(theirs(tenant, sub))
     return application
   })
 
@@ -164,7 +174,7 @@ export const countApplications = async (tenant: string): Promise<number> => {
  * confirmed of them any more. False where they are not waiting.
  */
 export const declineApplication = async (tenant: string, sub: string): Promise<boolean> =>
-  (await db()).transaction(async (tx) => {
+  holding(tenant, sub, async (tx) => {
     const [declined] = await tx
       .update(applications)
       .set({ declinedAt: sql`now()`, confirmed: {}, updatedAt: sql`now()` })
@@ -175,11 +185,12 @@ export const declineApplication = async (tenant: string, sub: string): Promise<b
     return true
   })
 
-/** They take it back, and nothing of it is kept: what they answered neither. */
+/** They take it back, and nothing of it is kept: what they answered neither. Of whom they said they met, only that it was said: see `meetings.ts`. */
 export const withdrawApplication = async (tenant: string, sub: string): Promise<void> => {
-  await (await db()).transaction(async (tx) => {
+  await holding(tenant, sub, async (tx) => {
     await tx.delete(applications).where(theirs(tenant, sub))
     await tx.delete(answers).where(and(eq(answers.tenant, tenant), eq(answers.sub, sub)))
+    await takeBackMeetings(tenant, sub, tx)
   })
 }
 
@@ -193,7 +204,7 @@ export const confirmFacts = async (
   by: string,
   said: Readonly<Record<string, ConfirmedFact['value'] | null>>
 ): Promise<Application | undefined> =>
-  (await db()).transaction(async (tx) => {
+  holding(tenant, sub, async (tx) => {
     // Two people at once: the second adds to what the first said.
     const [application] = await tx.select().from(applications).where(theirs(tenant, sub)).for('update')
     if (!application || application.declinedAt) return undefined
@@ -207,8 +218,8 @@ export const confirmFacts = async (
     return kept
   })
 
-export const findMember = async (tenant: string, sub: string): Promise<Member | undefined> => {
-  const database = await db()
+export const findMember = async (tenant: string, sub: string, within?: Transaction): Promise<Member | undefined> => {
+  const database = within ?? (await db())
   const [member] = await database
     .select()
     .from(members)
@@ -221,17 +232,13 @@ export const rolesHeldIn = async (tenant: string): Promise<string[][]> => {
   const held = await (await db())
     .selectDistinct({ roles: members.roles })
     .from(members)
-    .where(and(eq(members.tenant, tenant), inArray(members.status, ['active', 'probationary'])))
+    .where(and(eq(members.tenant, tenant), inArray(members.status, [...STANDING])))
   return held.map(({ roles }) => roles)
 }
 
-export interface ProfileUpdate {
-  nickname: string | null
-  bio: string | null
-}
-
-export const updateProfile = async (tenant: string, sub: string, update: ProfileUpdate): Promise<Member> => {
-  const database = await db()
+/** Keep what a member says about themselves; undefined for somebody who is none. */
+export const updateProfile = async (tenant: string, sub: string, update: Partial<Profile>, within?: Transaction): Promise<Member | undefined> => {
+  const database = within ?? (await db())
   const [member] = await database
     .update(members)
     .set({ ...update, updatedAt: sql`now()` })
@@ -242,13 +249,14 @@ export const updateProfile = async (tenant: string, sub: string, update: Profile
 
 /**
  * The `membership` claim, which the id service passes to other services a
- * member lets see it.
+ * member lets see it. No name: that is the id service's to give, to a service
+ * they share their profile with. And nothing of what they tell the other
+ * members here.
  */
 export const membershipClaim = (member: Member) => ({
   status: member.status,
   since: member.joinedAt.toISOString(),
   roles: member.roles,
-  ...(member.nickname ? { nickname: member.nickname } : {}),
 })
 
 const REFERRAL_DAYS = 30

@@ -21,6 +21,9 @@ terms-lede = Quién puede unirse y qué significa ser miembro aquí.
 skip-to-content = Saltar al contenido principal
 menu = Menú
 close = Cerrar
+nav-yours = Su membresía
+nav-people = Personas
+nav-duties = Sus responsabilidades
 account-menu = Cuenta
 site-home = Inicio de { $name }
 notifications = Notificaciones
@@ -42,11 +45,22 @@ sign-in = Iniciar sesión
 
 error-title = Eso no funcionó.
 error-access-denied = Usted canceló el inicio de sesión.
-error-expired = El inicio de sesión tardó demasiado. Inténtelo de nuevo.
+error-expired = Tardó demasiado o se terminó en otra pestaña. Empiece de nuevo.
 error-sign-in-failed = No se pudo iniciar sesión. Inténtelo de nuevo.
+error-ended-meanwhile = Su sesión se cerró mientras la iniciaba. Vuelva a iniciar sesión.
 error-referral-unavailable = Ese enlace de recomendación ya se usó o ya venció. Pida otro.
 error-kept-for-later = Lo que escribió se guardó. Ahora no es posible unirse: entregue la solicitud de nuevo más tarde.
+you-are-signed-out = Su sesión está cerrada.
+signed-out-here = En su cuenta la sesión sigue abierta, porque ahora mismo no se puede acceder a ella.
+sign-out-there = Ciérrela allí en cuanto sea posible. Si otras personas usan este equipo, no lo deje antes.
+error-signed-out = No se cambió nada. Vuelva a iniciar sesión.
+error-signed-out-form = Es posible que su navegador conserve lo que escribió. Vuelva a iniciar sesión en otra pestaña, y luego regrese aquí y retroceda una página.
+still-written = Es posible que su navegador conserve lo que escribió.
+still-written-note = Retroceda una página en su navegador.
+account-unreachable = Ahora mismo no se puede acceder a su cuenta. Inténtelo de nuevo dentro de un momento.
 error-unknown = Algo salió mal. Inténtelo de nuevo.
+trouble = Algo no va bien aquí
+trouble-lede = Esta página no se puede mostrar en este momento. No es por nada que usted haya hecho, y no necesita volver a iniciar sesión. Vuelva a cargar la página dentro de unos minutos.
 
 ## Becoming a member
 
@@ -75,15 +89,14 @@ requirement-done = Hecho
 requirement-left = Pendiente
 ask-to-join = Pedir unirse
 ask-to-join-note = Después, alguien de la organización repasa estos puntos con usted y marca los que ya están hechos. Cuando lo estén todos, será miembro.
-asked-to-join = Pidió unirse el { DATETIME($applied, dateStyle: "long") }.
+asked-to-join = Pidió unirse el { $day }.
 asked-to-join-note = Alguien de la organización va marcando lo que ya está hecho. Cuando lo esté todo, será miembro.
 who-to-ask = A quién preguntar: { $who }.
 add-referral = Añadir su recomendación
 withdraw-request = Retirar mi solicitud
-turned-down = Pidió unirse, y su solicitud no se aceptó. Se decidió el { DATETIME($declined, dateStyle: "long") }.
+turned-down = Pidió unirse, y su solicitud no se aceptó. Se decidió el { $day }.
 turned-down-note = Puede volver a pedirlo.
 joining-unavailable = Ahora no es posible unirse. Inténtelo de nuevo más tarde.
-membership = Membresía
 member-status-probationary = En período de prueba
 member-status-active = { $gender ->
     [female] Activa
@@ -99,25 +112,116 @@ member-status-suspended = { $gender ->
 membership-status = Estado
 member-since = Miembro desde
 member-roles = Funciones
-joined-on = { DATETIME($joined, dateStyle: "long") }
-membership-note = Los servicios con los que comparta su membresía ven esto y su apodo.
 
 ## Their profile
 
 your-profile = Su perfil
-nickname = Apodo
 about-you = Acerca de usted
-about-you-note = Otros miembros ven esto.
 save-profile = Guardar perfil
 saved = Guardado.
 save-failed = No se pudo guardar.
-session-ended = Su sesión terminó. Vuelva a iniciar sesión.
+profile-lede = La lista de miembros muestra el nombre que usted usa. Solo muestra algo más si usted lo agrega aquí o lo comparte desde su cuenta.
+profile-lede-on-hold = Mientras su membresía esté en pausa, solo ven su perfil quienes pueden admitir a nuevos miembros.
+see-your-page = Ver lo que ven los demás
+skills = ¿En qué puede ayudar?
+skills-note = Una cosa tras otra, separadas con comas: Carpintería, solicitud de subvenciones
+notice = ¿Con cuánta anticipación necesita que le avisen para ayudar?
+notice-weeks = Tres semanas o más
+notice-week = Alrededor de una semana
+notice-day = Pregúntenme el mismo día
+notice-unsaid = Prefiero no decirlo
+ways = ¿Cómo le gusta participar?
+way-computer = En una computadora
+way-phone = En mi teléfono
+way-paper = En papel
+way-paper-note = Prefiere leer y escribir en papel antes que en una pantalla.
+way-talking = Conversando
+way-talking-note = Prefiere hablar las cosas antes que escribirlas.
+shows = ¿Qué más deben ver los demás miembros?
+shows-note = Quienes pueden admitir a nuevos miembros siempre ven sus cargos, desde cuándo es miembro y el estado de su membresía.
+shows-roles = Mis cargos
+shows-since = Desde cuándo soy miembro
+shows-work = Lo que hago como voluntariado
+shows-work-note = En la página de inicio de ellos y en «Novedades»: lo que registró en los últimos tres meses, y lo que registre desde ahora, con sus palabras y el día. Nunca cuánto tiempo fue.
+signed-out = Su sesión está cerrada. Vuelva a iniciar sesión en otra pestaña, y luego regrese aquí y guarde. Lo que escribió sigue aquí.
+sign-in-new-tab = Iniciar sesión en otra pestaña
+not-sent = No se pudo enviar. Revise su conexión y guarde de nuevo. Lo que escribió sigue aquí.
+outdated = Esta página se actualizó después de que la abrió. Copie lo que escribió y vuelva a cargar la página.
+failed = Algo falló de nuestro lado. Guarde de nuevo dentro de un momento. Lo que escribió sigue aquí.
+too-long = “{ $box }” es demasiado largo. Acórtelo a { $most } caracteres.
+still-here = Lo que escribió sigue aquí.
+changed-meanwhile = “{ $box }” se cambió en otro lugar después de que usted abrió esta página.
+save-again = Para conservar lo que escribió aquí, guarde de nuevo.
+someone-else = Otra persona abrió esta página, así que no se guardó nada.
+load-again = Volver a cargar la página
+not-saved-yet = Aún sin guardar.
+not-saved-yet-note = Esto es lo que escribió antes de salir de la página.
+discard-changes = Descartar los cambios
+discarded = Se descartaron sus cambios.
+from-account = Desde su cuenta
+from-account-note = Su cuenta guarda su nombre. Para usar otro nombre, agregue allí un nombre preferido. Después aparecerá también aquí.
+goes-by = El nombre que ven los demás
+email-address = Correo electrónico
+phone-number = Número de teléfono
+shown-on-page = { $what }, se muestra en su página
+shown-later = { $what }, se mostrará de nuevo en su página cuando su membresía deje de estar en pausa
+not-shown = No se muestra en su página
+share-contact = Compartir datos de contacto
+change-contact = Cambiar lo que se muestra
+nothing-changed = No se cambió nada.
+showing-failed = Su cuenta no respondió como debía. Inténtelo de nuevo dentro de un momento.
+page-unchanged = No cambió nada en esta página.
+showing-someone-else = Allí tiene la sesión iniciada en otra cuenta, y lo que eligió se guardó para esa. Inicie sesión allí con su propia cuenta e inténtelo de nuevo.
+not-changed-yet = Su página aún no ha cambiado.
+showing-unfinished = Lo que eligió está guardado en su cuenta. Se aplicará aquí en breve o, a más tardar, cuando vuelva a iniciar sesión.
+sign-in-again = Volver a iniciar sesión
+member-list = Lista de miembros
+list-note = Aquí están todos los miembros por su nombre. Lo demás aparece porque cada persona lo agregó.
+list-note-confirmer = Usted ve además los cargos, la fecha de ingreso y el estado de la membresía de todos, porque puede admitir a nuevos miembros. Los demás miembros no ven más de lo que cada persona muestra.
+find = Buscar a un miembro
+find-note = Por nombre, o por un cargo o una habilidad que muestren.
+members-listed = { $all ->
+    [one] Un miembro
+   *[other] { $all } miembros
+}
+people-found = { $found ->
+    [0] Nadie coincide con eso.
+    [one] Una persona coincide.
+   *[other] { $found } personas coinciden.
+}
+clear-find = Mostrar a todos
+find-one-page = Solo se busca entre los nombres de esta página.
+no-name = Sin nombre
+you = Usted
+since = Miembro desde el { $day }
+on-hold = Membresías en pausa
+on-hold-note = Miembros con la membresía vencida o suspendida. Solo ven esta parte quienes pueden admitir a nuevos miembros.
+breadcrumb = Dónde está esta página
+
+## Volunteer hours
+
+volunteer-hours = Horas de voluntariado
+hours-lede = Registre lo que hace por su organización. Solo lo ven usted y quienes pueden admitir a nuevos miembros, a menos que lo muestre en su perfil.
+hours-lede-shown = Registre lo que hace por su organización. Los demás miembros ven sus palabras y el día, como eligió en su perfil. Solo usted y quienes pueden admitir a nuevos miembros ven cuánto tiempo fue.
+go-log-hours = Registrar horas
+see-everyones-hours = Ver las horas de todos
+this-month = Este mes
+this-year = Este año
+kind-of-work = Tipo de trabajo
+keeping-open = Mantener abierto el espacio
+other-work = Otro trabajo
+hours-together = Total
+hours-this-year = { $length } este año
+worked-together-asked = Alguien dice que trabajaron juntos.
+answer-them = Responder
+everyones-hours = Horas de voluntariado de todos
+everyones-hours-lede = Elija un nombre para ver el registro de esa persona o para anotarle horas. Solo ven esta página quienes pueden admitir a nuevos miembros.
 
 ## Referring someone
 
 refer-someone = Recomendar a alguien
 refer-note = Dé un enlace a una persona de su confianza. Funciona una sola vez, durante 30 días. La organización decide si la recomendación cuenta.
-referral-until = Hasta el { DATETIME($expires, dateStyle: "medium") }
+referral-until = Hasta el { $day }
 create-referral = Crear un enlace de recomendación
 
 ## Their account, kept by the id service
@@ -129,8 +233,6 @@ people-waiting = { $waiting ->
 }
 see-applicants = Ver las solicitudes
 your-account = Su cuenta
-your-account-note = Su correo electrónico, nombre, género, idioma, número de teléfono y direcciones se guardan en su cuenta. Es allí donde se decide quién más puede verlos.
-manage-account = Administrar su cuenta
 
 ## How this browser shows the site, at the foot of the account menu
 
@@ -219,3 +321,204 @@ you-advise-lede = Lee lo que leen los miembros y escribe borradores. Los miembro
 you-keep-list = Puede corregir esta lista hasta que inicie sesión alguien que pueda aceptar a miembros nuevos.
 stop-advising = Dejar de asesorar
 stop-advising-note = Para ser miembro, primero deje de asesorar y después pida unirse.
+
+## Name tags, friends, and whom somebody new here met: what the sidebar and a member's first page say of them
+
+friends = Amistades
+friends-lede = Miembros con quienes trabaja, fáciles de volver a encontrar. Solo lo saben ustedes dos.
+name-tag = Su credencial con nombre
+name-tag-lede = Quien escanee el código llega a su página. Para invitar a alguien, muestre el código o envíe la dirección.
+did-you-meet = ¿Conoció a { $name }?
+did-you-meet-somebody = ¿Conoció a alguien que no dio su nombre?
+did-you-meet-note = Quiere unirse y dice que se conocieron. Si responde que sí, cuenta como su recomendación. Eso no se puede deshacer.
+we-met = Sí, nos conocimos
+we-did-not-meet = No nos conocimos
+you-referred = Usted recomendó a { $name } para ser miembro.
+you-referred-somebody = Usted recomendó a esta persona.
+you-did-not-meet = Guardado: no se conocieron. No se le avisa a esa persona.
+nothing-to-answer = Aquí ya no hay nada pendiente de respuesta.
+not-confirmed-yet = { $name } todavía no ha confirmado que se conocieron.
+named-as = Esa persona ve { $yours } como el nombre de usted.
+named-nothing = Usted no dio ningún nombre.
+take-back = Retirar
+taken-back = Retirado. A { $name } ya no se le pregunta.
+friend-asks = Alguien le pide amistad.
+
+## Two members
+
+guest-lede = { $name } es miembro de { $organization }.
+guest-lede-here = { $name } es miembro aquí.
+show-your-code = Mostrar su código
+log-together = Registrar horas en común
+add-friend = Pedir amistad
+not-now = Ahora no
+you-are-friends = Tienen una amistad.
+you-asked = La solicitud de amistad a { $name } está enviada.
+asks-you = { $name } le pide amistad.
+end-friendship = Terminar la amistad
+
+## Somebody's page, from the list or at the address on their name tag
+
+about = Acerca de
+add-to-profile = Agregar a su perfil
+can-help-with = Puede ayudar con
+change-profile = Cambiar su perfil
+nothing-yet = Este miembro todavía no ha agregado nada más.
+their-notice-day = Pregúntele el mismo día
+notice-needed = Aviso que necesita
+their-notice-week = Alrededor de una semana
+their-notice-weeks = Tres semanas o más
+only-confirmers = Solo para quienes pueden admitir a nuevos miembros
+only-confirmers-note = Los demás miembros no ven esta parte.
+takes-part = Le gusta participar
+theirs-on-hold = Esta membresía está en pausa. Solo ven esta página quienes pueden admitir a nuevos miembros.
+their-way-computer = En una computadora
+their-way-paper = En papel
+their-way-phone = Por teléfono
+their-way-talking = Conversando
+yours = Esta es su página, tal como la muestra la lista de miembros.
+yours-only-name = La lista de miembros solo muestra este nombre.
+
+## The page at a name tag's address, for anybody who is no member
+
+i-met = Conocí a { $name }
+i-met-note = Para unirse, diga quién le trajo. Ahora iniciará sesión o creará una cuenta. Después se pedirá a { $name } que confirme que se conocieron, y verá el nombre que usted usa aquí: su nombre preferido, o su nombre legal si no tiene uno.
+i-met-note-signed-in = Para unirse, diga quién le trajo. Se pedirá a { $name } que confirme que se conocieron.
+they-see-name = { $name } verá { $yours } como el nombre de usted.
+they-see-no-name = { $name } verá que usted no dio ningún nombre.
+that-is-legal-name = Ese es el nombre legal de su cuenta. Para usar otro aquí, agregue allí un nombre preferido y luego revise de nuevo.
+already-member = Entrar como miembro
+too-many = Tres miembros todavía no han confirmado que se conocieron. Cuando llegue una confirmación, o si retira una, podrá nombrar a alguien más.
+enough-named = Ha nombrado a diez miembros en los últimos 60 días. Podrá nombrar a alguien más cuando hayan pasado 60 días desde la primera vez.
+how-to-join = Ver cómo unirse
+nobody = Nadie tiene esta dirección aquí
+nobody-note = Revise la dirección o pregunte a quien se la dio.
+go-to-members = Ir a Miembros
+
+## Dues, status and roles, and reminders
+
+dues = Cuota
+dues-lede = Cuál es la cuota de este año y qué hay anotado de la suya. Aquí no se paga dinero.
+everyones-dues = Cuotas de todos
+everyones-dues-lede = Quién ha pagado, para quienes llevan este registro. Nadie más lo ve.
+see-totals = Ver sin nombres
+see-everyones-dues = Ver las cuotas de todos
+dues-paid = Pagada
+dues-part = Pagada en parte
+dues-arranged = Otro acuerdo
+dues-waived = No se le pide
+dues-none = Nada anotado todavía
+dues-so-far = Pagada hasta ahora
+dues-settled = Resuelta en parte
+parts-of = { $done } de { $all } pagos
+your-status = Su estado
+your-status-lede = Lo que usted es en la organización, y cada vez que eso cambió.
+see-your-status = Ver su estado
+send-reminder = Enviar un recordatorio
+remind-hours-gentle = Todavía no están anotadas todas las horas de voluntariado de este año. Si ya hizo algunas, anótelas. Si no, venga cuando le venga bien.
+remind-hours-talk = Si le cuesta encontrar tiempo para el voluntariado, díganoslo. Podemos encontrar algo que le convenga.
+remind-hours-thanks = Todavía no están anotadas todas las horas de voluntariado de este año. Si ya hizo algunas, anótelas. Gracias por todo lo que hace.
+remind-dues-gentle = Todavía no tenemos nada anotado de su cuota de este año. Si ya la pagó, avise a quien lleva el registro.
+remind-dues-gentle-some = Su cuota de este año todavía no está anotada completa. Si ya pagó algo más, avise a quien lleva el registro.
+remind-dues-talk = Si le cuesta pagar la cuota de este año, díganoslo. Podemos buscar una solución.
+remind-dues-thanks = Todavía no tenemos nada anotado de su cuota de este año. Si ya la pagó, avise a quien lleva el registro. Gracias por todo lo que hace.
+remind-dues-thanks-some = Su cuota de este año todavía no está anotada completa. Si ya pagó algo más, avise a quien lleva el registro. Gracias por todo lo que hace.
+remind-hours-line = Horas de voluntariado: «{ $line }»
+remind-dues-line = Cuota: «{ $line }»
+read-it = Leer
+put-away = Quitar de aquí
+who-asks = La organización decide lo que pide.
+as-of = Al { $day }
+name = Nombre
+day-unread = Indique el día de nuevo.
+day-long-ago = Indique un día de { $year } o posterior.
+day-future = Ese día todavía no ha llegado. Indique hoy o un día anterior.
+unchecked = Ahora mismo no se puede comprobar lo que pide su organización. Inténtelo más tarde.
+no-reason = Los documentos dicen que no. No dicen por qué.
+not-kept = También se pide, pero no se guarda aquí
+so-far = { $done } de { $needed }
+other-years = Otros años
+change-status = Cambiar el estado o las funciones
+others-can = Nadie cambia su propio estado ni sus propias funciones. { $names } puede cambiar los de usted.
+nobody-else-can = Nadie cambia su propio estado ni sus propias funciones, y usted es la única persona aquí que puede admitir a nuevos miembros. Para dejarlo, dé primero a otra persona una función que pueda hacerlo.
+good-standing = Miembro al día
+good-standing-note = Lo que los documentos de su organización piden a un miembro al día. Nada cambia por sí solo.
+what-changed = Qué cambió
+no-changes-yet = Todavía no ha cambiado nada.
+status-was = Estado antes:
+status-now = Estado ahora:
+roles-added = Nueva función: { $roles }
+roles-taken = Ya no: { $roles }
+changed-by = { $name }, { $day }
+changed-by-operator = Quien administra este servicio, { $day }
+changed-by-list = De la lista con la que empezó la organización, { $day }
+
+home = Inicio
+dues-asks = { $asking ->
+    [one] Un miembro escribió sobre su cuota.
+    [many] { $asking } de miembros escribieron sobre su cuota.
+   *[other] { $asking } miembros escribieron sobre su cuota.
+}
+see-dues-asks = Leer lo que escribieron
+app-procedure = Procedimientos
+events = Novedades
+events-all = Todo
+reminders = Recordatorios
+activity = Actividad
+show-more = Mostrar más
+show-all-reminders = Mostrar todo ({ $count })
+nothing-waits = No tiene nada pendiente.
+no-activity-yet = Cuando usted o los demás hagan voluntariado, aparecerá aquí.
+cannot-show = Aquí falta algo. Vuelva a cargar la página pronto.
+rules-changed = Ya rige una nueva versión de las reglas de su organización.
+show-older = Mostrar anteriores
+back-to-newest = Volver a lo más reciente
+up-to = Hasta el { $day }
+that-is-all = Eso es todo de los últimos tres meses.
+everybodys-hours = Horas de voluntariado de todos
+everybodys-note = Los últimos doce meses que ya terminaron, cada uno redondeado a { $step }. Un hueco es un mes con muy pocas horas, o en que registraron horas menos de { $few } miembros.
+too-few-months = Cuando { $few } miembros o más registren horas de voluntariado durante unos meses, aquí aparecerá una gráfica de las horas de todos.
+column-about-hours = Horas aproximadas
+your-latest-hours = Sus horas más recientes
+column-day = Día
+column-what = Qué hizo
+column-how-long = Cuánto tiempo
+see-all-your-hours = Ver todas sus horas
+dues-this-year = Cuotas de todos este año
+the-members = Miembros
+members-now = Miembros ahora
+joined-this-year = Se unieron este año
+see-member-list = Ver la lista de miembros
+your-hours = Sus horas
+no-hours-yet = Todavía no ha registrado horas de voluntariado este año.
+about-length = unas { $length }
+your-busiest = Su mes con más horas: { $month }, { $length }
+their-busiest = El mes con más horas entre todos: { $month }, { $length }
+column-month = Mes
+column-hours = Horas
+show-table = Mostrar como tabla
+hide-table = Ocultar la tabla
+you-logged = Usted registró { $length }: { $what }
+logged-for-you = Le registraron { $length }: { $what }
+volunteered = { $people ->
+    [one] hizo voluntariado: { $what }
+   *[other] hicieron voluntariado: { $what }
+}
+another-member = Otro miembro
+others = { $others ->
+    [one] una persona más
+   *[other] { $others } personas más
+}
+together-with = Junto con { $name }
+together-with-another = Junto con otro miembro
+lately-note = De los demás, usted solo ve a quienes eligieron mostrar lo que hacen. Usted también puede hacerlo.
+on-your-phone = Ponga esto en su teléfono
+on-your-phone-note = Así queda entre sus aplicaciones, en un teléfono o una computadora, y se abre en su propia ventana.
+on-iphone = iPhone o iPad
+on-iphone-how = En Safari, toque Compartir, luego «Agregar a Inicio» y después «Agregar».
+on-android = Android
+on-android-how = En Chrome, abra el menú de los tres puntos, toque «Agregar a la pantalla principal» y luego «Instalar».
+on-computer = Computadora
+on-computer-how = En Chrome o Edge, pulse el botón de instalar al final de la barra de direcciones. En Safari, en una Mac, abra el menú Archivo y elija «Agregar al Dock».
+install = Instalar
+installed = Listo. Ya está entre sus aplicaciones.

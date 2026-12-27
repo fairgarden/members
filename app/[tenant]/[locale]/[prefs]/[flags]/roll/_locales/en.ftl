@@ -10,8 +10,8 @@ list-lede = Everyone who is a member, and the email address to invite each at.
 you = You
 no-address = No email address
 # Variables:
-#   $invited (Date) - When.
-invited-on = Invited on { DATETIME($invited, dateStyle: "long") }
+#   $day (String) - When.
+invited-on = Invited on { $day }
 add-someone = Add someone
 name = Name
 email = Email address

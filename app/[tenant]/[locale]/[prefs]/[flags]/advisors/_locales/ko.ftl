@@ -1,11 +1,11 @@
 name = 이름
 email = 이메일 주소
 invite = 초대하기
-invited-on = 초대한 날: { DATETIME($invited, dateStyle: "long") }
+invited-on = 초대한 날: { $day }
 invitation-sent = 초대장을 보냈습니다.
 invitation-not-sent = 초대장을 보내지 못했습니다. 다시 시도해 주세요.
 nobody = 이 단체의 자문을 맡은 분이 없습니다.
-since = { DATETIME($since, dateStyle: "long") }부터
+since = { $day }부터
 end = 끝내기
 ended = 이제 자문을 맡지 않습니다.
 ask = 자문 요청하기

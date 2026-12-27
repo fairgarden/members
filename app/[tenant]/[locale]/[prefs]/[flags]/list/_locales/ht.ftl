@@ -1,0 +1,9 @@
+more = Wè plis manm
+previous = Wè manm anvan yo
+closed = Ou pa ka wè lis manm yo.
+closed-for = Li la pou manm ki satisfè sa a:
+closed-note = Se òganizasyon an ki deside ki moun ki wè l.
+unchecked = Nou pa ka verifye kounye a si ou ka wè lis manm yo. Eseye ankò pita.
+nobody-here = Pa gen paj isit la
+nobody-here-note = Petèt moun nan pa nan lis manm yo ankò.
+see-member-list = Wè lis manm yo

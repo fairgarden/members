@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { rmSync } from 'node:fs'
+import { cpSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
 /**
@@ -9,7 +9,9 @@ import path from 'node:path'
  * which starts faster while writing tests.
  *
  * `E2E_POLICY` names an organization's documents to build and go by, as a
- * deployment would; otherwise there are none.
+ * deployment would; otherwise there are none. `E2E_POLICY_MORE` names some to
+ * lay over them, and `E2E_POLICY_PARENT` those of an organization that it is
+ * under.
  * `E2E_SKIP_BUILD=1` serves the build another server here already made.
  */
 
@@ -28,11 +30,14 @@ const run = (command: string, args: string[]) => {
 const env: Record<string, string> = { FG_POLICY_BUNDLE: 'none' }
 if (process.env.E2E_POLICY) {
   const [whole, minified] = ['policies.tar.gz', 'policies.min.tar.br'].map((name) => path.join(DATA, name))
+  const documents = process.env.E2E_POLICY_MORE ? path.join(DATA, 'documents') : process.env.E2E_POLICY
+  if (process.env.E2E_POLICY_MORE) for (const from of [process.env.E2E_POLICY, process.env.E2E_POLICY_MORE]) cpSync(path.join(ROOT, from), path.join(ROOT, documents), { recursive: true })
   run(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), [
     'build',
-    '--dir', process.env.E2E_POLICY,
+    '--dir', documents,
     '--out', whole,
     '--minify',
+    ...(process.env.E2E_POLICY_PARENT ? ['--parent', process.env.E2E_POLICY_PARENT] : []),
   ])
   // The two a deployment has: one to decide, and the whole one to show. Built here from the repository, so unsigned.
   Object.assign(env, { FG_POLICY_BUNDLE: minified, FG_POLICY_WHOLE_BUNDLE: whole, FG_POLICY_ALLOW_UNSIGNED: 'true' })

@@ -22,8 +22,7 @@ export const rememberPerson = async (
   { locale, gender }: { locale?: string; gender?: string | null }
 ): Promise<string | undefined> => {
   const store = await cookies()
-  const shown = store.get(indicators.config.localeCookie!)?.value
-  const current = indicators.isLocale(shown) ? shown : undefined
+  const current = await shownLanguage()
   const remembered = preferenceCookies(
     indicators,
     { locale: current ? undefined : locale, prefs: { gender: gender === null ? null : genderOf(gender) } },
@@ -31,6 +30,12 @@ export const rememberPerson = async (
   )
   for (const { name, value, options } of remembered) store.set(name, value, options)
   return current ?? (indicators.isLocale(locale) ? locale : undefined)
+}
+
+/** The language this browser shows the site in, where it has one. */
+export const shownLanguage = async (): Promise<string | undefined> => {
+  const shown = (await cookies()).get(indicators.config.localeCookie!)?.value
+  return indicators.isLocale(shown) ? shown : undefined
 }
 
 /** Whether a cookie for this service's whole site is one the id service reads and writes too. */

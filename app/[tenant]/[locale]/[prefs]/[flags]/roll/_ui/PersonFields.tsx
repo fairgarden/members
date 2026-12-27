@@ -17,13 +17,13 @@ export function PersonFields({ person, whoOnly = false }: { person?: Pick<Listed
         <FieldLabel>
           <LocaleRoll.Name />
         </FieldLabel>
-        <Input required maxLength={LONGEST} autoComplete="off" defaultValue={person?.name} />
+        <Input required maxLength={LONGEST} defaultValue={person?.name} />
       </Field>
       <Field name="email">
         <FieldLabel marker={<Locale.Optional />}>
           <LocaleRoll.Email />
         </FieldLabel>
-        <Input type="email" autoComplete="off" defaultValue={person?.email ?? ''} />
+        <Input type="email" defaultValue={person?.email ?? ''} />
       </Field>
       {whoOnly ? null : (
         <>
@@ -31,7 +31,7 @@ export function PersonFields({ person, whoOnly = false }: { person?: Pick<Listed
             <FieldLabel marker={<Locale.Optional />}>
               <LocaleRoll.Roles />
             </FieldLabel>
-            <Input autoComplete="off" defaultValue={person?.roles.join(', ')} />
+            <Input defaultValue={person?.roles.join(', ')} />
             <FieldDescription>
               <LocaleRoll.RolesNote />
             </FieldDescription>

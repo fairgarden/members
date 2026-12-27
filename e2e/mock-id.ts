@@ -2,6 +2,7 @@ import { generateKeyPairSync, randomUUID } from 'node:crypto'
 import http from 'node:http'
 import { createRemoteJWKSet, decodeJwt, importJWK, jwtVerify, SignJWT, type JWK } from 'jose'
 import Provider from 'oidc-provider'
+import { sendEvent, type SecurityEvent } from '@fairgarden/policy/signals'
 import { mockProcedure } from './mock-procedure.ts'
 
 /**
@@ -10,9 +11,17 @@ import { mockProcedure } from './mock-procedure.ts'
  * screens: any login, any password) that knows the members client, and
  * `POST /test/claimsreviews`, which signs a ClaimsReview the way the id
  * service does and sends it to members, returning what members answered; and
- * `GET /test/asked/<client ID>`, the scopes it last asked for. It takes an
+ * `GET /test/asked/<client ID>`, the scopes it last asked for; and `POST
+ * /test/shares`, the name somebody prefers, from their next sign-in on, and
+ * whether they have a username of it, and
+ * what they would tick when they are asked what Members may show. It takes an
  * invitation as the id service does, and `GET /test/invited` is who was; `GET
- * /test/told` is who procedure was told to have sign in again.
+ * /test/told` is who procedure was told to have sign in again. It takes the
+ * word of each service that somebody joins there, and `GET /test/joining` is
+ * who does, at which; with `unheard` in the login it answers with an error.
+ * `POST /test/event` has it say what happened to somebody since, as the id
+ * service does: `{ sub, kind, to }`, with the `claims` that are others now. A
+ * sign-in that ended is the last of theirs.
  * Procedure is under `/procedure`: see `mock-procedure.ts`.
  *
  * Whatever login is typed is the account and its email address, and it says
@@ -38,6 +47,46 @@ const jwk = { ...(privateKey.export({ format: 'jwk' }) as JWK), kid: 'mock-id', 
 /** Who was invited, and where to. */
 const invited: { email: string; url: string; locale?: string }[] = []
 
+/** What Members may show the other members of somebody. */
+interface Shown {
+  email_shown?: string
+  phone_number_shown?: string
+}
+/** What somebody would tell the id service, by their login: see `POST /test/shares`. */
+interface Shares extends Shown {
+  /** The name they prefer. */
+  nickname?: string
+  /** Whether they have a username: from the first, or once a service has said that they join. An account from before there were any has none until its owner is next there, and neither has somebody whose name is taken. */
+  username?: boolean | 'once joining'
+}
+const shares = new Map<string, Shares>()
+/** What they share now that is something else than all of that says; and the last sign-in of each. */
+const changed = new Map<string, Record<string, string | boolean | null>>()
+const lastSignIn = new Map<string, string>()
+
+/** Everybody who has ever had a username, by it: it is never anybody else's again. */
+const usernames = new Map<string, string>()
+/** Who joins somewhere, in the order that was said: each service says it once. */
+const joining: { client: string; subject: string }[] = []
+/** The one somebody has now, made from the name they prefer: never typed, and not told of the earlier ones, nor of why there is none. */
+const usernameOf = (sub: string): string | undefined => {
+  const { nickname, username: has } = shares.get(sub) ?? {}
+  if (!nickname || !has || (has === 'once joining' && !joining.some(({ subject }) => subject === sub))) return undefined
+  const made = nickname
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .normalize('NFC')
+    .replace(/['’.]/g, '')
+    .trim()
+    .replace(/[^\p{L}\p{M}]+/gu, '-')
+  if (!usernames.has(made)) usernames.set(made, sub)
+  return usernames.get(made) === sub ? made : undefined
+}
+/** What they have allowed: only ever asked in the request of its own, for these two scopes alone, and kept from then on for each sign-in to bring. */
+const allowed = new Map<string, Shown>()
+const SHOWN = 'email_shown phone_shown'
+
 const provider = new Provider(ISSUER, {
   // As strict as the id service is: FAPI 2.0, for every client.
   clients: Object.entries(SERVERS).map(([id, url]) => ({
@@ -62,9 +111,21 @@ const provider = new Provider(ISSUER, {
   claims: {
     openid: ['sub', 'organizer'],
     email: ['email', 'email_verified'],
-    profile: ['name', 'locale', 'gender', 'pronouns'],
+    profile: ['name', 'nickname', 'preferred_username', 'locale', 'gender', 'pronouns'],
+    // To show to the other people who use the service, which the ones above do not say.
+    email_shown: ['email_shown'],
+    phone_shown: ['phone_number_shown'],
   },
   conformIdTokenClaims: false,
+  // An ordinary request that has the two unanswered does not ask about them, and gets what was allowed before.
+  async loadExistingGrant(ctx) {
+    const { client, result, session, account } = ctx.oidc
+    const grantId = result?.consent?.grantId ?? session?.grantIdFor(client!.clientId)
+    const grant = (grantId && (await ctx.oidc.provider.Grant.find(grantId))) || new ctx.oidc.provider.Grant({ clientId: client!.clientId, accountId: account!.accountId })
+    grant.addOIDCScope(SHOWN)
+    await grant.save()
+    return grant
+  },
   // Whatever is typed as the login is the account, and its email address.
   async findAccount(ctx, sub) {
     const at = SERVERS[ctx.oidc?.client?.clientId as keyof typeof SERVERS]
@@ -76,13 +137,33 @@ const provider = new Provider(ISSUER, {
           // As the id service shares one nobody has proven: not at all.
           email: sub.includes('unverified') ? null : sub,
           email_verified: !sub.includes('unverified'),
-          name: `Member ${sub.split('@')[0]}`,
+          // The name they go by: what they prefer, or else their legal one.
+          name: shares.get(sub)?.nickname ?? `Member ${sub.split('@')[0]}`,
+          nickname: shares.get(sub)?.nickname,
+          preferred_username: usernameOf(sub),
+          ...allowed.get(sub),
           ...(sub.includes('organizer') && !invited.some(({ url }) => url === at) ? { organizer: true } : {}),
           ...(sub.includes('haitian') ? { locale: 'ht', gender: 'female' } : {}),
+          ...changed.get(sub),
         }
       },
     }
   },
+})
+
+// As the id service does, it says in every ID token which sign-in that is from: oidc-provider, only to a client that asks.
+provider.Client.prototype.includeSid = () => true
+provider.on('grant.success', ({ oidc }) => {
+  const { accountId, sid } = oidc.entities.AuthorizationCode ?? {}
+  if (accountId && sid) lastSignIn.set(accountId, sid)
+})
+
+// What they tick on that page is what `POST /test/shares` said they would. Calling it off changes nothing.
+provider.on('authorization.success', (ctx) => {
+  const { accountId } = ctx.oidc.session ?? {}
+  if (!accountId || ctx.oidc.params?.scope !== `openid ${SHOWN}`) return
+  const { email_shown, phone_number_shown } = shares.get(accountId) ?? {}
+  allowed.set(accountId, { email_shown, phone_number_shown })
 })
 
 /** The scopes each client last asked for, which no browser carries to be read from. */
@@ -119,6 +200,22 @@ const takeInvitation = async (req: http.IncomingMessage, res: http.ServerRespons
   res.end('{}')
 }
 
+/** Take a service's word that somebody joins there, as the id service would, and answer with their username. */
+const takeJoining = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  const { kind, spec } = await bodyOf(req)
+  const token = String(req.headers.authorization).replace('Bearer ', '')
+  const client = String(decodeJwt(token).iss)
+  await jwtVerify(token, createRemoteJWKSet(new URL(`${SERVERS[client as keyof typeof SERVERS]}/auth/jwks`)), { issuer: client, audience: ISSUER, typ: 'fg-username+jwt', subject: spec.subject })
+  res.setHeader('content-type', 'application/json')
+  if (kind !== 'Username' || spec.subject.includes('unheard')) {
+    res.statusCode = 503
+    res.end(JSON.stringify({ kind: 'Status', status: 'Failure', message: 'Not now' }))
+    return
+  }
+  joining.push({ client, subject: spec.subject })
+  res.end(JSON.stringify({ kind, spec, status: { username: usernameOf(spec.subject) ?? null } }))
+}
+
 /** Sign and send a ClaimsReview to members, as the id service would. */
 const sendReview = async (req: http.IncomingMessage, res: http.ServerResponse) => {
   const { subject, client = { id: 'events', name: 'Events' }, purpose = 'Release', to = 'members' } = await bodyOf(req)
@@ -145,6 +242,18 @@ const sendReview = async (req: http.IncomingMessage, res: http.ServerResponse) =
   res.end(JSON.stringify({ status: answer.status, uid, body: await answer.json() }))
 }
 
+/** Say what happened to somebody, to one of the services. */
+const say = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  const { sub, kind, claims = {}, to = 'members' } = (await bodyOf(req)) as { sub: string; kind: SecurityEvent['kind']; claims?: Record<string, string | boolean | null>; to?: keyof typeof SERVERS }
+  if (kind === 'claims-changed') changed.set(sub, { ...changed.get(sub), ...claims })
+  const happened = { sub, at: new Date(), jti: randomUUID() }
+  await sendEvent(
+    { issuer: ISSUER, key: jwk, to: SERVERS[to] },
+    kind === 'claims-changed' ? { ...happened, kind, claims } : kind === 'sign-in-ended' ? { ...happened, kind, sid: lastSignIn.get(sub)! } : { ...happened, kind }
+  )
+  res.end('said')
+}
+
 /** Who procedure was told to have sign in again. That it checks who says so is procedure's own to test. */
 const told: string[] = []
 const takeEvent = async (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -159,12 +268,20 @@ const callback = provider.callback()
 const procedure = mockProcedure(`${ISSUER}/procedure`, SERVERS.club)
 
 http
-  .createServer((req, res) => {
-    const taking = req.method === 'POST' ? ({ '/test/claimsreviews': sendReview, '/api/v1alpha1/invitations': takeInvitation } as const)[req.url as '/test/claimsreviews'] : undefined
+  // A connection that is let go just as a test asks again is an error there.
+  .createServer({ keepAliveTimeout: 30 * 60_000 }, (req, res) => {
+    const taking = req.method === 'POST' ? ({ '/test/event': say, '/test/claimsreviews': sendReview, '/api/v1alpha1/invitations': takeInvitation, '/api/v1alpha1/usernames': takeJoining } as const)[req.url as '/test/claimsreviews'] : undefined
     if (taking) {
       taking(req, res).catch((error: unknown) => {
         res.statusCode = 500
         res.end(String(error))
+      })
+      return
+    }
+    if (req.method === 'POST' && req.url === '/test/shares') {
+      void bodyOf(req).then(({ login, ...said }: Shares & { login: string }) => {
+        shares.set(login, said)
+        res.end()
       })
       return
     }
@@ -175,6 +292,7 @@ http
     if (procedure(req, res)) return
     if (req.url === '/health') return res.end('ok')
     if (req.url === '/test/invited') return res.end(JSON.stringify(invited))
+    if (req.url === '/test/joining') return res.end(JSON.stringify(joining))
     if (req.url === '/test/told') return res.end(JSON.stringify(told))
     if (req.url?.startsWith('/test/asked/')) return res.end(asked.get(req.url.slice('/test/asked/'.length)))
     // What members goes by on this site, as the id service keeps it for every app.

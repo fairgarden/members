@@ -1,0 +1,11 @@
+## A member's own tag
+
+since = { $month }起為會員
+to-wear = 佩戴用的名牌由核對大家資料的人製作，您可以向對方要一個。
+copy-address = 複製地址
+address-copied = 地址已複製。
+address-not-copied = 請自行選取並複製地址。此瀏覽器不允許自動複製。
+no-address = 您的名牌還沒有地址
+no-address-note = 地址由您偏好的名字產生。您的帳戶會說明還缺什麼。有了之後，會顯示在這裡。
+address-coming = 地址會自動出現。請過一分鐘再載入此頁面。
+what-they-see = 對方看到的內容

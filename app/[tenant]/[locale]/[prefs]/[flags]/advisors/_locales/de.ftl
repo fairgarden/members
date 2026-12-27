@@ -1,11 +1,11 @@
 name = Name
 email = E-Mail-Adresse
 invite = Einladen
-invited-on = Eingeladen am { DATETIME($invited, dateStyle: "long") }
+invited-on = Eingeladen am { $day }
 invitation-sent = Die Einladung wurde gesendet.
 invitation-not-sent = Die Einladung konnte nicht gesendet werden. Versuchen Sie es noch einmal.
 nobody = Niemand berät die Organisation.
-since = Seit dem { DATETIME($since, dateStyle: "long") }
+since = Seit dem { $day }
 end = Beenden
 ended = Die Person berät die Organisation nicht mehr.
 ask = Jemanden um Beratung bitten

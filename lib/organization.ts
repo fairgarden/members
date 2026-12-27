@@ -1,11 +1,17 @@
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { makeAdvisor, noLongerAdvises } from './advisors.ts'
-import { db, type Executor } from './db.ts'
+import { keepChange } from './changes.ts'
+import { db, type Executor, type Transaction } from './db.ts'
 import { sendInvitation } from './invitations.ts'
 import type { Person } from './member-list.ts'
+import { keepWithMember } from './meetings.ts'
 import type { Member } from './members.ts'
+import { newest, settle } from './people.ts'
+import { holding } from './revocations.ts'
 import { advisors, applications, members, organizations, roll } from './schema.ts'
 import type { Session } from './session.ts'
+import type { Shared } from './shared.ts'
+import { signsInAgain } from './signals.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -167,21 +173,25 @@ export const takeOff = async (tenant: string, id: string): Promise<void> => {
   await (await db()).delete(roll).where(and(one(tenant, id), isNull(roll.claimedBy)))
 }
 
+/** What is known of somebody who takes their place, by the session they have. */
+type Placed = Pick<Session, 'sub' | 'email' | 'emailVerified' | 'name' | 'toldAt' | keyof Shared>
+
 /**
  * Make somebody on the list a member, as it says they are. One who is a
  * member already has what it says of them too: the offices it gives them, the
  * day they became one if that is earlier, and no more probation if it has
  * none. A membership that is on hold stays so.
  */
-const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { sub, email, name }: Pick<Session, 'sub' | 'email' | 'name'>): Promise<Member> => {
+const seat = async (tx: Transaction, { tenant, status, roles, since }: Listed, session: Placed): Promise<Member> => {
+  const { sub, email, name, nickname, shownEmail, shownPhone } = session
   const [made] = await tx
     .insert(members)
-    .values({ tenant, sub, email, name, status, roles, ...(since ? { joinedAt: since } : {}) })
+    .values({ tenant, sub, email, name, nickname, shownEmail, shownPhone, status, roles, ...(since ? { joinedAt: since } : {}) })
     .onConflictDoNothing()
     .returning()
   const theirs = and(eq(members.tenant, tenant), eq(members.sub, sub))
   const already = async () => {
-    const [before] = await tx.select().from(members).where(theirs).for('update')
+    const [before] = await tx.select().from(members).where(theirs).for('no key update')
     const [after] = await tx
       .update(members)
       .set({
@@ -192,9 +202,19 @@ const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { su
       })
       .where(theirs)
       .returning()
+    await keepChange(tx, 'list', after, before)
+    // What they were to its other services has changed.
+    await signsInAgain(tx, tenant, sub)
     return after
   }
-  const member = made ?? (await already())
+  const now = async () => {
+    await settle(tx, tenant, sub, session)
+    await keepChange(tx, 'list', made)
+    const [member] = await tx.select().from(members).where(theirs)
+    return member
+  }
+  const member = made ? await now() : await already()
+  await keepWithMember(tenant, sub, tx)
   await tx.delete(applications).where(and(eq(applications.tenant, tenant), eq(applications.sub, sub)))
   await noLongerAdvises(tenant, sub, tx)
   return member
@@ -204,7 +224,7 @@ const seat = async (tx: Executor, { tenant, status, roles, since }: Listed, { su
  * Somebody signed in takes the place on the list that has an address they
  * have proven is theirs, if there is one that nobody has taken.
  */
-export const takePlace = async (tenant: string, session: Pick<Session, 'sub' | 'email' | 'emailVerified' | 'name'>): Promise<Member | undefined> => {
+export const takePlace = async (tenant: string, session: Placed): Promise<Member | undefined> => {
   const { sub, email, emailVerified } = session
   if (!email || !emailVerified) return undefined
   const database = await db()
@@ -212,7 +232,10 @@ export const takePlace = async (tenant: string, session: Pick<Session, 'sub' | '
   // Most often there is none, and this is asked on the way to every page of somebody who is no member.
   const [waiting] = await database.select({ id: roll.id }).from(roll).where(free)
   if (!waiting) return undefined
-  return database.transaction(async (tx) => {
+  return holding(tenant, sub, async (tx) => {
+    // It is by the address that they share as they take it.
+    const now = await newest(tx, tenant, sub, session)
+    if (now.email?.toLowerCase() !== email.toLowerCase()) return undefined
     const organization = await organizationOf(tenant, tx)
     if (!organization || isBeingSetUp(organization)) return undefined
     // An account is one person's on it.
@@ -231,9 +254,11 @@ const ON_ITS_WAY_MS = 60_000
 
 /** The organization is set up: whoever did it is a member from now on, or its advisor, from the organization they say they are from. Once, however often it is said. */
 const nowSetUp = async (tenant: string, session: Session, from: string | null): Promise<void> => {
-  await (await db()).transaction(async (tx) => {
+  await holding(tenant, session.sub, async (tx) => {
     const [done] = await tx.update(organizations).set({ setUpAt: sql`now()` }).where(and(eq(organizations.tenant, tenant), isNull(organizations.setUpAt))).returning()
     if (!done) return
+    // They wrote its documents as an officer, and are a member from now on, or its advisor.
+    await signsInAgain(tx, tenant, session.sub)
     if (done.advises) {
       await makeAdvisor(tx, tenant, session, from)
       return

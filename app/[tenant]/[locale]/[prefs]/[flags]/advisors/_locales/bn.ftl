@@ -1,11 +1,11 @@
 name = নাম
 email = ইমেইল ঠিকানা
 invite = আমন্ত্রণ জানান
-invited-on = আমন্ত্রণের তারিখ: { DATETIME($invited, dateStyle: "long") }
+invited-on = আমন্ত্রণের তারিখ: { $day }
 invitation-sent = আমন্ত্রণ পাঠানো হয়েছে।
 invitation-not-sent = আমন্ত্রণ পাঠানো যায়নি। আবার চেষ্টা করুন।
 nobody = সংগঠনের কোনো উপদেষ্টা নেই।
-since = { DATETIME($since, dateStyle: "long") } থেকে
+since = { $day } থেকে
 end = শেষ করুন
 ended = তিনি আর উপদেষ্টা নন।
 ask = কাউকে উপদেষ্টা হতে বলুন

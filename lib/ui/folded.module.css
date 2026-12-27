@@ -1,0 +1,17 @@
+/* The button says it wherever there is one to press. */
+.name {
+  display: none;
+  margin: 0;
+}
+
+@media (scripting: none) {
+  .name {
+    display: block;
+  }
+}
+
+@media print {
+  .name {
+    display: block;
+  }
+}

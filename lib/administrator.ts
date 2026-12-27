@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
-import { inStanding } from '@fairgarden/members/lib/confirmer'
+import { inStanding } from '@fairgarden/members/lib/standing'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import type { Member } from '@fairgarden/members/lib/members'
+import { signInFirst } from '@fairgarden/members/lib/opened'
 import { applicationForm, mayAdminister } from '@fairgarden/members/lib/policy'
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
 import type { Site } from '@fairgarden/members/lib/site'
@@ -39,10 +40,10 @@ export const administratorOf = async (params: PageProps['params'], page: string)
   return { site, place, member }
 }
 
-/** The same, of whoever does something there: asked again, and recorded. */
-export const administeringAt = async (place: Place): Promise<Administrator> => {
+/** The same, of whoever does something on that `page`: asked again, and recorded. */
+export const administeringAt = async (place: Place, page: string): Promise<Administrator> => {
   const { site, session, member } = await viewerOf(place.tenant)
-  if (!session) redirect(href('/?error=expired', place))
+  if (!session) return signInFirst(place, page)
   if (!member || !inStanding(member) || !(await mayAdminister(site, member, 'Confirm'))) redirect(href('/', place))
   return { site, place, member }
 }

@@ -15,8 +15,8 @@ email. They are one as soon as they sign in with that address, once the id servi
 verified it. Someone who is a member already cannot be one: they can do all of it, and more.
 
 Every member sees who advises the organization, and from which other one, on their first
-page. An advisor's own first page says what they are, and links to procedure. None of the
-members' pages open for them.
+page, by the name they were asked by. An advisor's own first page says what they are, and links
+to procedure. None of the members' pages open for them.
 
 ## Ending it
 
@@ -39,6 +39,5 @@ A service that goes by `status` has to take only `active` and `probationary` for
 
 What another service knows of somebody is from when they last signed in there. So when
 somebody stops being an advisor, or [set the organization up](/overview/setting-up) and is
-done, Members tells procedure to have them sign in again, with a security event as
-[CAEP](https://openid.net/specs/openid-caep-1_0-final.html) has them: see
-`@fairgarden/policy/signals`. Where procedure cannot be told, it is so within twelve hours.
+done, Members [tells procedure](/overview/signing-in#telling-procedure) to have them sign in
+again. Where procedure can't be told, it is so within twelve hours.

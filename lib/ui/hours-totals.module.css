@@ -1,0 +1,10 @@
+/* What a column of hours is called: on as many lines as it takes in a language, so that the table fits a phone. */
+.heading {
+  white-space: normal;
+}
+
+/* Over figures, which are at the end of their column. */
+.figures {
+  text-align: end;
+  white-space: normal;
+}

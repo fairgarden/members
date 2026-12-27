@@ -1,11 +1,11 @@
 name = 姓名
 email = 電子郵件地址
 invite = 邀請
-invited-on = 邀請日期：{ DATETIME($invited, dateStyle: "long") }
+invited-on = 邀請日期：{ $day }
 invitation-sent = 邀請已傳送。
 invitation-not-sent = 邀請未能傳送。請再試一次。
 nobody = 本機構沒有顧問。
-since = 自 { DATETIME($since, dateStyle: "long") } 起
+since = 自 { $day } 起
 end = 終止
 ended = 此人不再是顧問。
 ask = 邀請某人擔任顧問

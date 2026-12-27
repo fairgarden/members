@@ -4,6 +4,7 @@ import { IndexRow, IndexRowMeta, IndexRows, IndexRowsList } from '@fairgarden/de
 import type from '@fairgarden/design/utils/type.module.css'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { refer } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/actions'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { memberOf, type PageProps } from '@fairgarden/members/lib/member-page'
 import { referralsOf } from '@fairgarden/members/lib/members'
 import { Page } from '@fairgarden/members/lib/ui/Page'
@@ -38,7 +39,7 @@ export default async function ReferralsPage({ params }: PageProps) {
               <IndexRow key={referral.id}>
                 <span dir="ltr" className={`${type.typeData} ${styles.url}`}>{`${site.url}/?referral=${referral.id}`}</span>
                 <IndexRowMeta>
-                  <Locale.ReferralUntil expires={referral.expiresAt} />
+                  <Locale.ReferralUntil day={dayIn(place.locale ?? 'en', referral.expiresAt)} />
                 </IndexRowMeta>
               </IndexRow>
             ))}

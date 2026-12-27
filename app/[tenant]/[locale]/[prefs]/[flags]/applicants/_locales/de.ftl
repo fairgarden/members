@@ -1,6 +1,6 @@
 lede = Haken Sie ab, was jede Person erledigt hat. Wer alles erledigt hat, wird Mitglied.
 nobody = Zurzeit möchte niemand beitreten.
-asked-on = Angefragt am { DATETIME($applied, dateStyle: "long") }
+asked-on = Angefragt am { $day }
 progress = { $done } von { $all } erledigt
 welcomed = { $name } ist jetzt Mitglied.
 declined = Die Anfrage von { $name } wurde abgelehnt.
@@ -12,6 +12,9 @@ what-they-have-done = Was erledigt ist
 not-known-yet = Noch nicht bekannt
 save = Speichern
 save-note = Ist alles erledigt, wird die Person mit dem Speichern Mitglied.
+email-unverified = Die E-Mail-Adresse ist nicht mehr bestätigt.
+email-unshared = Die E-Mail-Adresse wird nicht mehr geteilt.
+not-until-then = Was erledigt ist, können Sie trotzdem speichern. Beitreten kann die Person erst, wenn sie das in Ordnung gebracht hat.
 changing = Die Antworten werden gerade geändert. Es geht weiter, sobald der Antrag wieder abgegeben ist.
 decline = Ablehnen
 decline-note = Wenn die Person nicht beitreten soll, lehnen Sie die Anfrage ab. Das wird ihr gesagt, und sie kann noch einmal anfragen.

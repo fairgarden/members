@@ -1,6 +1,7 @@
 import { linkHref } from '@fairgarden/indicators'
 import { mountPrefix } from '@fairgarden/monolith/link'
 import { indicators } from './indicators.ts'
+import type { Site } from './site.ts'
 
 const mount = mountPrefix('@fairgarden/members')
 
@@ -34,3 +35,9 @@ export const idHref = (issuer: string, path: string, locale: string | undefined)
 /** To a route handler, which is the same for every locale: never `Link`, which would fetch it. */
 export const signInHref = (place: Place, returnTo: string, consent = false): string =>
   href(`/auth/login?${new URLSearchParams({ returnTo, ...(consent ? { consent: '' } : {}) })}`, place)
+
+/** Home, to say what went wrong on the way to signing in or back from it. A referral link they came by still counts. */
+export const homeSaying = ({ url }: Pick<Site, 'url'>, error: string, returnTo: string): string => {
+  const referral = new URL(returnTo, url).searchParams.get('referral')
+  return `${url}/?${new URLSearchParams({ ...(referral ? { referral } : {}), error })}`
+}

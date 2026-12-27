@@ -1,0 +1,9 @@
+more = Ver más miembros
+previous = Ver miembros anteriores
+closed = Usted no puede ver la lista de miembros.
+closed-for = Es para los miembros que cumplen esto:
+closed-note = La organización decide quién la ve.
+unchecked = Ahora mismo no se puede comprobar si usted puede ver la lista de miembros. Inténtelo más tarde.
+nobody-here = Aquí no hay ninguna página
+nobody-here-note = Es posible que la persona ya no esté en la lista de miembros.
+see-member-list = Ver la lista de miembros

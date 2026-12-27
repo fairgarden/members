@@ -1,6 +1,7 @@
 import { signOutUrl } from '@fairgarden/members/lib/auth'
+import { homeSaying } from '@fairgarden/members/lib/href'
 import { forgetGender } from '@fairgarden/members/lib/remember'
-import { currentSession, endSession } from '@fairgarden/members/lib/session'
+import { endSession } from '@fairgarden/members/lib/session'
 import { resolveSite } from '@fairgarden/members/lib/site'
 
 type Params = { params: Promise<{ tenant: string }> }
@@ -15,8 +16,7 @@ export const POST = async (request: Request, { params }: Params) => {
   if (origin && origin !== new URL(site.url).origin) {
     return new Response('Sign out from this service.', { status: 403 })
   }
-  const session = await currentSession(site)
-  await endSession(site)
+  const session = await endSession(site)
   await forgetGender(site)
-  return Response.redirect(await signOutUrl(site, session?.idToken), 303)
+  return Response.redirect((await signOutUrl(site, session?.idToken)) ?? homeSaying(site, 'signed_out_here', '/'), 303)
 }

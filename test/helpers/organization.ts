@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
-import { cpSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { ROOT } from './database'
@@ -14,14 +14,19 @@ const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256
 const pem = (key = publicKey) => key.export({ type: 'spki', format: 'pem' }).toString()
 export const someoneElsesKey = () => pem(generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey)
 
-/** The environment that runs examples/admission, once `change` has been at it. */
-export const organization = (change?: (documents: string) => void) => {
+/** The environment that runs examples/admission, once `change` has been at it; under a parent organization with documents of its own, where `parent` writes some. */
+export const organization = (change?: (documents: string) => void, parent?: (documents: string) => void) => {
   const root = mkdtempSync(path.join(tmpdir(), 'policy-'))
   const documents = path.join(root, 'policies')
   cpSync(path.join(ROOT, 'examples/admission'), documents, { recursive: true })
   change?.(documents)
+  const over = path.join(root, 'parent')
+  if (parent) {
+    mkdirSync(over)
+    parent(over)
+  }
   writeFileSync(path.join(root, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }))
-  execFileSync(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), ['build', '--signing-key', 'key.pem', '--minify'], {
+  execFileSync(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), ['build', ...(parent ? ['--parent', 'parent'] : []), '--signing-key', 'key.pem', '--minify'], {
     cwd: root,
     env: { ...process.env, OPA: opa },
     stdio: 'ignore',

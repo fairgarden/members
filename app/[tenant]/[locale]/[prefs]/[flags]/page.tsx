@@ -3,40 +3,71 @@ import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { standingOf, type EmailNeed } from '@fairgarden/members/lib/admission'
 import { advisingNow } from '@fairgarden/members/lib/advisors'
-import { isConfirmer } from '@fairgarden/members/lib/confirmer'
+import { everybodysDues } from '@fairgarden/members/lib/dues'
 import type { Gender } from '@fairgarden/members/lib/gender'
-import { idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
+import { countMembers, everybodysMonths, latestOf, monthsOf } from '@fairgarden/members/lib/home'
+import { dayIn, dayNow, monthOf, yearNow } from '@fairgarden/members/lib/hours-written'
+import { href, idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
+import { duesHere, isKeeper } from '@fairgarden/members/lib/keeper'
 import { Link } from '@fairgarden/members/lib/link'
+import { listAccess } from '@fairgarden/members/lib/list-access'
+import { metBy } from '@fairgarden/members/lib/meetings'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
-import { countApplications, nameOf } from '@fairgarden/members/lib/members'
+import { nameOf } from '@fairgarden/members/lib/members'
+import { seenName } from '@fairgarden/members/lib/names'
 import { notHereYet } from '@fairgarden/members/lib/organization'
-import { startingStatus, whoConfirms } from '@fairgarden/members/lib/policy'
+import { newcomersTime, startingStatus, whoConfirms } from '@fairgarden/members/lib/policy'
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
 import { isKeptByAdvisor } from '@fairgarden/members/lib/roll-keeper'
-import type { Session } from '@fairgarden/members/lib/session'
+import { wantedPage, type Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
+import { inStanding } from '@fairgarden/members/lib/standing'
+import { Events } from '@fairgarden/members/lib/ui/Events'
+import { HomeSheet } from '@fairgarden/members/lib/ui/HomeSheet'
 import { LanguageSwitch } from '@fairgarden/members/lib/ui/LanguageSwitch'
-import { MembershipFacts } from '@fairgarden/members/lib/ui/MembershipFacts'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { PolicyNote } from '@fairgarden/members/lib/ui/PolicyNote'
 import { Requirements } from '@fairgarden/members/lib/ui/Requirements'
+import { StatusBar } from '@fairgarden/members/lib/ui/StatusBar'
+import { askedIn } from '@fairgarden/members/lib/unread'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
+import { waitsFor } from '@fairgarden/members/lib/waits'
+import { EverybodysHours, isDrawn, NothingDrawnYet } from './_home/EverybodysHours'
+import { OnYourPhone } from './_home/OnYourPhone'
+import { EverybodysDues, HowManyMembers, LatestHours } from './_home/Tables'
+import { YourHours } from './_home/YourHours'
 import { Locale } from './_locales'
 import { join, stopAdvising, withdraw } from './actions'
+import { rowsOf } from './events/_ui/activity'
+import { happenedLately } from './events/_ui/happened'
 import { SentNotice } from './roll/_ui/InvitationNotices'
 import { NotHereYet } from './roll/_ui/NotHereYet'
 import { NotOpen, SetUp } from './roll/_ui/SetUp'
+import { takeBack } from './tag/actions'
+import { NotConfirmedYet } from './tag/_ui/Meetings'
 
 /** What `?error=` says, by its code. */
 const ERRORS: Record<string, ReactNode> = {
   access_denied: <Locale.ErrorAccessDenied />,
   expired: <Locale.ErrorExpired />,
   sign_in_failed: <Locale.ErrorSignInFailed />,
+  ended_meanwhile: <Locale.ErrorEndedMeanwhile />,
   referral_unavailable: <Locale.ErrorReferralUnavailable />,
   unavailable: <Locale.JoiningUnavailable />,
   kept_for_later: <Locale.ErrorKeptForLater />,
+  session_ended: <Locale.ShowingUnfinished />,
+  signed_out_here: <Locale.SignedOutHere />,
+  signed_out: <Locale.ErrorSignedOut />,
+  signed_out_form: <Locale.ErrorSignedOutForm />,
+  unreachable: <Locale.AccountUnreachable />,
 }
+
+/** Which of them are about a session that is over, and say so first. */
+const SIGNED_OUT = ['session_ended', 'signed_out_here', 'signed_out', 'signed_out_form']
+
+/** After which of them signing in goes on to the page that somebody was on, or on the way to. */
+const GOES_ON = ['ended_meanwhile', 'signed_out', 'signed_out_form']
 
 /** What members itself asks before someone joins, in the page's language; the organization's own requirements are in its words. */
 const EMAIL_NEEDS: Record<EmailNeed, ReactNode> = {
@@ -55,9 +86,20 @@ function ErrorAlert({ error }: { error?: string }) {
     <Alert
       status="warning"
       statusLabel={<Locale.StatusWarning />}
-      title={<Locale.ErrorTitle />}
+      title={SIGNED_OUT.includes(error) ? <Locale.YouAreSignedOut /> : <Locale.ErrorTitle />}
     >
       {ERRORS[error] ?? <Locale.ErrorUnknown />}
+    </Alert>
+  )
+}
+
+/** The same for somebody signed in. Who was signed out has signed in since, and loads this page anew: perhaps on the way back to what they wrote. */
+function SaidSince({ error }: { error?: string }) {
+  if (!error || !SIGNED_OUT.includes(error)) return <ErrorAlert error={error} />
+  if (error !== 'signed_out_form') return null
+  return (
+    <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<Locale.StillWritten />}>
+      <Locale.StillWrittenNote />
     </Alert>
   )
 }
@@ -87,7 +129,7 @@ async function JoinPage({
   const who = session.email ?? session.name
   const requirements = allowed ? [] : (admission?.requirements ?? [])
   // Somebody has to confirm what is left, so who that is is worth knowing.
-  const [status, confirmer] = await Promise.all([allowed ? startingStatus(site) : undefined, canAsk ? whoConfirms(site) : undefined])
+  const [status, confirmer, met] = await Promise.all([allowed ? startingStatus(site) : undefined, canAsk ? whoConfirms(site) : undefined, metBy(site.tenant, session.sub)])
   // With a link they did not have when they asked.
   const bringsReferral = Boolean(application && !application.referredBy && referrer)
 
@@ -98,29 +140,30 @@ async function JoinPage({
         status ? (
           <Locale.JoinLede status={status} />
         ) : application ? (
-          <Locale.AskedToJoin applied={application.appliedAt} />
+          <Locale.AskedToJoin day={dayIn(place.locale ?? 'en', application.appliedAt)} />
         ) : requirements.length > 0 && !email ? (
           <Locale.JoinAsksLede />
         ) : undefined
       }
     >
-      <ErrorAlert error={search.error} />
+      <SaidSince error={search.error} />
       {turnedDownAt ? (
-        <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<Locale.TurnedDown declined={turnedDownAt} />}>
+        <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<Locale.TurnedDown day={dayIn(place.locale ?? 'en', turnedDownAt)} />}>
           <Locale.TurnedDownNote />
         </Alert>
       ) : null}
       {referralUnavailable && !search.error ? <ErrorAlert error="referral_unavailable" /> : null}
-      {/* Only what the referrer tells the community: their name is theirs, and links get passed on. */}
+      {/* Only the name the referrer prefers, where they have one: the other can be their legal name, and links get passed on. */}
       {referrer ? (
         <Note>
-          {referrer.nickname ? (
-            <Locale.ReferredBy name={referrer.nickname} />
+          {seenName(referrer.nickname) ? (
+            <Locale.ReferredBy name={seenName(referrer.nickname)!} />
           ) : (
             <Locale.ReferredBySomeone />
           )}
         </Note>
       ) : null}
+      <NotConfirmedYet met={met} action={takeBack.bind(null, place, 'home')} again={href('/', place)} />
       {email ? (
         <Stack tight>
           <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.JoinBlockedLede />}>
@@ -214,7 +257,7 @@ async function AdvisorPage({ site, place, name, search, gender, who }: { site: S
   const away = (await isKeptByAdvisor(place.tenant)) ? await notHereYet(site.tenant) : []
   return (
     <Page eyebrow={<bdi>{name}</bdi>} title={<Locale.YouAdvise />} lede={<Locale.YouAdviseLede />}>
-      <ErrorAlert error={search.error} />
+      <SaidSince error={search.error} />
       <SentNotice sent={search.sent} failed={search.failed} />
       {procedure ? (
         <Stack row>
@@ -247,11 +290,12 @@ async function AdvisorPage({ site, place, name, search, gender, who }: { site: S
 }
 
 /**
- * A member's home: their membership as the organisation records it. Who they
- * are — email, name, addresses — lives in the id service, and is only here
- * because they agreed to share it. Someone who is not a member yet is shown
- * how to become one: nothing they have not shared or verified keeps them out
- * of here.
+ * A member's first page, and the one that is put on a phone: a bar that says
+ * how they stand; what waits for them, and what they and the others did; and
+ * then what there is to look at, a line first. Somebody whose membership is on
+ * hold has the bar and their own hours. Someone who is not a member yet is
+ * shown how to become one: nothing they have not shared or verified keeps them
+ * out of here.
  */
 export default async function Home({ params, searchParams }: PageProps & { searchParams: Promise<Search> }) {
   const { tenant, locale } = await params
@@ -259,26 +303,43 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   const gender = prefs.gender ?? 'other'
   const place: Place = { tenant, locale }
   const { site, session, member, advisor, settingUp } = await viewerOf(tenant)
-  const search = await searchParams
+  const { referral, ...others } = await searchParams
+  const search = { ...others, referral: askedIn(referral) }
 
   if (!session) {
-    const returnTo = search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/'
+    // Where signing in came to nothing for no fault of theirs, they go on to what they came for.
+    const wanted = search.error && GOES_ON.includes(search.error) ? await wantedPage(site) : undefined
+    const returnTo = wanted ?? (search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/')
     return (
       <Page
         title={<Locale.Welcome gender={gender} />}
         lede={search.referral ? <Locale.WelcomeReferredLede /> : <Locale.WelcomeLede />}
       >
         <ErrorAlert error={search.error} />
+        {search.error === 'signed_out_here' ? (
+          <Stack tight>
+            <Note>
+              <Locale.SignOutThere />
+            </Note>
+            <Stack row>
+              <Button render={<a href={accountHref(site, place)} />} nativeButton={false}>
+                <Locale.GoToAccount />
+              </Button>
+            </Stack>
+          </Stack>
+        ) : null}
         <Stack row>
           <Button
             variant="solid"
             size="lg"
             // A route handler that sends the browser to the id service, so a
             // full navigation rather than a client-side one.
-            render={<a href={signInHref(place, returnTo)} />}
+            // Beside this page where that is the way back to a form that only
+            // the browser has: the id service's own pages would be in between.
+            render={<a href={signInHref(place, returnTo)} target={search.error === 'signed_out_form' ? '_blank' : undefined} />}
             nativeButton={false}
           >
-            <Locale.SignIn />
+            {search.error === 'signed_out_form' ? <Locale.SignInNewTab /> : <Locale.SignIn />}
           </Button>
         </Stack>
         <LanguageSwitch />
@@ -290,30 +351,45 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   if (advisor) return <AdvisorPage site={site} place={place} name={advisor.name} search={search} gender={gender} who={session.email ?? session.name} />
   if (!member) return <JoinPage site={site} place={place} session={session} search={search} gender={gender} />
 
-  const [advising, confirms] = await Promise.all([advisingNow(site.tenant), isConfirmer(tenant)])
-  const [waiting, away] = confirms ? await Promise.all([countApplications(site.tenant), notHereYet(site.tenant)]) : [0, []]
+  const [thisYear, thisMonth] = [yearNow(), Number(monthOf(dayNow()).slice(5))]
+  const [months, latest] = await Promise.all([monthsOf(site.tenant, member.sub, thisYear), latestOf(site.tenant, member.sub)])
+  const bar = <StatusBar name={nameOf(member)} status={member.status} joinedAt={member.joinedAt} />
+  const yours = <YourHours site={site} member={member} months={months} month={thisMonth} locale={locale} />
+  if (!inStanding(member)) {
+    return (
+      <HomeSheet bar={bar} said={<SaidSince error={search.error} />}>
+        {yours}
+        <LatestHours latest={latest} locale={locale} />
+        <OnYourPhone />
+      </HomeSheet>
+    )
+  }
 
+  const [waits, keepsDues, said, { isOpen: seesList }] = await Promise.all([waitsFor(tenant), isKeeper(tenant), duesHere(tenant), listAccess(tenant)])
+  const [advising, everybodys, lately, people, many] = await Promise.all([
+    advisingNow(site.tenant),
+    everybodysMonths(site.tenant),
+    happenedLately(tenant, locale),
+    keepsDues && said ? everybodysDues(site.tenant, said, newcomersTime(site), locale, thisYear) : undefined,
+    seesList ? countMembers(site.tenant, thisYear) : undefined,
+  ])
   return (
-    <Page title={<Locale.Membership />} lede={nameOf(member)}>
-      <ErrorAlert error={search.error} />
-      <SentNotice sent={search.sent} failed={search.failed} />
-      <MembershipFacts status={member.status} joinedAt={member.joinedAt} roles={member.roles} />
-      <Note>
-        <Locale.MembershipNote />
-      </Note>
-      {waiting > 0 ? (
-        <Section title={<Locale.Applicants />}>
-          <p>
-            <Locale.PeopleWaiting waiting={waiting} />
-          </p>
-          <Stack row>
-            <Button render={<Link href="/applicants" />} nativeButton={false}>
-              <Locale.SeeApplicants />
-            </Button>
-          </Stack>
-        </Section>
-      ) : null}
-      <NotHereYet waiting={away.length} />
+    <HomeSheet
+      bar={bar}
+      said={
+        <>
+          <SaidSince error={search.error} />
+          <SentNotice sent={search.sent} failed={search.failed} />
+        </>
+      }
+      events={<Events waits={waits} activity={lately && (await rowsOf(lately, locale, { name: nameOf(member), gender }))} />}
+    >
+      {isDrawn(everybodys) ? <EverybodysHours months={everybodys} locale={locale} /> : null}
+      {yours}
+      {isDrawn(everybodys) ? null : <NothingDrawnYet />}
+      <LatestHours latest={latest} locale={locale} />
+      {people ? <EverybodysDues people={people} locale={locale} /> : null}
+      {many ? <HowManyMembers {...many} locale={locale} /> : null}
       {/* For every member to know: they read what is not for anybody outside. */}
       {advising.length > 0 ? (
         <Section title={<Locale.Advisors />}>
@@ -330,16 +406,7 @@ export default async function Home({ params, searchParams }: PageProps & { searc
           </Note>
         </Section>
       ) : null}
-      <Section title={<Locale.YourAccount />}>
-        <Note>
-          <Locale.YourAccountNote />
-        </Note>
-        <Stack row>
-          <Button render={<a href={accountHref(site, place)} />} nativeButton={false}>
-            <Locale.ManageAccount />
-          </Button>
-        </Stack>
-      </Section>
-    </Page>
+      <OnYourPhone />
+    </HomeSheet>
   )
 }

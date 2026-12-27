@@ -7,6 +7,7 @@ import { withLocalization } from '@fairgarden/localization/next'
 // resolves a relative import only when it has one.
 import { brandRewrites } from './lib/brand-proxy.ts'
 import { indicators } from './lib/indicators.ts'
+import { fileRewrites, unreadRewrites } from './lib/unread.ts'
 // import localesPlugin from '@react-aria/optimize-locales-plugin'
 
 /** Files, which have nothing to guard, and a logo a policy of its own. On a preview the tenant comes before them. */
@@ -26,8 +27,8 @@ const nextConfig: NextConfig = {
       ],
     }))
   },
-  // The id service's logos, at this one's own address.
-  rewrites: async () => ({ beforeFiles: [], afterFiles: brandRewrites(), fallback: [] }),
+  // Addresses that can't be read, first of all; and the id service's logos, at this one's own address, before files that nobody has.
+  rewrites: async () => ({ beforeFiles: unreadRewrites(), afterFiles: [...brandRewrites(), ...fileRewrites()], fallback: [] }),
   // webpack(config, { isServer }) {
   //   if (!isServer) {
   //     config.plugins.push(localesPlugin.webpack({ locales: ['en-US'] }))

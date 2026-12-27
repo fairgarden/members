@@ -1,0 +1,1 @@
+ALTER TABLE "members_hours" ADD COLUMN "asked_about" uuid;

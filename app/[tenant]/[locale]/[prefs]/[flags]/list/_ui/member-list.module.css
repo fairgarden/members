@@ -1,0 +1,40 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-5);
+}
+
+/* The browser's own search finds a name where this cannot. */
+@media (scripting: none) {
+  .find {
+    display: none;
+  }
+}
+
+.count {
+  margin: 0;
+  color: var(--role-muted);
+}
+
+/* An avatar where the design system puts a picture, at its own size. */
+.rows {
+  --fgd-size-thumb: var(--size-px-7-5);
+  --index-rows-gap: var(--size-px-3);
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-px-1) var(--size-px-2-5);
+  overflow-wrap: anywhere;
+}
+
+/* Nothing under it: in the middle of what is beside it. */
+.alone {
+  min-block-size: var(--fgd-size-thumb);
+}
+
+.you {
+  color: var(--role-muted);
+}

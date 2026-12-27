@@ -22,6 +22,8 @@ import {
   startFormDraft,
 } from '@fairgarden/members/lib/form-drafts'
 import { href, type Place } from '@fairgarden/members/lib/href'
+import type { Kept } from '@fairgarden/members/lib/kept-form'
+import { unkept } from '@fairgarden/members/lib/opened'
 
 /*
  * What whoever looks after the application does to it. A change is put
@@ -31,14 +33,14 @@ import { href, type Place } from '@fairgarden/members/lib/href'
 
 const PAGE = '/application-form'
 
-const back = (place: Place, error?: string): never => {
+const back: (place: Place, error?: string) => never = (place, error) => {
   revalidatePath(href(PAGE, place))
   redirect(href(error ? `${PAGE}?${new URLSearchParams({ error })}` : PAGE, place))
 }
 
 /** Start changing it, from what procedure has now. */
 export async function startChanging(place: Place): Promise<void> {
-  const { site, member } = await administeringAt(place)
+  const { site, member } = await administeringAt(place, PAGE)
   const there = await formAtProcedure(site, member.sub)
   // Approved, it changes no more: the next change starts from it, once it is in force.
   if (there?.status.granted && !there.status.keptElsewhere && there.items[0]?.status?.state !== 'approved') await startFormDraft(site.tenant, member.sub, there)
@@ -46,15 +48,17 @@ export async function startChanging(place: Place): Promise<void> {
 }
 
 export async function movePart(place: Place, seen: number, index: number, by: -1 | 1): Promise<void> {
-  const { site, member } = await administeringAt(place)
+  const { site, member } = await administeringAt(place, PAGE)
   await changeFormDraft(site.tenant, member.sub, Number(seen), (parts) => moved(parts, Number(index), by === -1 ? -1 : 1))
   // Where they are on the page is kept: nothing else on it has changed.
   revalidatePath(href(PAGE, place))
 }
 
 /** Save one part of it: the one at `index`, or a new one of some kind. */
-export async function savePart(place: Place, seen: number, which: number | string, form: FormData): Promise<void> {
-  const { site, member } = await administeringAt(place)
+export async function savePart(place: Place, seen: number, which: number | string, _before: Kept, form: FormData): Promise<Kept> {
+  const refused = await unkept(place, `${PAGE}/${typeof which === 'number' ? which + 1 : `new-${encodeURIComponent(which)}`}`, form)
+  if (refused) return refused
+  const { site, member } = await administeringAt(place, PAGE)
   await changeFormDraft(site.tenant, member.sub, Number(seen), (parts) => {
     const index = typeof which === 'number' ? which : undefined
     const before = index === undefined ? undefined : parts[index]
@@ -68,25 +72,25 @@ export async function savePart(place: Place, seen: number, which: number | strin
     const place = Number.parseInt(String(form.get('place') ?? ''), 10)
     return putAt(among, part, Number.isInteger(place) && place >= 0 ? place : (index ?? among.length))
   })
-  back(place)
+  return back(place)
 }
 
 export async function removePart(place: Place, seen: number, index: number): Promise<void> {
-  const { site, member } = await administeringAt(place)
+  const { site, member } = await administeringAt(place, PAGE)
   await changeFormDraft(site.tenant, member.sub, Number(seen), (parts) => parts.filter((_, at) => at !== index))
   back(place)
 }
 
 /** Keep what they wrote, over what somebody else has changed since. */
 export async function keepMine(place: Place): Promise<void> {
-  const { site, member } = await administeringAt(place)
+  const { site, member } = await administeringAt(place, PAGE)
   const there = await formAtProcedure(site, member.sub)
   if (there?.status.granted) await keepOverCurrent(site.tenant, member.sub, there)
   back(place)
 }
 
 export async function discard(place: Place): Promise<void> {
-  const { site, member } = await administeringAt(place)
+  const { site, member } = await administeringAt(place, PAGE)
   await dropFormDraft(site.tenant, member.sub)
   back(place)
 }
@@ -94,8 +98,10 @@ export async function discard(place: Place): Promise<void> {
 const ERRORS: Record<string, string> = { NotGranted: 'not_granted', NotTheirs: 'not_theirs', KeptElsewhere: 'kept_elsewhere', NothingChanged: 'nothing_changed', Invalid: 'invalid' }
 
 /** Send it for approval, to where that is done. It is kept here until procedure has it. */
-export async function send(place: Place, seen: number, form: FormData): Promise<void> {
-  const { site, member } = await administeringAt(place)
+export async function send(place: Place, seen: number, _before: Kept, form: FormData): Promise<Kept> {
+  const refused = await unkept(place, PAGE, form)
+  if (refused) return refused
+  const { site, member } = await administeringAt(place, PAGE)
   const draft = await findFormDraft(site.tenant, member.sub)
   if (!draft || draft.updatedAt.getTime() !== Number(seen) || draft.parts.some(isUnfinished)) return back(place)
   const there = await formAtProcedure(site, member.sub)
@@ -111,5 +117,5 @@ export async function send(place: Place, seen: number, form: FormData): Promise<
     return back(place, (error instanceof DraftRefusedError ? ERRORS[error.reason] : undefined) ?? 'unavailable')
   }
   await dropFormDraft(site.tenant, member.sub)
-  back(place)
+  return back(place)
 }

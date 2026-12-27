@@ -1,0 +1,90 @@
+.shares {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shares p {
+  margin: 0 0 var(--size-px-2);
+}
+
+/* The words are above each, so nothing is beside it: how far along they are is as wide as there is room for, on a wide page too. */
+.shares [role='meter'] {
+  grid-template-areas: 'label readout' 'track track';
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+}
+
+/* A figure's twelve columns take 440 px for the space between them alone, on a wide screen: more than there is for it here. */
+.figure figure {
+  column-gap: var(--size-px-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-px-3);
+}
+
+.day {
+  white-space: nowrap;
+}
+
+/* In two lines on the smallest phone, for the words to have the room. */
+@media screen and (width < 22rem) {
+  .length {
+    white-space: normal;
+  }
+}
+
+/* A word is not taken apart for want of room: the table goes on sideways instead. */
+.words {
+  display: block;
+  min-inline-size: 4.25em;
+  overflow-wrap: anywhere;
+}
+
+.phone {
+  padding-block-start: var(--size-px-7);
+  border-block-start: var(--border-size-1) solid var(--role-hairline);
+}
+
+/* Nothing draws one, and what is in it is in the table under it, which is open then and says the same over itself. */
+@media screen and (scripting: none) {
+  .figure figure {
+    display: none;
+  }
+}
+
+/* It is there already. */
+@media (display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay) {
+  .phone {
+    display: none;
+  }
+}
+
+/* On paper there is nothing to press. The chart's copy for paper is drawn where nothing can be measured, so it leaves no room for the months: they are at its side, out of the picture, and there is room for them here. */
+@media print {
+  .figure figure [inert] {
+    padding-inline-start: 6rem;
+    box-sizing: border-box;
+  }
+
+  .figure figure [inert] svg {
+    overflow: visible;
+  }
+
+  .phone,
+  .notOnPaper {
+    display: none;
+  }
+}
+
+/* The line says enough there, without its table; where nothing draws it, there is the table alone. */
+@media print and (scripting: enabled) {
+  .everybodys figure ~ * {
+    display: none;
+  }
+}

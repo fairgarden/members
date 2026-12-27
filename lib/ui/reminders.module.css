@@ -1,0 +1,14 @@
+/* A note to one member, set off from the page it is on. */
+.reminder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-2-5);
+  padding: var(--size-px-4);
+  border: var(--border-size-1) solid var(--role-rule);
+}
+
+.reminder > p {
+  margin: 0;
+  max-inline-size: var(--fgd-measure-reading);
+  overflow-wrap: anywhere;
+}

@@ -6,9 +6,10 @@ import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { administratorOf } from '@fairgarden/members/lib/administrator'
 import { findFormDraft, kindOf, PART_KINDS, type PartKind } from '@fairgarden/members/lib/form-drafts'
-import { href } from '@fairgarden/members/lib/href'
+import { href, signInHref } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
+import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
 import { Page, Stack } from '@fairgarden/members/lib/ui/Page'
 import { LocaleApplicationForm } from '../_locales'
 import { PartFields } from '../_ui/PartFields'
@@ -44,16 +45,14 @@ export default async function PartPage({ params }: { params: Params }) {
       }
       title={(part ? THERE : NEW)[kind]}
     >
-      <form action={savePart.bind(null, place, seen, part ? index : kind)}>
-        <Stack>
-          <PartFields kind={kind} part={part} others={others} after={part ? index : others.length} />
-          <Stack row>
-            <Button type="submit" variant="solid">
-              <LocaleApplicationForm.Save />
-            </Button>
-          </Stack>
+      <KeptForm action={savePart.bind(null, place, seen, part ? index : kind)} whose={member.sub} signIn={signInHref(place, `/application-form/${which}`)} again={href(`/application-form/${which}`, place)}>
+        <PartFields kind={kind} part={part} others={others} after={part ? index : others.length} />
+        <Stack row>
+          <Button type="submit" variant="solid">
+            <LocaleApplicationForm.Save />
+          </Button>
         </Stack>
-      </form>
+      </KeptForm>
       {part ? (
         <form action={removePart.bind(null, place, seen, index)}>
           <Button type="submit" variant="text">

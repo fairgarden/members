@@ -1,0 +1,33 @@
+/* Under who it is, and a rule. */
+.told {
+  padding-block-start: var(--size-px-7);
+  border-block-start: var(--border-size-1) solid var(--role-hairline);
+}
+
+/* Their own words, on the lines they wrote them on. */
+.said {
+  margin: 0;
+  max-inline-size: var(--fgd-measure-reading);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.several {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-px-1) var(--size-px-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+/* The documents' reasons, one to a line. */
+.reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

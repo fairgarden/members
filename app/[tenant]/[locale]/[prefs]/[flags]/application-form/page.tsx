@@ -7,11 +7,12 @@ import { Input } from '@fairgarden/design/forms/input'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { administratorOf } from '@fairgarden/members/lib/administrator'
 import { findFormDraft, formAtProcedure, isCurrent, isUnfinished, MOST, type FormDraft, type PolicyDraft, type PolicyDraftList } from '@fairgarden/members/lib/form-drafts'
-import type { Place } from '@fairgarden/members/lib/href'
+import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { applicationForm } from '@fairgarden/members/lib/policy'
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
+import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { LocaleApplicationForm } from './_locales'
 import { PartList } from './_ui/PartList'
@@ -86,7 +87,7 @@ const ELSEWHERE: Record<NonNullable<PolicyDraftList['status']['keptElsewhere']>,
 }
 
 /** The change they are putting together, each part of it on a page of its own. */
-function Changing({ place, draft, there }: { place: Place; draft: FormDraft; there: PolicyDraftList | undefined }) {
+function Changing({ place, whose, draft, there }: { place: Place; whose: string; draft: FormDraft; there: PolicyDraftList | undefined }) {
   const seen = draft.updatedAt.getTime()
   // It can be read still, and what they wrote taken from here to where it is changed.
   const elsewhere = there?.status.keptElsewhere !== undefined
@@ -135,24 +136,22 @@ function Changing({ place, draft, there }: { place: Place; draft: FormDraft; the
         </Stack>
       ) : !elsewhere && there?.status.granted && draft.parts.length > 0 && !draft.parts.some(isUnfinished) ? (
         <Section title={<LocaleApplicationForm.SendTitle />}>
-          <form action={send.bind(null, place, seen)}>
-            <Stack>
-              <Field name="message">
-                <FieldLabel>
-                  <LocaleApplicationForm.Message />
-                </FieldLabel>
-                <Input multiline rows={3} maxLength={MOST.message} />
-                <FieldDescription>
-                  <LocaleApplicationForm.MessageNote />
-                </FieldDescription>
-              </Field>
-              <Stack row>
-                <Button type="submit" variant="solid">
-                  <LocaleApplicationForm.Send />
-                </Button>
-              </Stack>
+          <KeptForm action={send.bind(null, place, seen)} whose={whose} signIn={signInHref(place, '/application-form')} again={href('/application-form', place)}>
+            <Field name="message">
+              <FieldLabel>
+                <LocaleApplicationForm.Message />
+              </FieldLabel>
+              <Input multiline rows={3} maxLength={MOST.message} />
+              <FieldDescription>
+                <LocaleApplicationForm.MessageNote />
+              </FieldDescription>
+            </Field>
+            <Stack row>
+              <Button type="submit" variant="solid">
+                <LocaleApplicationForm.Send />
+              </Button>
             </Stack>
-          </form>
+          </KeptForm>
         </Section>
       ) : null}
       <form action={discard.bind(null, place)}>
@@ -187,7 +186,7 @@ export default async function ApplicationFormPage({ params, searchParams }: Page
       {!there && procedureUrl(site) ? <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<LocaleApplicationForm.Unreachable />} /> : null}
       {elsewhere ? <p>{ELSEWHERE[elsewhere]}</p> : null}
       {draft ? (
-        <Changing place={place} draft={draft} there={there} />
+        <Changing place={place} whose={member.sub} draft={draft} there={there} />
       ) : (
         <>
           {form ? null : (

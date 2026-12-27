@@ -1,0 +1,197 @@
+.questions,
+.companions,
+.begun,
+.listed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-5);
+}
+
+.begun {
+  gap: var(--size-px-2-5);
+}
+
+/* Follows what is typed, which nothing does without JavaScript: everybody is there then. */
+@media (scripting: none) {
+  .find {
+    display: none;
+  }
+}
+
+/* Side by side where a day and a time both fit with their names on one line. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--size-px-5);
+}
+
+.companions {
+  gap: var(--size-px-2-5);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* What is under a legend has no gap over it. */
+.companions > legend {
+  padding: 0 0 var(--size-px-2);
+}
+
+/* A few rows of them, and the rest by scrolling: the button under it stays near, and where it is as they are narrowed. */
+.people {
+  block-size: 24rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: var(--size-px-3);
+  padding-block: var(--size-px-3);
+  border: var(--border-size-1) solid var(--role-rule);
+}
+
+
+.note {
+  margin: 0;
+  color: var(--role-muted);
+}
+
+/* Brought into the window with room under it. */
+.refused {
+  scroll-margin-block: var(--size-px-5);
+}
+
+.ask {
+  padding-block-end: var(--size-px-5);
+  border-block-end: var(--border-size-1) solid var(--role-hairline);
+}
+
+.ask:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.said {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-2);
+}
+
+.said p {
+  margin: 0;
+}
+
+/* Somebody's own words, on the lines they wrote them on. */
+.words {
+  margin: 0;
+  max-inline-size: var(--fgd-measure-reading);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.said .words {
+  padding-inline-start: var(--size-px-4);
+  border-inline-start: var(--border-size-2) solid var(--role-rule);
+}
+
+/* What the documents ask, or what was logged: one under the other. */
+.listed {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listed > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-1);
+  padding-block: var(--size-px-3);
+  border-block-end: var(--border-size-1) solid var(--role-hairline);
+}
+
+.listed p {
+  margin: 0;
+}
+
+/* How it stands is under the words, or beside them where there is room: in as much of it whatever it says, so that nothing moves as that changes. */
+.withState {
+  display: grid;
+  gap: var(--size-px-1) var(--size-px-5);
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--size-px-6);
+}
+
+.asks {
+  container-type: inline-size;
+}
+
+@container (width >= 480px) {
+  .withState {
+    grid-template-columns: minmax(0, 1fr) 11rem;
+    align-items: start;
+  }
+
+  .state {
+    justify-content: end;
+  }
+}
+
+.unsaid {
+  visibility: hidden;
+}
+
+.month {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--size-px-1) var(--size-px-5);
+  margin: 0;
+}
+
+/* One after the other, each on its own. */
+.line {
+  display: block;
+}
+
+/* It says so beside it, too. */
+.struck {
+  text-decoration: line-through;
+}
+
+.titled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--size-px-1) var(--size-px-2-5);
+  overflow-wrap: anywhere;
+}
+
+.years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-px-1) var(--size-px-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A badge breaks its words anywhere to fit a column. This one is as wide as it takes, and the table scrolls. */
+.share * {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+/* On paper: the table, to take to a meeting; and everybody in a list that scrolls. */
+@media print {
+  .people {
+    block-size: auto;
+  }
+
+  .notOnPaper {
+    display: none;
+  }
+}

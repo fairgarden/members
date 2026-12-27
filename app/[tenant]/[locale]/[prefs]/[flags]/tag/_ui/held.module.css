@@ -1,0 +1,16 @@
+/* A member's code, to hold up to somebody. */
+.code {
+  inline-size: min(100%, 18rem);
+  block-size: auto;
+}
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+/* Copying takes JavaScript. The address is there to select without. */
+@media (scripting: none) {
+  .scripted {
+    display: none;
+  }
+}

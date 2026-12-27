@@ -5,12 +5,12 @@
 nobody = Nobody advises the organization.
 # Under their name, once they have signed in.
 # Variables:
-#   $since (Date) - The day they first did.
-since = Since { DATETIME($since, dateStyle: "long") }
+#   $day (String) - The day they first did.
+since = Since { $day }
 # Under their name, until they have.
 # Variables:
-#   $invited (Date) - When.
-invited-on = Invited on { DATETIME($invited, dateStyle: "long") }
+#   $day (String) - When.
+invited-on = Invited on { $day }
 end = End
 ended = They're no longer an advisor.
 

@@ -22,16 +22,6 @@
   color: var(--role-muted);
 }
 
-.needs {
-  color: var(--primary12);
-  font-weight: var(--font-weight-6);
-}
-
-/* Short answers, side by side where there is room. */
-.beside > * {
-  flex: 0 1 auto;
-}
-
 /* Asked of somebody who gave one of the answers before it, by which in the list that is. */
 .then {
   display: flex;

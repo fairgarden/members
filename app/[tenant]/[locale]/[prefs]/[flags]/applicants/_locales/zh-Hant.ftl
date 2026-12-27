@@ -1,6 +1,6 @@
 lede = 請標記每個人已完成的項目。全部完成的人即成為會員。
 nobody = 目前沒有人申請加入。
-asked-on = 申請日期：{ DATETIME($applied, dateStyle: "long") }
+asked-on = 申請日期：{ $day }
 progress = 已完成 { $done } 項，共 { $all } 項
 welcomed = { $name } 現在是會員了。
 declined = 已拒絕 { $name } 的申請。
@@ -12,6 +12,9 @@ what-they-have-done = 已完成的項目
 not-known-yet = 尚不清楚
 save = 儲存
 save-note = 全部完成後，儲存此頁即可使其成為會員。
+email-unverified = 此人的電子郵件地址目前未經驗證。
+email-unshared = 此人不再分享電子郵件地址。
+not-until-then = 您仍可儲存已完成的事項。本人解決此問題後才能加入。
 changing = 申請人正在修改回答。重新提交後，您可以繼續。
 decline = 拒絕申請
 decline-note = 如果不接受此人加入，請拒絕申請。系統會告知本人，本人可以再次申請。

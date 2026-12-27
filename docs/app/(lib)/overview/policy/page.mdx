@@ -19,6 +19,15 @@ called:
 | `confirming` | May somebody with these roles confirm what an applicant has done? | An `officer` may |
 | `starting-status` | Is a newcomer `active` or `probationary`? | `active` |
 | `application` | What is somebody [asked before they join](/overview/application), and which of it still needs an answer? | Nothing is asked |
+| `member-list` | May this member see the [list of members](/overview/membership#the-member-list)? | Every member may |
+| `contribution` | Is this member doing [their share](/overview/membership#volunteer-hours) of the work this year? | Nothing is asked |
+| `monthly-contribution` | And this month? | Nothing is asked |
+| `dues` | What are [the dues](/overview/membership#dues)? | There are none |
+| `dues-payment` | Which [ways are there to pay](#ways-to-pay)? | The year is one whole |
+| `dues-timing`, `dues-collection`, `dues-proration`, `dues-relief` | When are they due, what is asked of somebody who joins during the year, and what is worked out with somebody who can't pay? | Nothing is said |
+| `dues-keeping` | May somebody with these roles keep the record of dues? | An officer may |
+| `good-standing` | Is this member [in good standing](/overview/membership#status-and-roles)? | Nothing is asked |
+| `renewal` | When is a membership renewed? | Nothing is said |
 | `founding-members` | Who are the first members, where the organization is [only starting](/overview/setting-up)? | Not said |
 
 Procedure answers `confirming` by itself, from who the documents say looks applicants over,
@@ -56,6 +65,108 @@ applicant's page and the list the applicant sees. Procedure writes them. `purpos
 `Join` when they press the button, and `Confirm` when somebody has confirmed something. It
 is `Preview` for a page, which decides nothing and is not recorded.
 
+### `member-list`
+
+It is asked of members in good standing, and of nobody else: the documents can show the
+list to fewer of them, and to nobody who is not one. It is told `roles`, and
+`on-probation`:
+
+```json
+{
+  "tenant": "example.org",
+  "user": { "name": "d4618cea-…" },
+  "purpose": "Preview",
+  "facts": { "roles": ["Treasurer"], "on-probation": false }
+}
+```
+
+Somebody it says no to is shown its `reasons`, in the documents' words. Where it names
+anything `missing`, or cannot be read, the answer is no. Whoever may let people in sees the
+list whatever it says, and everybody sees their own page.
+
+### `contribution` and `monthly-contribution`
+
+They are told how many hours a member logged, and not whose they are:
+
+| Standard | Told | Not known to Members |
+| --- | --- | --- |
+| `contribution` | `scheduled-hours`, `work-hours` | `meetings-attended`, `meetings-held`, `on-a-committee`, `workdays-attended`, `led-an-event` |
+| `monthly-contribution` | `scheduled-this-month`, `worked-this-month` | `in-season` |
+
+Each thing they ask is on the member's own page in the documents' words. Members finds out
+how it stands by asking the rules: with the hours there are and with others, and with
+everything it does not know each way it could be. So the rules may say it in any way.
+
+| What it says | When |
+| --- | --- |
+| Done | It is so whatever is not known here |
+| Still to do | It is not so whatever is not known here, and more hours would do |
+| More than what is asked | It is not so whatever is not known here, and there are too many hours for it |
+| Also depends on something not kept here | It turns on both. A number that Members does not know can't be tried every way, so what goes by one is always this |
+| Asked, but not kept here | No number of hours changes it |
+
+How many hours it takes is said only where that is the same whatever is not known here.
+Rules may name one thing at a time: what a no keeps quiet about is not taken for done, but
+asked again with plenty of the other kind of hours.
+
+A rule that says no and gives no reason is shown as a no, with a line that the documents
+don't say why. In the table for everybody, a member's share is done or still to do only
+where that is so of everything that goes by hours.
+
+Nothing in Members is stopped by the answer. Members does not record it, nor the hours it
+told. With the [decision log](#which-decisions-are-recorded) on standard output, each answer
+is a line there without the hours, but with the documents' reasons: a rule that writes the
+hours into its reason puts them there.
+
+### Dues and good standing
+
+`dues` is a statement, shown as it is written. What the year comes to is its term `amount`,
+`annual-fee` or `dues`, where there is exactly one of them. `dues-timing` is told
+`days-since-joining`: while it says no, nothing of a newcomer's is due.
+`dues-proration` goes by `joined-in-season`, and `dues-relief` by `unable-to-afford`: members
+can't know either, so a page says both answers of the first, and what the second comes to.
+What is asked of a newcomer is shown to whoever joined this year, and to whoever keeps the
+record.
+
+`good-standing` is told `member-hours`, the hours of the past 12 months, and from the record
+of dues `dues-paid`, `dues-up-to-date`, `dues-waived` and `dues-waived-by-executive`.
+`dues-up-to-date` is that what is due so far is paid: so it is for everybody until the first
+month that something is due by is over, and after that for whoever has paid each part whose
+month is over. Where the documents give no month, it is told only of whoever has paid it all.
+Documents that ask for `dues-paid` alone are not told that somebody who pays in parts hasn't
+paid: that is for people to say. Once something is due, and nothing is recorded or something
+else was agreed, none of those is told: whether dues are paid is then said to be unknown, not
+that they aren't. The same goes for whoever may let people in and doesn't keep the dues.
+Anything else it asks about is shown as asked and not kept here.
+
+What a parent organization's documents say to any of these, to `renewal`, or to
+`contribution` and `monthly-contribution`, is of what the organization owes the parent, and
+isn't shown as what a member owes.
+
+### Ways to pay
+
+`dues-payment` is a statement. Each schedule among its terms is a way to pay, whatever the
+term is called, and what a part of it comes to may be a term beside it, with `-amount`:
+
+```json
+{
+  "yearly": { "every": 1, "unit": "year", "months": ["march"] },
+  "season": { "every": 1, "unit": "month", "months": ["april", "may", "june"] },
+  "season-amount": 12
+}
+```
+
+A year of dues that runs from March to March is `yearly` in March: what is paid then is
+recorded in the calendar year that March is in. A season over the new year, as from October to
+March, has parts in two calendar years, and each year says its own.
+
+Without an amount, a part is the year's divided, to the cent, and the last takes what is left
+over; for somebody who joined during the year nothing is divided. Every third month, without
+months, is a quarter that ends in March. A schedule that is not by the month or once a year is
+only words here.
+
+### An example
+
 `examples/admission` is what such documents look like:
 
 ```bash
@@ -70,7 +181,8 @@ distribution, members has no policy to copy.
 
 Which of a member's claims go to the service asking. All of them, which is members' own rule:
 the id service has asked the documents already whether that service may have a membership,
-and the member has agreed. What was sent is recorded.
+and the member has agreed. What was sent to another service is
+[recorded](#which-decisions-are-recorded). The id service also asks for itself, which isn't.
 
 ## The terms of membership, for anyone to read
 
@@ -120,13 +232,20 @@ is signed with a key procedure publishes at its `/auth/jwks`. How it works is
 in the docs of [@fairgarden/policy](https://github.com/fairgarden/policy),
 under *Deploying*.
 
-## Every decision is recorded
+## Which decisions are recorded
 
-In `members_policy_decisions`, in OPA's decision log format, labelled with
-the revision of the policy that made it, and kept
+What is decided about somebody, and what of their membership another service gets, also as
+they look at it before they agree, is recorded in `members_policy_decisions`, in OPA's
+decision log format, labelled with the revision of the policy that made it, and kept
 `FG_MEMBERS_POLICY_LOG_RETENTION_DAYS` (400): what is older is deleted once a day. Every revision members runs is
 kept in `members_policy_revisions`. Who somebody is, beyond their `sub`, is in none of
 it, nor are the claims on offer to a service: the result records what left.
+
+Two kinds are left out, though the policy decides them like any other. One is what a page
+here asks before it shows something, as nothing comes of it. The other is what the id
+service asks for itself, as the client `fg-id-account`: whether somebody may check a detail,
+or, for name tags, who is a member, which it asks about everybody at once. That goes on to no
+other service. Whatever could not be decided is recorded, with the error, whoever asked.
 
 ```bash
 pnpm policy:log --subject d4618cea-… --since 30d

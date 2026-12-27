@@ -1,0 +1,136 @@
+.said {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-2-5);
+}
+
+/* The documents' words, or somebody's own: on the lines they have them on. */
+.words {
+  margin: 0;
+  max-inline-size: var(--fgd-measure-reading);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.records {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.records > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-1);
+  padding-block: var(--size-px-3);
+  border-block-end: var(--border-size-1) solid var(--role-hairline);
+}
+
+.records p {
+  margin: 0;
+}
+
+.asking {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-px-1) var(--size-px-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quoted {
+  padding-inline-start: var(--size-px-4);
+  border-inline-start: var(--border-size-2) solid var(--role-rule);
+}
+
+/* The months under each other, and beside each what it comes to and how it stands: under it, where there is no room for that. */
+.parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-px-1) var(--size-px-4);
+  min-block-size: var(--size-px-7);
+  padding-block: var(--size-px-1);
+  border-block-end: var(--border-size-1) solid var(--role-hairline);
+}
+
+/* As wide as the longest name of a month, so that the rest is in line. */
+.month {
+  min-inline-size: 5.5em;
+}
+
+/* A part of no known amount leaves its place empty. */
+.amount {
+  min-inline-size: 3.5em;
+}
+
+/* Side by side where both fit with their names on one line. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--size-px-5);
+}
+
+/* A badge breaks its words anywhere to fit a column: here it is as wide as it takes. */
+.state * {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.left {
+  display: block;
+  color: var(--role-muted);
+}
+
+/* As long as it takes, unlike the badge over it. */
+.state .left,
+.state .left * {
+  white-space: normal;
+}
+
+/* On a phone the state is under the name, where the table would have to be moved to see it. */
+.state.under {
+  display: none;
+  margin-block-start: var(--size-px-1);
+  font-weight: var(--font-weight-4);
+}
+
+@media screen {
+  @container (inline-size < 34em) {
+    .state.under {
+      display: block;
+    }
+
+    .beside {
+      display: none;
+    }
+  }
+}
+
+.refused {
+  scroll-margin-block: var(--size-px-5);
+}
+
+.onPaper {
+  display: none;
+  margin: 0;
+}
+
+@media print {
+  .notOnPaper {
+    display: none;
+  }
+
+  .onPaper {
+    display: block;
+  }
+}

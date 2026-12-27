@@ -6,10 +6,12 @@ import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags
 import { applicantOf } from '@fairgarden/members/lib/admission'
 import { newcomers } from '@fairgarden/members/lib/answers'
 import { confirmerOf } from '@fairgarden/members/lib/confirmer'
+import { dayIn } from '@fairgarden/members/lib/hours-written'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { APPLICANTS_A_PAGE, applicationsOf, countApplications, findApplication, findMember, nameOf } from '@fairgarden/members/lib/members'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
+import { askedIn } from '@fairgarden/members/lib/unread'
 import { LocaleApplicants } from './_locales'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,8 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Everybody waiting to join, for whoever the organization's documents leave it to, or an officer. */
 export default async function ApplicantsPage({ params, searchParams }: PageProps & { searchParams: Promise<{ welcomed?: string; declined?: string; page?: string }> }) {
+  const { locale } = await params
   const { site } = await confirmerOf(params, '/applicants')
-  const { welcomed, declined, page: at } = await searchParams
+  const search = await searchParams
+  const [welcomed, declined, at] = [askedIn(search.welcomed), askedIn(search.declined), search.page]
   const page = at && /^[1-9]\d{0,3}$/.test(at) ? Number(at) : 1
   // By who they are, and not by what a link says they are called.
   const [newcomer, turnedDown, all] = await Promise.all([
@@ -41,12 +45,12 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
             {waiting.map(({ application, admission }) => (
               <IndexRow key={application.sub}>
                 <IndexRowTitle render={<h2 />}>
-                  <IndexRowTitleLink render={<Link href={`/applicants/${encodeURIComponent(application.sub)}`} />}>
+                  <IndexRowTitleLink render={<Link href={`/applicants/${encodeURIComponent(application.sub)}`} prefetch={false} />}>
                     <bdi>{application.name ?? application.email}</bdi>
                   </IndexRowTitleLink>
                 </IndexRowTitle>
                 <IndexRowMeta>
-                  <LocaleApplicants.AskedOn applied={application.appliedAt} />
+                  <LocaleApplicants.AskedOn day={dayIn(locale, application.appliedAt)} />
                   {admission && admission.requirements.length > 0 ? (
                     <>
                       {' · '}
@@ -65,7 +69,8 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
       )}
       {all > page * APPLICANTS_A_PAGE ? (
         <Stack row>
-          <Button render={<Link href={`/applicants?${new URLSearchParams({ page: String(page + 1) })}`} />} nativeButton={false}>
+          {/* Not ahead of time: Next, as of 16.5, then goes to the address and leaves the page as it was. */}
+          <Button render={<Link href={`/applicants?${new URLSearchParams({ page: String(page + 1) })}`} prefetch={false} />} nativeButton={false}>
             <LocaleApplicants.More />
           </Button>
         </Stack>
@@ -80,12 +85,12 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
               {joined.map((member) => (
                 <IndexRow key={member.sub}>
                   <IndexRowTitle render={<h3 />}>
-                    <IndexRowTitleLink render={<Link href={`/applicants/${encodeURIComponent(member.sub)}`} />}>
+                    <IndexRowTitleLink render={<Link href={`/applicants/${encodeURIComponent(member.sub)}`} prefetch={false} />}>
                       <bdi>{nameOf(member) ?? member.sub}</bdi>
                     </IndexRowTitleLink>
                   </IndexRowTitle>
                   <IndexRowMeta>
-                    <Locale.JoinedOn joined={member.joinedAt} />
+                    {dayIn(locale, member.joinedAt)}
                   </IndexRowMeta>
                 </IndexRow>
               ))}
