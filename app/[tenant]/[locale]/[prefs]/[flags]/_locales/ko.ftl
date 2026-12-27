@@ -173,6 +173,24 @@ on-hold = 보류된 회원 자격
 on-hold-note = 회원 자격이 만료되었거나 정지된 회원입니다. 새 회원을 받을 수 있는 사람만 이 부분을 봅니다.
 breadcrumb = 이 페이지의 위치
 
+## Volunteer hours
+
+volunteer-hours = 자원봉사 시간
+hours-lede = 단체를 위해 하신 일을 기록하세요. 회원님의 시간은 회원님과 새 회원을 받을 수 있는 사람만 볼 수 있습니다.
+go-log-hours = 시간 기록하기
+see-everyones-hours = 모두의 시간 보기
+this-month = 이번 달
+this-year = 올해
+kind-of-work = 일의 종류
+keeping-open = 공간을 열어 두기
+other-work = 그 밖의 일
+hours-together = 합계
+hours-this-year = 올해 { $length }
+worked-together-asked = 함께 일했다고 말하는 사람이 있습니다.
+answer-them = 답하기
+everyones-hours = 모두의 자원봉사 시간
+everyones-hours-lede = 이름을 선택하면 그 사람의 기록을 보거나 대신 시간을 기록할 수 있습니다. 새 회원을 받을 수 있는 사람만 이 페이지를 볼 수 있습니다.
+
 ## Referring someone
 
 refer-someone = 다른 사람 추천하기

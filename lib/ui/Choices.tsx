@@ -14,8 +14,11 @@ export interface Choice {
   note?: ReactNode
   /** Of a box that is an answer by itself, and not one of several to a question: what it is sent as. */
   name?: string
+  /** Not shown for now, and still as it was picked: another was looked for. */
+  isLeftOut?: boolean
 }
 
+const classes = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ') || undefined
 const as = <T extends ReactNode>(there: T, id: string) => (there ? id : undefined)
 const both = (...ids: (string | undefined)[]) => ids.filter(Boolean).join(' ') || undefined
 
@@ -84,7 +87,7 @@ export function Choices({
             value={choice.value}
             defaultChecked={isChosen(choice)}
             description={choice.note}
-            className={choice.note ? styles.noted : undefined}
+            className={classes(choice.note ? styles.noted : undefined, choice.isLeftOut && styles.leftOut)}
             aria-invalid={isInvalid}
             aria-describedby={asks ? undefined : as(needs, `${id}-needs`)}
           >

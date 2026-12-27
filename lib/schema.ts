@@ -1,5 +1,6 @@
-import { bigint, boolean, foreignKey, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, time, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { AnswerKind, FormPart } from '@fairgarden/policy/drafting'
+import type { HoursKind } from './hours-written.ts'
 import type { Notice, Way } from './profile.ts'
 import { deliveredPolicyTable, revisionTable } from '@fairgarden/policy/drizzle'
 
@@ -105,6 +106,115 @@ export const referrals = pgTable(
       foreignColumns: [members.tenant, members.sub],
     }).onDelete('cascade'),
     index('members_referrals_referrer').on(table.tenant, table.referrer, table.createdAt.desc()),
+  ]
+)
+
+/** A strike that was taken back: both, with who and when. */
+export interface Undone {
+  struckAt: string
+  /** By their `sub`, both of them. */
+  struckBy: string
+  because: string
+  at: string
+  by: string
+}
+
+/**
+ * What members gave of their time, each entry as it was written: it counts
+ * once it is here. Theirs alone to change or delete, until whoever may let
+ * people in strikes it: then it stays as it is, and counts for nothing, for as
+ * long as nobody takes that back. It goes with them when they do.
+ */
+export const hours = pgTable(
+  'members_hours',
+  {
+    tenant: tenant(),
+    /** Made from the form it was sent with, so that one form is one entry however often it is sent: see `hours.ts`. */
+    id: uuid('id').notNull(),
+    /** Whose hours they are. */
+    sub: text('sub').notNull(),
+    /** The day, and when it started where they said: as on a calendar and a clock on the wall there, in no time zone. */
+    day: date('day', { mode: 'string' }).notNull(),
+    startedAt: time('started_at'),
+    minutes: integer('minutes').notNull(),
+    /** Keeping the space open, or any other work. */
+    kind: text('kind').$type<HoursKind>().notNull(),
+    /** What it was, in the words of whoever logged it. */
+    what: text('what').notNull(),
+    /** Whoever logged it for them, by their `sub`: null where they did themselves. */
+    loggedBy: text('logged_by'),
+    /** Whoever they worked with, who logged theirs first and asked them: they said yes. */
+    askedBy: text('asked_by'),
+    /** When whose it is last changed it: the words are theirs since, whoever logged it. */
+    changedAt: timestamp('changed_at', { withTimezone: true }),
+    /** Struck, by whom and why: all three, or none, where it counts. */
+    struckAt: timestamp('struck_at', { withTimezone: true }),
+    struckBy: text('struck_by'),
+    struckBecause: text('struck_because'),
+    /** The times before that it was struck and put back, the first of them first. */
+    undone: jsonb('undone').$type<Undone[]>().notNull().default([]),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    foreignKey({
+      name: 'members_hours_member_fk',
+      columns: [table.tenant, table.sub],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    index('members_hours_member').on(table.tenant, table.sub, table.day.desc()),
+    // For everybody's in a year.
+    index('members_hours_day').on(table.tenant, table.day),
+  ]
+)
+
+/**
+ * Entries that were deleted, by nothing but their ID, for 60 days: a form that
+ * is sent again, as a browser does when it loads a page anew, does not bring
+ * back what somebody deleted.
+ */
+export const hoursDeleted = pgTable(
+  'members_hours_deleted',
+  {
+    tenant: tenant(),
+    id: uuid('id').notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.id] }), index('members_hours_deleted_deleted_at').on(table.deletedAt)]
+)
+
+/**
+ * Members who were there too, as whoever logged an entry says. What they are
+ * asked is the entry as it is now, and is gone with it, and after 60 days.
+ * Once they answer they are not asked again, and which answer it was is not
+ * here: with a yes, the hours are theirs as well.
+ */
+export const hoursAsked = pgTable(
+  'members_hours_asked',
+  {
+    tenant: tenant(),
+    /** The entry of whoever asks. */
+    entry: uuid('entry').notNull(),
+    /** Who is asked. */
+    sub: text('sub').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    answeredAt: timestamp('answered_at', { withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.entry, table.sub] }),
+    foreignKey({
+      name: 'members_hours_asked_entry_fk',
+      columns: [table.tenant, table.entry],
+      foreignColumns: [hours.tenant, hours.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'members_hours_asked_member_fk',
+      columns: [table.tenant, table.sub],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    index('members_hours_asked_member').on(table.tenant, table.sub, table.createdAt),
+    // For forgetting the ones from long ago, whichever tenant they belong to.
+    index('members_hours_asked_created_at').on(table.createdAt),
   ]
 )
 

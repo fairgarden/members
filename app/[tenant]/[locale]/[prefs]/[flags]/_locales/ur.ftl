@@ -175,6 +175,24 @@ on-hold = رکی ہوئی ممبرشپس
 on-hold-note = وہ ممبران جن کی ممبرشپ ختم یا معطل ہے۔ یہ حصہ صرف وہ لوگ دیکھتے ہیں جو نئے ممبر شامل کر سکتے ہیں۔
 breadcrumb = یہ صفحہ کہاں ہے
 
+## Volunteer hours
+
+volunteer-hours = رضاکارانہ کام کے گھنٹے
+hours-lede = اپنی تنظیم کے لیے جو کچھ کرتے ہیں، اسے درج کریں۔ آپ کے گھنٹے صرف آپ اور وہ لوگ دیکھتے ہیں جو نئے ممبر شامل کر سکتے ہیں۔
+go-log-hours = گھنٹے درج کریں
+see-everyones-hours = سب کے گھنٹے دیکھیں
+this-month = اس مہینے
+this-year = اس سال
+kind-of-work = کام کی قسم
+keeping-open = جگہ کو کھلا رکھنا
+other-work = دوسرا کام
+hours-together = کل
+hours-this-year = اس سال { $length }
+worked-together-asked = کوئی کہتا ہے کہ آپ نے مل کر کام کیا۔
+answer-them = جواب دیں
+everyones-hours = سب کے رضاکارانہ گھنٹے
+everyones-hours-lede = کسی کا ریکارڈ دیکھنے یا ان کے لیے گھنٹے درج کرنے کے لیے ان کا نام چنیں۔ یہ صفحہ صرف وہ لوگ دیکھتے ہیں جو نئے ممبر شامل کر سکتے ہیں۔
+
 ## Referring someone
 
 refer-someone = کسی کو شامل ہونے کی دعوت دیں

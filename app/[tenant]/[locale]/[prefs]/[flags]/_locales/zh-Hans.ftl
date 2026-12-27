@@ -173,6 +173,24 @@ on-hold = 目前无效的会员资格
 on-hold-note = 会员资格已过期或被暂停的会员。只有可以接纳新会员的人能看到这一部分。
 breadcrumb = 本页所在位置
 
+## Volunteer hours
+
+volunteer-hours = 志愿服务时间
+hours-lede = 记录您为组织做的事。只有您和可以接纳新会员的人能看到您的时间。
+go-log-hours = 记录时间
+see-everyones-hours = 查看所有人的时间
+this-month = 本月
+this-year = 今年
+kind-of-work = 工作类型
+keeping-open = 让场地保持开放
+other-work = 其他工作
+hours-together = 合计
+hours-this-year = 今年{ $length }
+worked-together-asked = 有人说你们一起工作过。
+answer-them = 去回答
+everyones-hours = 所有人的志愿服务时间
+everyones-hours-lede = 选择一个名字，查看这个人的记录，或替他们记录时间。只有可以接纳新会员的人能看到此页面。
+
 ## Referring someone
 
 refer-someone = 推荐他人加入

@@ -7,6 +7,7 @@ import { ClientProvider } from '@fairgarden/design/utils/ClientProvider'
 import { DocumentHead } from '@fairgarden/design/utils/document'
 import { isAdministrator } from '@fairgarden/members/lib/administrator'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
+import { countAsked } from '@fairgarden/members/lib/hours'
 import { href, idHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import { listAccess } from '@fairgarden/members/lib/list-access'
@@ -14,6 +15,7 @@ import { calledBy } from '@fairgarden/members/lib/listing'
 import { brandOf } from '@fairgarden/members/lib/site-brand'
 import { Frame } from '@fairgarden/members/lib/ui/Frame'
 import { nameOf } from '@fairgarden/members/lib/members'
+import { inStanding } from '@fairgarden/members/lib/standing'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 
 import { Locale, LocaleProvider } from './_locales'
@@ -63,7 +65,7 @@ const GROUND = 'heather'
 export default indicators.layout(async ({ children, params, locale, prefs }) => {
   const place: Place = { tenant: String(params.tenant), locale }
   const { site, session, member } = await viewerOf(place.tenant)
-  const [confirms, administers, { isOpen: seesList }] = await Promise.all([isConfirmer(place.tenant), isAdministrator(place.tenant), listAccess(place.tenant)])
+  const [confirms, administers, { isOpen: seesList }, asked] = await Promise.all([isConfirmer(place.tenant), isAdministrator(place.tenant), listAccess(place.tenant), member && inStanding(member) ? countAsked(site.tenant, member.sub) : 0])
   return (
     // The ground is on <html> too, for what is outside the body: the gutter
     // the scrollbar has to itself, and past the end of the page.
@@ -78,7 +80,7 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
             brand={await brandOf(site, place)}
             member={
               member
-                ? { name: nameOf(member), id: member.id, goesBy: calledBy(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles, confirms, seesList }
+                ? { name: nameOf(member), id: member.id, goesBy: calledBy(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles, confirms, seesList, isAsked: asked > 0 }
                 : null
             }
             administers={administers}

@@ -1,3 +1,4 @@
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
 import type { Member } from '@fairgarden/members/lib/members'
@@ -31,3 +32,6 @@ export const memberInStanding: typeof memberOf = async (params, page) => {
   if (!inStanding(found.member)) redirect(href('/', found.place))
   return found
 }
+
+/** Whether a form was sent to be here, by a browser without JavaScript: the page is the answer to it. */
+export const isAnswer = async (): Promise<boolean> => (await headers()).get('content-type')?.startsWith('multipart/form-data') === true

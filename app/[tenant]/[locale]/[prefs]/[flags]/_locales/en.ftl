@@ -373,6 +373,34 @@ on-hold-note = Members who have lapsed or are suspended. Only people who can let
 # The path over the title, for someone who hears the page.
 breadcrumb = Where this page is
 
+## Volunteer hours
+
+# The page's title, in the sidebar too.
+volunteer-hours = Volunteer hours
+hours-lede = Log what you do for your organization. Only you and people who can let new members in see your hours.
+# Links under it: to the form further down the page, and for whoever may let people in, to everybody's.
+go-log-hours = Log Hours
+see-everyones-hours = See Everyone's Hours
+# Over a column of lengths of time, and over what is asked of members in each.
+this-month = This month
+this-year = This year
+# The two kinds an entry can be of, over them, and under them both together.
+kind-of-work = Kind of work
+# Being there so that a garden or a hall is open to others.
+keeping-open = Keeping the space open
+other-work = Other work
+hours-together = Total
+# On a member's first page, after “Volunteer hours:”.
+# Variables:
+#   $length (String) - How long, in the page's language: “12 hours, 30 minutes”.
+hours-this-year = { $length } this year
+# On the same page, with a link after it, while somebody waits for their answer.
+worked-together-asked = Somebody says you worked together.
+answer-them = Answer them
+# For whoever may let people in: a table of every member.
+everyones-hours = Everyone's volunteer hours
+everyones-hours-lede = Choose a name to see that person's record, or to log hours for them. Only people who can let new members in see this page.
+
 ## Referring someone
 
 refer-someone = Refer someone

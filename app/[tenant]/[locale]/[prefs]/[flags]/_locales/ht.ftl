@@ -175,6 +175,24 @@ on-hold = Manm ki an poz
 on-hold-note = Manm ki ekspire oswa ki sispann. Se sèlman moun ki ka asepte nouvo manm ki wè pati sa a.
 breadcrumb = Kote paj sa a ye
 
+## Volunteer hours
+
+volunteer-hours = Lè travay volontè
+hours-lede = Anrejistre sa ou fè pou òganizasyon ou. Se sèlman ou menm ak moun ki ka asepte nouvo manm ki wè lè ou yo.
+go-log-hours = Anrejistre Lè
+see-everyones-hours = Wè Lè Tout Moun
+this-month = Mwa sa a
+this-year = Ane sa a
+kind-of-work = Kalite travay
+keeping-open = Kenbe espas la louvri
+other-work = Lòt travay
+hours-together = Total
+hours-this-year = { $length } ane sa a
+worked-together-asked = Yon moun di nou te travay ansanm.
+answer-them = Reponn
+everyones-hours = Lè travay volontè tout moun
+everyones-hours-lede = Chwazi yon non pou wè dosye moun sa a, oswa pou anrejistre lè pou li. Se sèlman moun ki ka asepte nouvo manm ki wè paj sa a.
+
 ## Referring someone
 
 refer-someone = Rekòmande yon moun

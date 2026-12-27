@@ -20,6 +20,8 @@ called:
 | `starting-status` | Is a newcomer `active` or `probationary`? | `active` |
 | `application` | What is somebody [asked before they join](/overview/application), and which of it still needs an answer? | Nothing is asked |
 | `member-list` | May this member see the [list of members](/overview/membership#the-member-list)? | Every member may |
+| `contribution` | Is this member doing [their share](/overview/membership#volunteer-hours) of the work this year? | Nothing is asked |
+| `monthly-contribution` | And this month? | Nothing is asked |
 | `founding-members` | Who are the first members, where the organization is [only starting](/overview/setting-up)? | Not said |
 
 Procedure answers `confirming` by itself, from who the documents say looks applicants over,
@@ -75,6 +77,40 @@ list to fewer of them, and to nobody who is not one. It is told `roles`, and
 Somebody it says no to is shown its `reasons`, in the documents' words. Where it names
 anything `missing`, or cannot be read, the answer is no. Whoever may let people in sees the
 list whatever it says, and everybody sees their own page.
+
+### `contribution` and `monthly-contribution`
+
+They are told how many hours a member logged, and not whose they are:
+
+| Standard | Told | Not known to Members |
+| --- | --- | --- |
+| `contribution` | `scheduled-hours`, `work-hours` | `meetings-attended`, `meetings-held`, `on-a-committee`, `workdays-attended`, `led-an-event` |
+| `monthly-contribution` | `scheduled-this-month`, `worked-this-month` | `in-season` |
+
+Each thing they ask is on the member's own page in the documents' words. Members finds out
+how it stands by asking the rules: with the hours there are and with others, and with
+everything it does not know each way it could be. So the rules may say it in any way.
+
+| What it says | When |
+| --- | --- |
+| Done | It is so whatever is not known here |
+| Still to do | It is not so whatever is not known here, and more hours would do |
+| More than what is asked | It is not so whatever is not known here, and there are too many hours for it |
+| Also depends on something not kept here | It turns on both. A number that Members does not know can't be tried every way, so what goes by one is always this |
+| Asked, but not kept here | No number of hours changes it |
+
+How many hours it takes is said only where that is the same whatever is not known here.
+Rules may name one thing at a time: what a no keeps quiet about is not taken for done, but
+asked again with plenty of the other kind of hours.
+
+A rule that says no and gives no reason is shown as a no, with a line that the documents
+don't say why. In the table for everybody, a member's share is done or still to do only
+where that is so of everything that goes by hours.
+
+Nothing in Members is stopped by the answer. Members does not record it, nor the hours it
+told. With the [decision log](#every-decision-is-recorded) on standard output, each answer
+is a line there without the hours, but with the documents' reasons: a rule that writes the
+hours into its reason puts them there.
 
 ### An example
 

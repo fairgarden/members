@@ -21,9 +21,13 @@ import type { FormPart as WrittenPart, FormQuestion } from '@fairgarden/policy/d
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
+import { ASKED_DAYS, type Minutes } from './hours-written.ts'
+import type { Member } from './members.ts'
 import { policies, procedureUrl, receivingAt } from './policy-deliveries.ts'
-import { answers, applications, formDrafts, policyDecisions, policyRevisions } from './schema.ts'
+import { answers, applications, formDrafts, hoursAsked, hoursDeleted, policyDecisions, policyRevisions } from './schema.ts'
+import { sharesOf, type Asking, type ShareAsk } from './shares.ts'
 import type { Site } from './site.ts'
+import { inStanding } from './standing.ts'
 
 /** What pages are made of, for one that a monolith mounts, which has no `@fairgarden/policy` of its own. */
 export type { AskedFact, DisclosedPackage, DocumentPage, Layer } from '@fairgarden/policy'
@@ -37,7 +41,9 @@ export type { AskedFact, DisclosedPackage, DocumentPage, Layer } from '@fairgard
  * the standards below are asked. They decide as they are now, where procedure
  * has delivered them, or else as this service was deployed with them. Where
  * they say nothing of joining, anyone with a verified email address may; and
- * where they say nothing of the list of members, every member sees it.
+ * where they say nothing of the list of members, every member sees it. What
+ * they say of a member's share of the work is told that member, and stops
+ * nobody from anything here.
  *
  * What of a membership a service is told is this service's own rule: all of
  * it. Whether the service is told of it at all was asked of the documents by
@@ -109,6 +115,9 @@ type MembersDecisions = {
   application: { input: Asked<Values>; result: Form }
   /** May this member, who is in good standing, see the list of members? */
   list: { input: Asked<{ roles: string[]; 'on-probation': boolean }> & { user: { name: string }; purpose: Purpose }; result: Permission }
+  /** Is this member doing their share of the work in a year, or in a month? Whose hours they are is not said, and they are never recorded: see `erase` below. */
+  share: { input: Asked<Facts>; result: Permission }
+  monthlyShare: { input: Asked<Facts>; result: Permission }
   /** May somebody with these roles change what this service goes by, as that is? */
   administer: { input: Asked<{ roles: string[]; 'which-app': 'members' }> & { user: { name: string }; purpose: Purpose }; result: Permission }
 }
@@ -121,6 +130,8 @@ const STANDARDS = {
   founders: 'membership.fairgarden.org/policies/founding-members',
   application: 'membership.fairgarden.org/policies/application',
   list: 'membership.fairgarden.org/policies/member-list',
+  share: 'membership.fairgarden.org/policies/contribution',
+  monthlyShare: 'membership.fairgarden.org/policies/monthly-contribution',
   administer: 'procedure.fairgarden.org/policies/administering',
 } as const
 
@@ -143,6 +154,8 @@ const sweeping: DecisionLogger = async () => {
   await database.delete(policyDecisions).where(lt(policyDecisions.decidedAt, sql`now() - ${retentionDays} * interval '1 day'`))
   await database.delete(applications).where(lt(applications.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
   await database.delete(answers).where(lt(answers.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
+  await database.delete(hoursAsked).where(lt(hoursAsked.createdAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`))
+  await database.delete(hoursDeleted).where(lt(hoursDeleted.deletedAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`))
   await database.delete(formDrafts).where(lt(formDrafts.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
 }
 
@@ -176,6 +189,8 @@ const builtIn: PolicyOptions<MembersDecisions>['builtIn'] = {
   founders: () => ({}),
   application: () => ({}),
   list: () => ({ allow: true, reasons: {} }),
+  share: () => ({ allow: true, reasons: {} }),
+  monthlyShare: () => ({ allow: true, reasons: {} }),
   administer: isOfficer,
 }
 
@@ -191,8 +206,8 @@ const policyFrom = (source: PolicySource | undefined): Policy<MembersDecisions> 
     loggers: [decisionLog, sweeping, ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
     labels: { service: 'members' },
     onRevision: revisions.record,
-    // What was on offer need not be kept: the result records what left. Nor is what somebody answered, wherever it is written that it could not be read.
-    erase: { release: ['/input/claims'], application: ['/input/facts'] },
+    // What was on offer need not be kept: the result records what left. Nor is what somebody answered, nor how long they worked, wherever it is written that it could not be read.
+    erase: { release: ['/input/claims'], application: ['/input/facts'], share: ['/input/facts'], monthlyShare: ['/input/facts'] },
   })
 }
 
@@ -305,6 +320,49 @@ export const mayConfirm = async (site: Site, { sub, roles }: { sub: string; role
   const result = await deciding(async () => (await policyAt(site)).decide('confirm', { tenant: site.tenant, user: { name: sub }, purpose, facts: { roles } }))
   return result?.allow === true
 }
+
+/** Which of the two standards on a member's share is asked, and what each calls the hours it is told. */
+const SHARES = {
+  year: { decision: 'share', open: 'scheduled-hours', work: 'work-hours' },
+  month: { decision: 'monthlyShare', open: 'scheduled-this-month', work: 'worked-this-month' },
+} as const
+export type ShareOf = keyof typeof SHARES
+
+/** What each policy asks of hours, and what was found out about that: by tenant, and whether of a year or of a month. It is read once, and not for each member. */
+const askings = new WeakMap<Policy<MembersDecisions>, Map<string, Promise<Asking>>>()
+
+/** How a member's hours stand against what the documents ask. None where they ask nothing, and undefined where it could not be told. */
+export const decideShare = async (site: Site, of: ShareOf, minutes: Minutes): Promise<ShareAsk[] | undefined> =>
+  deciding(async () => {
+    const policy = await policyAt(site)
+    if (policy.engine === 'builtin') return []
+    const { tenant } = site
+    const { decision, ...names } = SHARES[of]
+    const kept = askings.get(policy) ?? new Map<string, Promise<Asking>>()
+    askings.set(policy, kept)
+    const key = `${tenant} ${of}`
+    const read = async (): Promise<Asking> => {
+      const disclosed = await policy.disclose().catch(() => {
+        // To be read again the next time.
+        kept.delete(key)
+        return undefined
+      })
+      const asks = asksIn(disclosed ?? NOTHING, STANDARDS[decision], tenant)
+      return {
+        names,
+        facts: once(asks.flatMap((one) => one.facts)),
+        requirements: once(asks.flatMap((one) => one.requirements)),
+        decide: (facts) => policy.decide(decision, { tenant, facts }),
+        found: new Map(),
+      }
+    }
+    const asking = kept.get(key) ?? read()
+    kept.set(key, asking)
+    return sharesOf(await asking, minutes)
+  })
+
+/** The same of a member, for their own page, their record and the table of everybody alike. Nothing is asked of somebody whose membership is on hold: they can log none. */
+export const shareFor = async (site: Site, member: Pick<Member, 'status'>, of: ShareOf, minutes: Minutes): Promise<ShareAsk[] | undefined> => (inStanding(member) ? decideShare(site, of, minutes) : [])
 
 /** Whether somebody may see the list of members. */
 export interface ListAnswer {

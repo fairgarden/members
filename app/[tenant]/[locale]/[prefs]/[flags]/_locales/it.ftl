@@ -179,6 +179,24 @@ on-hold = Iscrizioni in sospeso
 on-hold-note = Membri con l’iscrizione scaduta o sospesa. Vede questa parte solo chi può ammettere nuovi membri.
 breadcrumb = Dove si trova questa pagina
 
+## Volunteer hours
+
+volunteer-hours = Ore di volontariato
+hours-lede = Annoti ciò che fa per la sua organizzazione. Vedono le sue ore solo lei e chi può ammettere nuovi membri.
+go-log-hours = Annota ore
+see-everyones-hours = Vedi le ore di tutti
+this-month = Questo mese
+this-year = Quest’anno
+kind-of-work = Tipo di lavoro
+keeping-open = Tenere aperto lo spazio
+other-work = Altro lavoro
+hours-together = Totale
+hours-this-year = { $length } quest’anno
+worked-together-asked = Qualcuno dice che avete lavorato insieme.
+answer-them = Rispondi
+everyones-hours = Ore di volontariato di tutti
+everyones-hours-lede = Scelga un nome per vedere il registro di quella persona o per annotarle delle ore. Vede questa pagina solo chi può ammettere nuovi membri.
+
 ## Referring someone
 
 refer-someone = Invitare qualcuno

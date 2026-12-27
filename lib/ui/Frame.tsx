@@ -16,7 +16,7 @@ import { BrandMark } from './BrandMark'
 import { MovingContext } from './moving'
 import { hasSkeleton, PageSkeleton, type KnownMember } from './PageSkeleton'
 
-/** The sidebar: a member's pages, the list of them for whoever may see it, the applicants' and the advisors' for whoever may let people in, and what they are asked for whoever looks after that. */
+/** The sidebar: a member's pages, their volunteer hours among them, the list of them for whoever may see it, the applicants' and the advisors' for whoever may let people in, and what they are asked for whoever looks after that. */
 const useNavigation = ({ lists, confirms, administers }: { lists: boolean; confirms: boolean; administers: boolean }): SidebarNavItem[] => {
   const list = { title: useText(Locale.MemberList), href: '/list' }
   const applicants = { title: useText(Locale.Applicants), href: '/applicants' }
@@ -29,6 +29,7 @@ const useNavigation = ({ lists, confirms, administers }: { lists: boolean; confi
         { title: useText(Locale.Membership), href: '/' },
         ...(lists ? [list] : []),
         { title: useText(Locale.YourProfile), href: '/profile' },
+        { title: useText(Locale.VolunteerHours), href: '/hours' },
         { title: useText(Locale.ReferSomeone), href: '/referrals' },
         ...(confirms ? [applicants, advisors] : []),
         ...(administers ? [applicationForm] : []),

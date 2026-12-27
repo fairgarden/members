@@ -5,6 +5,8 @@ import { standingOf, type EmailNeed } from '@fairgarden/members/lib/admission'
 import { advisingNow } from '@fairgarden/members/lib/advisors'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import type { Gender } from '@fairgarden/members/lib/gender'
+import { countAsked, minutesOfYear } from '@fairgarden/members/lib/hours'
+import { dayNow, lengthIn, yearOf } from '@fairgarden/members/lib/hours-written'
 import { idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import { Link } from '@fairgarden/members/lib/link'
@@ -17,6 +19,8 @@ import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
 import { isKeptByAdvisor } from '@fairgarden/members/lib/roll-keeper'
 import type { Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
+import { inStanding } from '@fairgarden/members/lib/standing'
+import { HoursLine } from '@fairgarden/members/lib/ui/HoursLine'
 import { LanguageSwitch } from '@fairgarden/members/lib/ui/LanguageSwitch'
 import { MembershipFacts } from '@fairgarden/members/lib/ui/MembershipFacts'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
@@ -293,7 +297,12 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   if (advisor) return <AdvisorPage site={site} place={place} name={advisor.name} search={search} gender={gender} who={session.email ?? session.name} />
   if (!member) return <JoinPage site={site} place={place} session={session} search={search} gender={gender} />
 
-  const [advising, confirms] = await Promise.all([advisingNow(site.tenant), isConfirmer(tenant)])
+  const [advising, confirms, minutes, asked] = await Promise.all([
+    advisingNow(site.tenant),
+    isConfirmer(tenant),
+    minutesOfYear(site.tenant, member.sub, yearOf(dayNow())),
+    inStanding(member) ? countAsked(site.tenant, member.sub) : 0,
+  ])
   const [waiting, away] = confirms ? await Promise.all([countApplications(site.tenant), notHereYet(site.tenant)]) : [0, []]
 
   return (
@@ -304,6 +313,7 @@ export default async function Home({ params, searchParams }: PageProps & { searc
       <Note>
         <Locale.MembershipNote />
       </Note>
+      <HoursLine sum={<Locale.HoursThisYear length={lengthIn(locale, minutes)} />} isAsked={asked > 0} />
       {waiting > 0 ? (
         <Section title={<Locale.Applicants />}>
           <p>

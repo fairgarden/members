@@ -182,6 +182,24 @@ on-hold = عضويات موقوفة مؤقتًا
 on-hold-note = أعضاء انتهت عضويتهم أو عُلّقت. لا يرى هذا القسم إلا من يمكنهم قبول أعضاء جدد.
 breadcrumb = مكان هذه الصفحة
 
+## Volunteer hours
+
+volunteer-hours = ساعات التطوع
+hours-lede = سجّل ما تفعله من أجل منظمتك. لا يرى ساعاتك إلا أنت ومن يمكنهم قبول أعضاء جدد.
+go-log-hours = تسجيل الساعات
+see-everyones-hours = عرض ساعات الجميع
+this-month = هذا الشهر
+this-year = هذه السنة
+kind-of-work = نوع العمل
+keeping-open = إبقاء المكان مفتوحًا
+other-work = عمل آخر
+hours-together = المجموع
+hours-this-year = { $length } هذه السنة
+worked-together-asked = يقول أحد الأعضاء إنكما عملتما معًا.
+answer-them = الرد عليه
+everyones-hours = ساعات تطوع الجميع
+everyones-hours-lede = اختر اسمًا لترى سجل صاحبه أو لتسجّل ساعات عنه. لا يرى هذه الصفحة إلا من يمكنهم قبول أعضاء جدد.
+
 ## Referring someone
 
 refer-someone = دعوة شخص للانضمام

@@ -96,6 +96,9 @@ service's JWKS and answers with the `membership` claim:
 { "status": "active", "since": "2026-09-24T16:39:32.319Z", "roles": [] }
 ```
 
+Volunteer hours are not in it: only the member and whoever may let people in see
+[those](docs/app/%28lib%29/overview/membership/page.mdx#volunteer-hours).
+
 Signing in does not make anyone a member. Who may join is the organization's to
 say, in its documents: members asks the policy there that answers
 `membership.fairgarden.org/policies/joining`. Where they ask for more than members can

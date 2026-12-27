@@ -32,6 +32,10 @@
   flex: 1 1 100%;
 }
 
+.answers > .leftOut {
+  display: none;
+}
+
 .beside {
   column-gap: var(--size-px-5);
 }

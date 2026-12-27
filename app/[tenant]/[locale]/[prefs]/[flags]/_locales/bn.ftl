@@ -175,6 +175,24 @@ on-hold = এখন কার্যকর নয় এমন সদস্যপ
 on-hold-note = যাঁদের সদস্যপদের মেয়াদ শেষ বা স্থগিত। যাঁরা নতুন সদস্য নিতে পারেন, শুধু তাঁরাই এই অংশ দেখেন।
 breadcrumb = এই পাতা কোথায়
 
+## Volunteer hours
+
+volunteer-hours = স্বেচ্ছাসেবার সময়
+hours-lede = আপনার সংগঠনের জন্য যা করেন, তা লিখে রাখুন। আপনার সময় শুধু আপনি এবং যাঁরা নতুন সদস্য নিতে পারেন তাঁরাই দেখেন।
+go-log-hours = সময় লিখুন
+see-everyones-hours = সবার সময় দেখুন
+this-month = এই মাসে
+this-year = এই বছরে
+kind-of-work = কাজের ধরন
+keeping-open = জায়গাটি খোলা রাখা
+other-work = অন্য কাজ
+hours-together = মোট
+hours-this-year = এই বছরে { $length }
+worked-together-asked = একজন বলছেন, আপনারা একসঙ্গে কাজ করেছেন।
+answer-them = উত্তর দিন
+everyones-hours = সবার স্বেচ্ছাসেবার সময়
+everyones-hours-lede = কারও রেকর্ড দেখতে বা তাঁর হয়ে সময় লিখতে তাঁর নাম বেছে নিন। শুধু যাঁরা নতুন সদস্য নিতে পারেন তাঁরাই এই পাতা দেখেন।
+
 ## Referring someone
 
 refer-someone = কাউকে আমন্ত্রণ জানান

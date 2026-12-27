@@ -1,0 +1,13 @@
+import type { Metadata } from 'next'
+import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import type { PageProps } from '@fairgarden/members/lib/member-page'
+import { HoursPage } from './_ui/HoursPage'
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await Locale.VolunteerHours.text() }
+}
+
+/** A member's volunteer hours this year. */
+export default function ThisYearPage({ params }: PageProps) {
+  return <HoursPage params={params} />
+}

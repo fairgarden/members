@@ -1514,6 +1514,119 @@ export interface Messages {
    */
   Breadcrumb: Message<Record<never, never>>
   /**
+   * The page's title, in the sidebar too.
+   *
+   * ```ftl
+   * volunteer-hours = Volunteer hours
+   * ```
+   */
+  VolunteerHours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * hours-lede = Log what you do for your organization. Only you and people who can let new members in see your hours.
+   * ```
+   */
+  HoursLede: Message<Record<never, never>>
+  /**
+   * Links under it: to the form further down the page, and for whoever may let people in, to everybody's.
+   *
+   * ```ftl
+   * go-log-hours = Log Hours
+   * ```
+   */
+  GoLogHours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-everyones-hours = See Everyone's Hours
+   * ```
+   */
+  SeeEveryonesHours: Message<Record<never, never>>
+  /**
+   * Over a column of lengths of time, and over what is asked of members in each.
+   *
+   * ```ftl
+   * this-month = This month
+   * ```
+   */
+  ThisMonth: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * this-year = This year
+   * ```
+   */
+  ThisYear: Message<Record<never, never>>
+  /**
+   * The two kinds an entry can be of, over them, and under them both together.
+   *
+   * ```ftl
+   * kind-of-work = Kind of work
+   * ```
+   */
+  KindOfWork: Message<Record<never, never>>
+  /**
+   * Being there so that a garden or a hall is open to others.
+   *
+   * ```ftl
+   * keeping-open = Keeping the space open
+   * ```
+   */
+  KeepingOpen: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * other-work = Other work
+   * ```
+   */
+  OtherWork: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * hours-together = Total
+   * ```
+   */
+  HoursTogether: Message<Record<never, never>>
+  /**
+   * On a member's first page, after “Volunteer hours:”.
+   * Variables:
+   *   $length (String) - How long, in the page's language: “12 hours, 30 minutes”.
+   *
+   * ```ftl
+   * hours-this-year = { $length } this year
+   * ```
+   */
+  HoursThisYear: Message<{
+    /**
+     * How long, in the page's language: “12 hours, 30 minutes”.
+     */
+    length: string
+  }>
+  /**
+   * On the same page, with a link after it, while somebody waits for their answer.
+   *
+   * ```ftl
+   * worked-together-asked = Somebody says you worked together.
+   * ```
+   */
+  WorkedTogetherAsked: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * answer-them = Answer them
+   * ```
+   */
+  AnswerThem: Message<Record<never, never>>
+  /**
+   * For whoever may let people in: a table of every member.
+   *
+   * ```ftl
+   * everyones-hours = Everyone's volunteer hours
+   * ```
+   */
+  EveryonesHours: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * everyones-hours-lede = Choose a name to see that person's record, or to log hours for them. Only people who can let new members in see this page.
+   * ```
+   */
+  EveryonesHoursLede: Message<Record<never, never>>
+  /**
    * ```ftl
    * refer-someone = Refer someone
    * ```

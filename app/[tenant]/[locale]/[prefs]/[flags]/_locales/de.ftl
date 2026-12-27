@@ -175,6 +175,24 @@ on-hold = Ruhende Mitgliedschaften
 on-hold-note = Abgelaufene oder gesperrte Mitgliedschaften. Diesen Teil sehen nur Personen, die neue Mitglieder aufnehmen können.
 breadcrumb = Wo diese Seite ist
 
+## Volunteer hours
+
+volunteer-hours = Ehrenamtliche Stunden
+hours-lede = Tragen Sie ein, was Sie für Ihre Organisation tun. Ihre Stunden sehen nur Sie und Personen, die neue Mitglieder aufnehmen können.
+go-log-hours = Stunden eintragen
+see-everyones-hours = Stunden von allen ansehen
+this-month = Diesen Monat
+this-year = Dieses Jahr
+kind-of-work = Art der Arbeit
+keeping-open = Den Ort offen halten
+other-work = Andere Arbeit
+hours-together = Insgesamt
+hours-this-year = { $length } in diesem Jahr
+worked-together-asked = Jemand sagt, Sie haben zusammen gearbeitet.
+answer-them = Antworten
+everyones-hours = Ehrenamtliche Stunden von allen
+everyones-hours-lede = Wählen Sie einen Namen, um die Einträge dieser Person zu sehen oder Stunden für sie einzutragen. Diese Seite sehen nur Personen, die neue Mitglieder aufnehmen können.
+
 ## Referring someone
 
 refer-someone = Jemanden empfehlen

@@ -2,15 +2,20 @@
 
 import type { ReactNode } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
+import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Skeleton, SkeletonGroup } from '@fairgarden/design/feedback/skeleton'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { ListNote, MemberList } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/list/_ui/MemberList'
 import { PersonHeader } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/list/_ui/PersonHeader'
 import { ProfileFormWaiting } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/ProfileForm'
+import { Link } from '@fairgarden/members/lib/link'
 import type { Member } from '@fairgarden/members/lib/members'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { isBegunBy } from './begun'
 import { FromAccount } from './FromAccount'
+import { HoursLine } from './HoursLine'
+import { HoursTotalsWaiting } from './HoursTotals'
+import { HoursWays } from './HoursWays'
 import { MembershipFacts } from './MembershipFacts'
 import { Note, Page, Section, Sheet, Stack } from './Page'
 
@@ -25,6 +30,8 @@ export interface KnownMember extends Pick<Member, 'status' | 'joinedAt' | 'roles
   confirms: boolean
   /** They may see the list of members. */
   seesList: boolean
+  /** Somebody waits for them to say whether they worked together. */
+  isAsked: boolean
 }
 
 const Loading = ({ children }: { children: ReactNode }) => (
@@ -44,12 +51,15 @@ const covered = (words: ReactNode) => (
  * changed here too: `e2e/members.spec.ts` measures one against the other.
  */
 const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
-  '/': ({ name, status, joinedAt, roles }) => (
+  '/': ({ name, status, joinedAt, roles, isAsked }) => (
     <Page title={<Locale.Membership />} lede={name}>
       <MembershipFacts status={status} joinedAt={joinedAt} roles={roles} />
       <Note>
         <Locale.MembershipNote />
       </Note>
+      <Loading>
+        <HoursLine sum={<Skeleton width="14ch" />} isAsked={isAsked} />
+      </Loading>
       <Section title={<Locale.YourAccount />}>
         <Note>
           <Locale.YourAccountNote />
@@ -75,6 +85,35 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
         {inStanding({ status }) ? <Stack row>{covered(<Locale.SeeYourPage />)}</Stack> : null}
         <ProfileFormWaiting showable={{ roles, joinedAt }} isBegun={isBegunBy(id)} />
         <FromAccount goesBy={goesBy} />
+      </Loading>
+    </Page>
+  ),
+  // Down to the hours there are: what is asked of them, and of whom, is not known before.
+  '/hours': ({ status, confirms }) => (
+    <Page title={<Locale.VolunteerHours />} lede={<Locale.HoursLede />}>
+      <HoursWays logs={inStanding({ status })} confirms={confirms} />
+      <Loading>
+        <HoursTotalsWaiting />
+        {['36ch', '44ch', '30ch'].map((width) => (
+          <Skeleton key={width} width={width} />
+        ))}
+      </Loading>
+    </Page>
+  ),
+  '/hours/everyone': () => (
+    <Page
+      eyebrow={
+        <TextLink render={<Link href="/hours" />}>
+          <Locale.VolunteerHours />
+        </TextLink>
+      }
+      title={<Locale.EveryonesHours />}
+      lede={<Locale.EveryonesHoursLede />}
+    >
+      <Loading>
+        {['18ch', '24ch', '14ch'].map((name) => (
+          <Skeleton key={name} width={name} />
+        ))}
       </Loading>
     </Page>
   ),
