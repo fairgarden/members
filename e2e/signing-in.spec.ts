@@ -212,7 +212,7 @@ test('what whoever lets people in is writing stays, on each of their forms, as t
   const [{ id }] = await query("insert into members_roll (tenant, name, email) values ('localhost', 'Ren Poe', $1) returning id", [listed])
   const page = await signIn(browser, officer, { baseURL: GARDEN })
   const forms = [
-    { where: `/applicants/${encodeURIComponent(asks)}`, boxes: { 'The hours they have helped in the garden': '1' }, button: 'Save' },
+    { where: `/applicants/${encodeURIComponent(asks)}`, boxes: { 'The time the applicant has volunteered': '1' }, button: 'Save' },
     { where: `/roll/${id}`, boxes: { Name: 'Ren Poe-Lind' }, button: 'Save' },
     { where: '/advisors', boxes: { Name: 'Ada Lind', 'Email address': uniqueEmail('advises') }, button: 'Invite' },
   ]
@@ -266,12 +266,12 @@ test('nobody is let in with an address that is not proven to be theirs any more,
   await expect(why).toBeVisible()
   await expect(page.getByText("You can still save what they have done. They can only join once they've put this right.")).toBeVisible()
   await page.getByRole('radiogroup', { name: 'They live in Minneapolis' }).getByRole('radio', { name: 'Yes' }).click()
-  await page.getByRole('textbox', { name: 'The hours they have helped in the garden' }).fill('2')
+  await page.getByRole('textbox', { name: 'The time the applicant has volunteered' }).fill('2')
   await page.getByRole('button', { name: 'Save' }).click()
   // Everything is done now, and is kept; and they are no member.
   await expect(page.getByText('Still to do')).toHaveCount(0)
   await expect(page).toHaveURL(where)
-  await expect(page.getByRole('textbox', { name: 'The hours they have helped in the garden' })).toHaveValue('2')
+  await expect(page.getByRole('textbox', { name: 'The time the applicant has volunteered' })).toHaveValue('2')
   expect(await query('select 1 from members_members where sub = $1', [asks])).toEqual([])
   await told({ email: null, email_verified: null })
   await page.reload()
