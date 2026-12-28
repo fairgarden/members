@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.8
+
 ## 0.1.0-alpha.7
 
 - `examples/admission` is a community garden's, written from procedure's checklist, so it is what an organization gets there, and builds beside procedure's own rules ([#34](https://github.com/fairgarden/members/pull/34))
