@@ -7,11 +7,11 @@
 #       - {id: arranged-otherwise, type: yes-no, label: something else was arranged}
 #     requirements:
 #       - {id: march, condition: {match: any, tests: [{fact: in-collection-month, is: true}, {fact: arranged-otherwise, is: true}]}, reason: "Dues are collected in March, unless other arrangements are made."}
-package handbook.club.policies["dues-collection"]
+package handbook["maple-street-community-garden"].policies["dues-collection"]
 
 import rego.v1
 
-# Laid over examples/admission for the browser tests: a club with dues, much as
+# Laid over examples/admission for the browser tests: a garden with dues, much as
 # the procedure service writes them. See `E2E_POLICY_MORE` in serve.ts.
 
 # METADATA

@@ -15,7 +15,7 @@
 #         condition: {match: all, tests: [{fact: worked-this-month, compare: at-least, to: {number: 2}}]}
 #         unless: {match: all, tests: [{fact: in-season, is: false}]}
 #         reason: In the season, each member gives 2 hours a month of other work.
-package handbook.club.policies["this-months-share"]
+package handbook["maple-street-community-garden"].policies["this-months-share"]
 
 import rego.v1
 

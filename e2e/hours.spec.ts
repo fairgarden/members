@@ -6,15 +6,15 @@ import { yearNow, yearOf } from '../lib/hours-written.ts'
 import { arrived, goRefer, join, signIn, test, uniqueEmail } from './people'
 
 /** Going by documents that ask for hours: see e2e/documents. */
-const CLUB = 'http://localhost:3122'
+const GARDEN = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 const DATABASE = '30422'
 
-/** Somebody the club has already. */
+/** Somebody the garden has already. */
 const add = (email: string, ...more: string[]) =>
   execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', nameOf(email), ...more], {
     cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: DATABASE },
+    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: DATABASE },
     stdio: 'ignore',
   })
 
@@ -41,7 +41,7 @@ const seeToday = async (page: Page, under = '/hours') => {
   if (year !== yearNow()) await page.goto(`${under}/${year}`)
 }
 const somebody = async (browser: Browser, email: string, options: BrowserContextOptions = {}) => {
-  const page = await (await browser.newContext({ baseURL: CLUB, ...options })).newPage()
+  const page = await (await browser.newContext({ baseURL: GARDEN, ...options })).newPage()
   await signIn(page, email)
   return page
 }
@@ -59,7 +59,7 @@ const toast = (page: Page, says: string | RegExp) => page.getByRole('region', { 
 const total = (page: Page) => page.getByRole('table').getByRole('row', { name: /^Total/ })
 
 test.describe('volunteer hours', () => {
-  test.use({ baseURL: CLUB })
+  test.use({ baseURL: GARDEN })
 
   test('are logged from the form, which is empty after, and count at once', async ({ page }) => {
     const ana = uniqueEmail('logs')
@@ -315,7 +315,7 @@ test.describe('volunteer hours', () => {
     await asked('Mended the gate').getByRole('button', { name: 'Add to My Hours' }).click()
     await expect(asked('Mended the gate').getByText('Enter how long it took.').first()).toBeVisible()
     await asked('Mended the gate').getByLabel('Minutes', { exact: true }).fill('30')
-    const other = await (await browser.newContext({ baseURL: CLUB, storageState: await page.context().storageState() })).newPage()
+    const other = await (await browser.newContext({ baseURL: GARDEN, storageState: await page.context().storageState() })).newPage()
     await other.goto('/hours')
     await asked('Mended the gate').getByRole('button', { name: 'Add to My Hours' }).click()
     await expect(page.getByText(/^Added to your hours/)).toBeVisible()

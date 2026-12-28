@@ -167,7 +167,9 @@ only words here.
 
 ### An example
 
-`examples/admission` is what such documents look like:
+`examples/admission` is what such documents look like. It is a community garden's, answered
+and written with the checklist of [procedure](https://github.com/fairgarden/procedure), so
+an organization that uses procedure gets the same:
 
 ```bash
 pnpm policy:test   # fg-policy test --dir examples/admission
@@ -196,7 +198,7 @@ a [standard](https://github.com/fairgarden/policy) under
 `custom.shown_by: fairgarden.members` in its METADATA. They are read as they are in
 procedure, in the order the documents have them: the words that were adopted, from the
 `page.md` beside the policy, with the Rego a program reads them as folded away under
-them. Those words are what is binding. `examples/admission/bylaws` has two pages. Where a
+them. Those words are what is binding. `examples/admission` has a page for each. Where a
 policy has no page, what its METADATA says of the decision is there instead.
 
 The number a policy has in the documents is left off its title, since these come from all

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import { arrived, atHome, goRefer, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 
-const CLUB = 'http://localhost:3122'
+const GARDEN = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 
 /** One of a member's pages, by its name in the sidebar. */
@@ -471,13 +471,13 @@ test.describe('the members service', () => {
 
 test.describe("an organization's documents on joining", () => {
   // The same build, going by examples/admission.
-  test.use({ baseURL: CLUB })
+  test.use({ baseURL: GARDEN })
 
-  /** Somebody the club has already, added the way an organization adds its first members. */
+  /** Somebody the garden has already, added the way an organization adds its first members. */
   const cli = (...args: string[]) =>
     execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), ...args], {
       cwd: ROOT,
-      env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
+      env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
       stdio: 'ignore',
     })
   const founder = (email: string, ...more: string[]) => {
@@ -494,6 +494,11 @@ test.describe("an organization's documents on joining", () => {
     await page.getByRole('checkbox', { name: 'I understand that members come to the meeting each month.' }).click()
   }
 
+  /** What joining takes there, as its documents tell whoever has yet to do it. */
+  const LIVES_HERE = 'Somebody can belong only if they live in Minneapolis.'
+  const HELPED = 'Volunteer a few more hours first, so you and the group get to know each other.'
+  const VOUCHED = 'Ask a member who knows you to vouch for you.'
+
   /** One of the things joining takes, and whether it says it is done. */
   const requirement = (page: Page, words: string) => page.getByRole('main').getByRole('listitem').filter({ hasText: words })
 
@@ -503,14 +508,14 @@ test.describe("an organization's documents on joining", () => {
     await page.getByRole('link', { name: 'Sign In' }).click()
     // Asked of the id service by members itself: the browser carries only a reference to it.
     expect([...new URL((await left).url()).searchParams.keys()].sort()).toEqual(['client_id', 'request_uri'])
-    expect(await (await request.get(`${MOCK_ID}/test/asked/club`)).text()).toBe('openid email profile email_shown phone_shown')
+    expect(await (await request.get(`${MOCK_ID}/test/asked/garden`)).text()).toBe('openid email profile email_shown phone_shown')
   })
 
   test('say everything joining takes, to somebody who cannot ask yet too', async ({ page }) => {
     await signIn(page, uniqueEmail('unverified'))
     await expect(page.getByText('Before you can join:')).toBeVisible()
     await expect(page.getByText('Verify your email address: open the link we sent you.', { exact: false })).toBeVisible()
-    for (const words of ['An active member refers them.', 'They live in Minneapolis.', 'They help in the garden for at least two hours.']) {
+    for (const words of [LIVES_HERE, HELPED, VOUCHED]) {
       await expect(requirement(page, words)).toContainText('Still to do')
     }
     // What to do about it: fix it at the id service, and look again.
@@ -524,10 +529,10 @@ test.describe("an organization's documents on joining", () => {
     await page.goto('/policy')
     await expect(page.getByRole('heading', { name: 'Terms of membership', level: 1 })).toBeVisible()
     // As its bylaws have them, without their numbers there, and with the rules they are read as folded away.
-    await expect(page.getByRole('heading', { name: 'Who may join', exact: true })).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: /^\(b\)\s*they live in Minneapolis;$/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Becoming a member', exact: true })).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: /^\(a\)\s*they live in Minneapolis;$/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Members’ rights', exact: true })).toBeVisible()
-    const rules = page.getByText('package handbook.club.policies.joining', { exact: false })
+    const rules = page.getByText('package handbook["maple-street-community-garden"].policies["becoming-a-member"]', { exact: false })
     await expect(rules).toBeHidden()
     const folded = page.getByRole('button', { name: 'Read the Rego' })
     await expect(folded.first()).toBeVisible()
@@ -554,14 +559,14 @@ test.describe("an organization's documents on joining", () => {
     const email = uniqueEmail('neighbor')
     await signIn(applicant, email, `${link.pathname}${link.search}`)
     await expect(applicant.getByText('A member referred you.')).toBeVisible()
-    await expect(requirement(applicant, 'An active member refers them.')).toContainText('Done')
-    await expect(requirement(applicant, 'They live in Minneapolis.')).toContainText('Still to do')
+    await expect(requirement(applicant, VOUCHED)).toContainText('Done')
+    await expect(requirement(applicant, LIVES_HERE)).toContainText('Still to do')
     await fillIn(applicant)
     await applicant.getByRole('button', { name: 'Hand In Your Application' }).click()
     await expect(applicant.getByText(/^You asked to join on /)).toBeVisible()
     await expect(applicant.getByText('Who to ask: the membership secretary.')).toBeVisible()
     await expect(applicant.getByRole('button', { name: 'Ask to Join' })).toHaveCount(0)
-    await expect(requirement(applicant, 'An active member refers them.')).toContainText('Done')
+    await expect(requirement(applicant, VOUCHED)).toContainText('Done')
 
     const theirs = await (await browser.newContext()).newPage()
     await signIn(theirs, officer)
@@ -577,16 +582,16 @@ test.describe("an organization's documents on joining", () => {
     // What Members knows by itself is not asked.
     await expect(theirs.getByRole('radiogroup')).toHaveCount(1)
     await theirs.getByRole('radiogroup', { name: 'They live in Minneapolis' }).getByRole('radio', { name: 'Yes' }).click()
-    await theirs.getByRole('textbox', { name: 'The hours they have helped in the garden' }).fill('1')
+    await theirs.getByRole('textbox', { name: 'The time the applicant has volunteered' }).fill('1')
     await theirs.getByRole('button', { name: 'Save' }).click()
     await expect(theirs.getByText('Still to do')).toHaveCount(1)
     await expect(theirs.getByRole('radio', { name: 'Yes' })).toBeChecked()
 
     await applicant.reload()
-    await expect(requirement(applicant, 'They live in Minneapolis.')).toContainText('Done')
-    await expect(requirement(applicant, 'They help in the garden for at least two hours.')).toContainText('Still to do')
+    await expect(requirement(applicant, LIVES_HERE)).toContainText('Done')
+    await expect(requirement(applicant, HELPED)).toContainText('Still to do')
 
-    await theirs.getByRole('textbox', { name: 'The hours they have helped in the garden' }).fill('2')
+    await theirs.getByRole('textbox', { name: 'The time the applicant has volunteered' }).fill('2')
     await theirs.getByRole('button', { name: 'Save' }).click()
     await expect(theirs.getByText(`${name} is a member now.`)).toBeVisible()
     await expect(theirs.locator('#applicants li').filter({ hasText: name })).toHaveCount(0)
@@ -599,7 +604,7 @@ test.describe("an organization's documents on joining", () => {
     const second = await referralLink(applicant)
     const next = await (await browser.newContext()).newPage()
     await signIn(next, uniqueEmail('second'), `${second.pathname}${second.search}`)
-    await expect(requirement(next, 'An active member refers them.')).toContainText('Still to do')
+    await expect(requirement(next, VOUCHED)).toContainText('Still to do')
   })
 
   test('have an application, which somebody can go on with later, change, take back, and delete once they are a member', async ({ page, browser }) => {
@@ -660,7 +665,7 @@ test.describe("an organization's documents on joining", () => {
   })
 
   test('have an application that a keyboard alone fills in without JavaScript, and that keeps every answer picked', async ({ browser }) => {
-    const page = await (await browser.newContext({ baseURL: CLUB, javaScriptEnabled: false })).newPage()
+    const page = await (await browser.newContext({ baseURL: GARDEN, javaScriptEnabled: false })).newPage()
     await signIn(page, uniqueEmail('unscripted'))
     await fillIn(page)
     const several = page.getByRole('group', { name: /^What else are you good at\?/ })

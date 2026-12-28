@@ -4,11 +4,11 @@
 #   policy:
 #     facts:
 #       - {id: joined-in-season, type: yes-no, label: they joined between March and September}
-package handbook.club.policies["dues-proration"]
+package handbook["maple-street-community-garden"].policies["dues-proration"]
 
 import rego.v1
 
-# Laid over examples/admission for the browser tests: a club with dues, much as
+# Laid over examples/admission for the browser tests: a garden with dues, much as
 # the procedure service writes them. See `E2E_POLICY_MORE` in serve.ts.
 
 # METADATA

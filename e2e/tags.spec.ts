@@ -8,11 +8,11 @@ import { join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 /** Name tags: the address on one, by who looks; saying that two people met; friends; and a member's own code. */
 
 const MEMBERS = 'http://localhost:3120'
-const CLUB = 'http://localhost:3122'
+const GARDEN = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
-const PORTS: Record<string, [string, string]> = { [MEMBERS]: ['30420', 'e2e/.data'], [CLUB]: ['30422', 'e2e/.club'] }
+const PORTS: Record<string, [string, string]> = { [MEMBERS]: ['30420', 'e2e/.data'], [GARDEN]: ['30422', 'e2e/.garden'] }
 
-const query = async (text: string, values: unknown[] = [], at = CLUB) => {
+const query = async (text: string, values: unknown[] = [], at = GARDEN) => {
   const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${PORTS[at][0]}/postgres?sslmode=disable` })
   await client.connect()
   const { rows } = await client.query(text, values)
@@ -27,10 +27,10 @@ const fresh = (first: string) => {
   return { name: `${first} ${letters}`, username: `${first}-${letters}`.toLowerCase() }
 }
 
-const browserOf = async (browser: Browser, options: BrowserContextOptions = {}) => (await browser.newContext({ baseURL: CLUB, ...options })).newPage()
+const browserOf = async (browser: Browser, options: BrowserContextOptions = {}) => (await browser.newContext({ baseURL: GARDEN, ...options })).newPage()
 
 /** A member with a name they prefer and a username of it, signed in in a browser of their own. */
-const member = async (browser: Browser, first: string, { more = [], options = {}, at = CLUB }: { more?: string[]; options?: BrowserContextOptions; at?: string } = {}) => {
+const member = async (browser: Browser, first: string, { more = [], options = {}, at = GARDEN }: { more?: string[]; options?: BrowserContextOptions; at?: string } = {}) => {
   const [email, { name, username }] = [uniqueEmail(first.toLowerCase()), fresh(first)]
   execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', `Legal ${name}`, ...more], {
     cwd: ROOT,
@@ -54,7 +54,7 @@ const arriveAs = async (page: Page, email: string) => {
 
 const main = (page: Page) => page.getByRole('main')
 
-test.use({ baseURL: CLUB })
+test.use({ baseURL: GARDEN })
 
 for (const javaScriptEnabled of [true, false]) {
   test(`somebody new names whom they met, who confirms it, ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, async ({ browser }) => {
@@ -333,8 +333,8 @@ for (const javaScriptEnabled of [true, false]) {
     await query(`update members_members set joined_at = '2019-03-04' where sub = $1`, [maya.email])
     const copy = main(page).getByRole('button', { name: 'Copy Address' })
     await page.goto('/tag')
-    expect(await readFrom(page)).toBe(`${CLUB}/${maya.username}`)
-    await expect(main(page).getByRole('link', { name: `localhost:3122/${maya.username}` })).toHaveAttribute('href', `${CLUB}/${maya.username}`)
+    expect(await readFrom(page)).toBe(`${GARDEN}/${maya.username}`)
+    await expect(main(page).getByRole('link', { name: `localhost:3122/${maya.username}` })).toHaveAttribute('href', `${GARDEN}/${maya.username}`)
     await expect(copy).toBeVisible({ visible: javaScriptEnabled })
     await expect(main(page).getByRole('heading', { name: maya.name })).toBeVisible()
     await expect(main(page)).toContainText('Member since March 2019')
@@ -343,7 +343,7 @@ for (const javaScriptEnabled of [true, false]) {
     if (javaScriptEnabled) {
       await copy.click()
       await expect(page.getByText('Address copied.')).toBeVisible()
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${CLUB}/${maya.username}`)
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${GARDEN}/${maya.username}`)
       await page.evaluate(() => Object.assign(navigator.clipboard, { writeText: () => Promise.reject(new DOMException('', 'NotAllowedError')) }))
       await copy.click()
       await expect(page.getByText('Select the address and copy it yourself.')).toBeVisible()
@@ -451,7 +451,7 @@ test('whoever has chosen no language reads the address in their browser’s, who
   const maya = await member(browser, 'Maya')
   const from = async (locale: string, address: string, language?: string) => {
     const page = await browserOf(browser, { locale })
-    if (language) await page.context().addCookies([{ name: 'locale', value: language, url: CLUB }])
+    if (language) await page.context().addCookies([{ name: 'locale', value: language, url: GARDEN }])
     const response = await page.goto(address)
     return { page, status: response!.status(), at: new URL(page.url()).pathname, lang: await page.locator('html').getAttribute('lang') }
   }

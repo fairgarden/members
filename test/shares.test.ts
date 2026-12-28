@@ -26,18 +26,18 @@ const recorded = async () => {
   return (await db()).select().from(policyDecisions).where(eq(policyDecisions.tenant, TENANT))
 }
 
-/** The club's documents, with those that ask for hours, as the browser tests have them. */
+/** The garden's documents, with those that ask for hours, as the browser tests have them. */
 const asking = (change?: (documents: string) => void, parent?: (documents: string) => void) =>
   organization((documents) => {
     cpSync(path.join(ROOT, 'e2e/documents'), documents, { recursive: true })
     change?.(documents)
   }, parent)
 /** Those as they are, built once for every test that goes by them. */
-let club: ReturnType<typeof asking> | undefined
-const theClubs = () => (club ??= asking())
+let garden: ReturnType<typeof asking> | undefined
+const theGardens = () => (garden ??= asking())
 /** A parent organization that says what a garden gives it each year, for all that follow it: 500 hours. */
 const landTrust = (parent: string) => {
-  writeFileSync(path.join(parent, '.manifest'), JSON.stringify({ metadata: { organization: 'Example Land Trust' } }))
+  writeFileSync(path.join(parent, '.manifest'), JSON.stringify({ metadata: { organization: 'Example Land Trust' }, roots: ['handbook/land-trust'] }))
   mkdirSync(path.join(parent, 'what-a-garden-gives'))
   writeFileSync(
     path.join(parent, 'what-a-garden-gives/what-a-garden-gives.rego'),
@@ -78,7 +78,7 @@ describe("a member's share, by the organization's documents", { timeout: 60_000 
   })
 
   it.runIf(hasOpa)('is each thing they ask, in their words: done or left, by how much, and what is not kept here never as undone', async () => {
-    const share = await load(theClubs())
+    const share = await load(theGardens())
     const open = { id: 'open-hours', words: 'Each member keeps the garden open 5 hours a year.', unkept: [] }
     const work = { id: 'work-hours', words: 'Each member gives 10 hours a year of other work.', unkept: [] }
     const committee = { id: 'committee', words: 'Each member is on a committee.', state: 'unkept', unkept: ['they are on a committee'] }
@@ -92,7 +92,7 @@ describe("a member's share, by the organization's documents", { timeout: 60_000 
   })
 
   it.runIf(hasOpa)('is what their own organization asks, and nothing of what that gives a parent organization', async () => {
-    const own = [await (await load(theClubs()))('year', 0, 10), await (await load(theClubs()))('month', 0, 1)]
+    const own = [await (await load(theGardens()))('year', 0, 10), await (await load(theGardens()))('month', 0, 1)]
     const under = await load(asking(undefined, landTrust))
     expect([await under('year', 0, 10), await under('month', 0, 1)]).toEqual(own)
     expect(JSON.stringify(own)).toContain('Each member gives 10 hours a year of other work.')
@@ -103,21 +103,21 @@ describe("a member's share, by the organization's documents", { timeout: 60_000 
   })
 
   it.runIf(hasOpa)('is not left to do where that turns on something not known here', async () => {
-    const share = await load(theClubs())
+    const share = await load(theGardens())
     const work = { id: 'work', words: 'In the season, each member gives 2 hours a month of other work.', unkept: ['it is the season'] }
     expect(await share('month', 0, 1)).toEqual([{ ...work, state: 'depends', hours: { minutes: 60, needed: 120 } }])
     // Done either way.
     expect(await share('month', 0, 2)).toEqual([{ ...work, state: 'met', hours: { minutes: 120, needed: 120 } }])
   })
 
-  /** The club's documents, with a rule of its own in place of a member's share. */
+  /** The garden's documents, with a rule of its own in place of a member's share. */
   const ruled = (body: string, { facts = [], requirements = [] }: { facts?: string[]; requirements?: string[] } = {}) => {
     const lists = (named: string, of: string[]) => (of.length > 0 ? `#     ${named}:\n${of.map((one) => `#       - ${one}\n`).join('')}` : '')
     const metadata = facts.length > 0 ? `# METADATA\n# title: A share\n# custom:\n#   policy:\n${lists('facts', facts)}${lists('requirements', requirements)}` : ''
     return asking((documents) =>
       writeFileSync(
         path.join(documents, 'a-members-share/a-members-share.rego'),
-        `${metadata}package handbook.club.policies["a-members-share"]\n\nimport rego.v1\n\n# METADATA\n# title: A share\n# entrypoint: true\n# custom:\n#   kind: permission\n#   standard: membership.fairgarden.org/policies/contribution\n${body}\n`
+        `${metadata}package handbook["maple-street-community-garden"].policies["a-members-share"]\n\nimport rego.v1\n\n# METADATA\n# title: A share\n# entrypoint: true\n# custom:\n#   kind: permission\n#   standard: membership.fairgarden.org/policies/contribution\n${body}\n`
       )
     )
   }

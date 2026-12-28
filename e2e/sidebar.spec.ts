@@ -4,21 +4,21 @@ import { expect, test, type Page } from '@playwright/test'
 import { arrived, signIn, uniqueEmail } from './people'
 
 /** Going by documents that have dues, kept by a treasurer: see e2e/documents. */
-const CLUB = 'http://localhost:3122'
+const GARDEN = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 
-/** Somebody the club has already. */
+/** Somebody the garden has already. */
 const add = (email: string, ...roles: string[]) =>
   execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', `Member ${email.split('@')[0]}`, ...roles.flatMap((role) => ['--role', role])], {
     cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
+    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
     stdio: 'ignore',
   })
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Members' })
 const group = (page: Page, name: string) => sidebar(page).getByRole('list', { name, exact: true }).getByRole('link')
 
-test.use({ baseURL: CLUB })
+test.use({ baseURL: GARDEN })
 
 test.describe('the sidebar', () => {
   test('has what is somebody’s own, then the others, and what they do for the organization only where there is any', async ({ browser }) => {
@@ -28,7 +28,7 @@ test.describe('the sidebar', () => {
     add(treasurer, 'Treasurer')
     add(officer, 'Officer')
     const as = async (email: string) => {
-      const page = await (await browser.newContext({ baseURL: CLUB })).newPage()
+      const page = await (await browser.newContext({ baseURL: GARDEN })).newPage()
       await signIn(page, email)
       return page
     }

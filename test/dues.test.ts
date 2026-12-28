@@ -26,7 +26,7 @@ const [YEARLY, MONTHLY, SEASON] = at20(waysIn({ yearly: { every: 1, unit: 'year'
 
 const signsInAgain = vi.fn(async (_tx: unknown, _tenant: string, _sub: string) => {})
 
-/** What a deployment goes by, as the modules it is loaded with have it: none, or the club's documents of the browser tests. */
+/** What a deployment goes by, as the modules it is loaded with have it: none, or the garden's documents of the browser tests. */
 const load = async (env: Record<string, string> = {}) => {
   vi.resetModules()
   for (const key of Object.keys(process.env)) if (key.startsWith('FG_POLICY_')) delete process.env[key]
@@ -46,7 +46,7 @@ const load = async (env: Record<string, string> = {}) => {
   ])
   return { site: resolveSite(`host~${TENANT}`, new Headers({ host: TENANT }))!, policy, dues, membership, reminders, members, schema, database: await db() }
 }
-const club = (more: (documents: string) => void = () => {}) =>
+const garden = (more: (documents: string) => void = () => {}) =>
   organization((documents) => {
     cpSync(path.join(ROOT, 'e2e/documents'), documents, { recursive: true })
     more(documents)
@@ -60,13 +60,13 @@ const saying = (documents: string, folder: string, from: string, to: string) => 
 }
 
 /**
- * A parent organization that has a say in everything the club has: the
+ * A parent organization that has a say in everything the garden has: the
  * license that a garden pays a land trust for is in its documents under dues
  * as well. Its ids have hyphens, which the two ways that a package is named
  * write differently.
  */
 const landTrust = (parent: string) => {
-  writeFileSync(path.join(parent, '.manifest'), JSON.stringify({ metadata: { organization: 'Example Land Trust' } }))
+  writeFileSync(path.join(parent, '.manifest'), JSON.stringify({ metadata: { organization: 'Example Land Trust' }, roots: ['handbook/land-trust'] }))
   for (const folder of readdirSync(path.join(ROOT, 'e2e/documents')).filter((name) => !['member-list', 'a-members-share', 'this-months-share'].includes(name))) {
     mkdirSync(path.join(parent, `the-${folder}`))
     const [file] = readdirSync(path.join(ROOT, 'e2e/documents', folder))
@@ -74,8 +74,8 @@ const landTrust = (parent: string) => {
     writeFileSync(
       path.join(parent, `the-${folder}`, `the-${folder}.rego`),
       words
-        .replace(/package handbook\.club\.policies\["([^"]+)"\]/, 'package handbook["land-trust"].policies["the-$1-of-the-license"]')
-        .replace(/package handbook\.club\.positions\.(\S+)/, 'package handbook["land-trust"].positions["the-$1"]')
+        .replace(/package handbook\["maple-street-community-garden"\]\.policies\["([^"]+)"\]/, 'package handbook["land-trust"].policies["the-$1-of-the-license"]')
+        .replace(/package handbook\["maple-street-community-garden"\]\.positions\.(\S+)/, 'package handbook["land-trust"].positions["the-$1"]')
         // It binds whoever follows it: what its documents answer of itself alone is nobody else's.
         .replace(/#   standard: .+\n/, '$&#   binds_followers: true\n')
         .replaceAll('Treasurer', 'Trustee')
@@ -506,7 +506,7 @@ describe('dues, status and reminders', () => {
   })
 
   describe.runIf(hasOpa)("by the organization's documents", () => {
-    beforeAll(async () => start(club()))
+    beforeAll(async () => start(garden()))
     beforeEach(async () => {
       await app.database.delete(app.schema.members)
       await app.database.delete(app.schema.policyDecisions)
@@ -542,7 +542,7 @@ describe('dues, status and reminders', () => {
       const ana = await add('ana')
       const { recordDues } = app.dues
       const stands = async (sees = true) => (await app.membership.goodStandingOf(app.site, ana, sees))?.map(({ id, state, words }) => [id, state, words])
-      const part = ['part', 'unkept', 'they take part in the life of the club']
+      const part = ['part', 'unkept', 'they take part in the life of the garden']
       const hours = ['hours', 'left', 'A member gives 6 hours in 12 months.']
       const unknown = ['dues', 'unkept', "this year's dues are paid, the dues were waived"]
       expect(await stands()).toEqual([unknown, hours, part])
@@ -572,7 +572,7 @@ describe('dues, status and reminders', () => {
   })
 
   describe.runIf(hasOpa)('by documents that ask for what is due so far', () => {
-    beforeAll(async () => start(club((documents) => saying(documents, 'good-standing', 'dues-paid', 'dues-up-to-date'))))
+    beforeAll(async () => start(garden((documents) => saying(documents, 'good-standing', 'dues-paid', 'dues-up-to-date'))))
     beforeEach(async () => void (await app.database.delete(app.schema.members)))
 
     it('somebody who pays in parts is in good standing with each that is due, and is reminded of none', async () => {
@@ -610,7 +610,7 @@ describe('dues, status and reminders', () => {
     }
 
     it('is told what its own documents say, and nothing of what it owes for the license', async () => {
-      await start(club())
+      await start(garden())
       const alone = await everything()
       await app.database.delete(app.schema.members)
       await start(organization((documents) => cpSync(path.join(ROOT, 'e2e/documents'), documents, { recursive: true }), landTrust))
@@ -618,7 +618,7 @@ describe('dues, status and reminders', () => {
       const [{ createPolicy }, { getConfig }] = await Promise.all([import('@fairgarden/policy'), import('@fairgarden/members/lib/config')])
       for (const of of ['dues', 'dues-payment', 'dues-timing', 'dues-collection', 'dues-proration', 'dues-relief', 'good-standing', 'renewal']) {
         const policy = createPolicy<{ asked: { input: object; result: { by?: { by: string }[] } } }>({ name: 'test', standards: { asked: `membership.fairgarden.org/policies/${of}` }, source: getConfig().policy.source, builtIn: { asked: () => ({}) }, loggers: [] })
-        expect((await policy.decide('asked', { tenant: TENANT, facts: {} })).by?.map(({ by }) => by).sort(), of).toEqual([expect.stringMatching(/^handbook\.club\./), expect.stringMatching(/^handbook\["land-trust"\]\.policies\["the-[\w-]+-of-the-license"\]\.decision$/)])
+        expect((await policy.decide('asked', { tenant: TENANT, facts: {} })).by?.map(({ by }) => by).sort(), of).toEqual([expect.stringMatching(/^handbook\["land-trust"\]\.policies\["the-[\w-]+-of-the-license"\]\.decision$/), expect.stringMatching(/^handbook\["maple-street-community-garden"\]\./)])
       }
       const under = await everything()
       expect(JSON.stringify(under)).not.toMatch(/license|Trustee|100000/)
@@ -637,7 +637,7 @@ describe('dues, status and reminders', () => {
     // As 11th Street's, had they a month for what is once a year.
     beforeAll(async () =>
       start(
-        club((documents) => {
+        garden((documents) => {
           saying(documents, 'dues-payment', '"months": ["march"]', '"months": ["march"], "note": "from March to March"')
           saying(documents, 'dues-payment', '"monthly": {"every": 1, "unit": "month"},', '')
           saying(documents, 'good-standing', 'dues-paid', 'dues-up-to-date')
@@ -708,11 +708,11 @@ describe('dues, status and reminders', () => {
   })
 
   describe.runIf(hasOpa)('what a role brings', () => {
-    beforeAll(async () => start(club()))
+    beforeAll(async () => start(garden()))
     beforeEach(async () => void (await app.database.delete(app.schema.members)))
 
     it('is asked of the documents, of each role that they name', async () => {
-      expect(await app.policy.rolesSaid(app.site)).toEqual(['Treasurer'])
+      expect(await app.policy.rolesSaid(app.site)).toEqual(['Membership Secretary', 'Treasurer'])
       expect(await app.membership.broughtByEach(app.site, ['Treasurer', 'Officer', 'officer', 'Gardener'])).toEqual([
         { role: 'Treasurer', rights: ['keeps-dues'] },
         { role: 'Officer', rights: ['confirms', 'administers'] },
@@ -724,7 +724,7 @@ describe('dues, status and reminders', () => {
 
   describe('a reminder', () => {
     // Once a year, and no month for it: somebody can be reminded at any time.
-    beforeEach(async () => start(hasOpa ? club((documents) => saying(documents, 'dues-payment', ', "months": ["march"]', '')) : undefined))
+    beforeEach(async () => start(hasOpa ? garden((documents) => saying(documents, 'dues-payment', ', "months": ["march"]', '')) : undefined))
 
     it.runIf(hasOpa)('is offered of dues once anything is due, or by hand where nobody knows when that is, and never of somebody who paid, asked, or is on hold', async () => {
       const tess = await add('tess', ['Treasurer'])
@@ -742,7 +742,7 @@ describe('dues, status and reminders', () => {
       await sendReminders(TENANT, 'tess', { to: [bo.id], about: 'dues', words: 'gentle', line: null })
       expect(await remindersFor(app.site, bo)).toMatchObject([{ isBegun: true }])
 
-      await start(club())
+      await start(garden())
       const [again] = [await add('tess', ['Treasurer']), await add('ana')]
       expect((await app.reminders.leftOf(app.site, again, 'dues', 'en')).map(({ name, isForThemToSay }) => [name, isForThemToSay])).toEqual(MONTH > 3 ? [['ana', false]] : [])
     })

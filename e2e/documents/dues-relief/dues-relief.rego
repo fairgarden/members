@@ -4,11 +4,11 @@
 #   policy:
 #     facts:
 #       - {id: unable-to-afford, type: yes-no, label: they cannot afford the dues}
-package handbook.club.policies["dues-relief"]
+package handbook["maple-street-community-garden"].policies["dues-relief"]
 
 import rego.v1
 
-# Laid over examples/admission for the browser tests: a club with dues, much as
+# Laid over examples/admission for the browser tests: a garden with dues, much as
 # the procedure service writes them. See `E2E_POLICY_MORE` in serve.ts.
 
 # METADATA

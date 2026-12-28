@@ -43,7 +43,7 @@ describe('getConfig', () => {
   })
 
   it('does not go on without the rules it was told to go by before there were documents', async () => {
-    Object.assign(process.env, { FG_MEMBERS_SECRET: 'session', FG_MEMBERS_POLICY_PACKAGE: 'club/members' })
+    Object.assign(process.env, { FG_MEMBERS_SECRET: 'session', FG_MEMBERS_POLICY_PACKAGE: 'garden/members' })
     await expect(load()).rejects.toThrow(/FG_MEMBERS_POLICY_PACKAGE is no longer read/)
   })
 

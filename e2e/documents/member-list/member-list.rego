@@ -1,8 +1,8 @@
-package handbook.club.policies["member-list"]
+package handbook["maple-street-community-garden"].policies["member-list"]
 
 import rego.v1
 
-# Laid over examples/admission for the browser tests: a club that shows its
+# Laid over examples/admission for the browser tests: a garden that shows its
 # list of members to fewer of them than all. See `E2E_POLICY_MORE` in serve.ts.
 
 # METADATA

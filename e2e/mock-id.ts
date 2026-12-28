@@ -36,7 +36,7 @@ const PORT = Number(process.env.MOCK_ID_PORT ?? 3121)
 const ISSUER = `http://localhost:${PORT}`
 const MEMBERS = process.env.MEMBERS_URL ?? 'http://localhost:3120'
 // Every members server the tests run, by its client ID; the first is sent claims reviews.
-const SERVERS = { members: MEMBERS, club: process.env.CLUB_URL ?? 'http://localhost:3122', starting: process.env.STARTING_URL ?? 'http://localhost:3123', helped: process.env.HELPED_URL ?? 'http://localhost:3124' }
+const SERVERS = { members: MEMBERS, garden: process.env.GARDEN_URL ?? 'http://localhost:3122', starting: process.env.STARTING_URL ?? 'http://localhost:3123', helped: process.env.HELPED_URL ?? 'http://localhost:3124' }
 
 /** The logo members is given, named as the id service names one. */
 const LOGO = '0123456789abcdef0123456789abcdef.svg'
@@ -265,7 +265,7 @@ const takeEvent = async (req: http.IncomingMessage, res: http.ServerResponse) =>
 }
 
 const callback = provider.callback()
-const procedure = mockProcedure(`${ISSUER}/procedure`, SERVERS.club)
+const procedure = mockProcedure(`${ISSUER}/procedure`, SERVERS.garden)
 
 http
   // A connection that is let go just as a test asks again is an error there.
