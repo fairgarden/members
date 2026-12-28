@@ -4,15 +4,15 @@ import { expect, type Browser, type BrowserContextOptions, type Page } from '@pl
 import pg from 'pg'
 import { arrived, join, MOCK_ID, share, signIn, test, uniqueEmail, untilNextSecond } from './people'
 
-const CLUB = 'http://localhost:3122'
+const GARDEN = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 const DATABASE = '30422'
 
-/** Somebody the club has already, added the way an organization adds its first members. */
+/** Somebody the garden has already, added the way an organization adds its first members. */
 const add = (email: string, ...more: string[]) =>
   execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, ...more], {
     cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: DATABASE },
+    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: DATABASE },
     stdio: 'ignore',
   })
 
@@ -26,7 +26,7 @@ const set = async (email: string, columns: string) => {
 
 /** Somebody else, in a browser of their own. */
 const somebody = async (browser: Browser, email: string, options: BrowserContextOptions = {}) => {
-  const page = await (await browser.newContext({ baseURL: CLUB, ...options })).newPage()
+  const page = await (await browser.newContext({ baseURL: GARDEN, ...options })).newPage()
   await signIn(page, email)
   return page
 }
@@ -43,7 +43,7 @@ const places = (page: Page) =>
     .evaluateAll((elements) => elements.filter((element) => element.closest('[aria-busy]') || !element.closest('[inert]')).map((element) => Math.round(element.getBoundingClientRect().top)))
 
 test.describe('the member list', () => {
-  test.use({ baseURL: CLUB })
+  test.use({ baseURL: GARDEN })
 
   test('has every member in good standing, by the name they go by, and is narrowed by typing', async ({ page }) => {
     const [ana, bo] = [uniqueEmail('ana'), uniqueEmail('bo')]
@@ -796,7 +796,7 @@ test.describe('a member’s profile', () => {
   test('changes nothing else of a member by asking what to show, nor of the session, nor the language', async ({ browser }) => {
     const email = uniqueEmail('steady')
     add(email, '--name', 'Before', '--role', 'Treasurer')
-    const context = await browser.newContext({ baseURL: CLUB })
+    const context = await browser.newContext({ baseURL: GARDEN })
     const page = await context.newPage()
     await share(page, email, { nickname: 'Nick' })
     await signIn(page, email)
@@ -920,13 +920,13 @@ test.describe('a member’s profile', () => {
   })
 
   test('says of somebody whose membership is on hold that others see it once it is not', async ({ page }) => {
-    await page.goto(CLUB)
+    await page.goto(GARDEN)
     const email = uniqueEmail('paused')
     add(email, '--name', nameOf(email))
     await set(email, "status = 'lapsed'")
     await share(page, email, { email_shown: email })
-    await signIn(page, email, CLUB, `${CLUB}/`)
-    await page.goto(`${CLUB}/profile`)
+    await signIn(page, email, GARDEN, `${GARDEN}/`)
+    await page.goto(`${GARDEN}/profile`)
     await toAsk(page)
     await untilNextSecond()
     await page.getByRole('button', { name: 'Continue' }).click()

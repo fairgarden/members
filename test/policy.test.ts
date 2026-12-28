@@ -125,13 +125,13 @@ describe("the members service's decisions", () => {
     expect(await recorded('l2')).toEqual([])
   })
 
-  /** The club's documents, with one more: who sees the list. */
+  /** The garden's documents, with one more: who sees the list. */
   const listing = (body: string) =>
     organization((documents) => {
       mkdirSync(path.join(documents, 'member-list'))
       writeFileSync(
         path.join(documents, 'member-list/member-list.rego'),
-        `package handbook.club.policies["member-list"]\n\nimport rego.v1\n\n# METADATA\n# title: Who sees the list of members\n# entrypoint: true\n# custom:\n#   kind: permission\n#   standard: membership.fairgarden.org/policies/member-list\n${body}\n`
+        `package handbook["maple-street-community-garden"].policies["member-list"]\n\nimport rego.v1\n\n# METADATA\n# title: Who sees the list of members\n# entrypoint: true\n# custom:\n#   kind: permission\n#   standard: membership.fairgarden.org/policies/member-list\n${body}\n`
       )
     })
 
@@ -213,16 +213,16 @@ describe("the members service's decisions", () => {
         const { allowed, requirements } = (await policy.decideAdmission(site, { sub: 'm7', purpose: 'Preview', facts }))!
         return [allowed, ...requirements.map(({ id, met }) => `${id}${met ? ' done' : ''}`)]
       }
-      expect(await stands({})).toEqual([false, 'referred', 'neighbor', 'helped'])
-      expect(await stands({ 'vouched-by-member': true })).toEqual([false, 'referred done', 'neighbor', 'helped'])
+      expect(await stands({})).toEqual([false, 'one-of-them', 'volunteered', 'vouched'])
+      expect(await stands({ 'vouched-by-member': true })).toEqual([false, 'one-of-them', 'volunteered', 'vouched done'])
       // Known, and not enough: the rule says so only once it is told the rest.
-      expect(await stands({ 'vouched-by-member': true, 'applicant-hours': 1 })).toEqual([false, 'referred done', 'neighbor', 'helped'])
-      expect(await stands({ 'vouched-by-member': true, 'applicant-hours': 2 })).toEqual([false, 'referred done', 'neighbor', 'helped done'])
-      expect(await stands({ 'vouched-by-member': true, 'is-who-it-is-for': true, 'applicant-hours': 2 })).toEqual([true, 'referred done', 'neighbor done', 'helped done'])
+      expect(await stands({ 'vouched-by-member': true, 'applicant-hours': 1 })).toEqual([false, 'one-of-them', 'volunteered', 'vouched done'])
+      expect(await stands({ 'vouched-by-member': true, 'applicant-hours': 2 })).toEqual([false, 'one-of-them', 'volunteered done', 'vouched done'])
+      expect(await stands({ 'vouched-by-member': true, 'is-who-it-is-for': true, 'applicant-hours': 2 })).toEqual([true, 'one-of-them done', 'volunteered done', 'vouched done'])
 
       const { requirements, facts } = (await policy.decideAdmission(site, { sub: 'm7', purpose: 'Preview', facts: {} }))!
-      expect(requirements[1]).toEqual({ id: 'neighbor', words: 'They live in Minneapolis.', facts: ['is-who-it-is-for'], met: false })
-      expect(facts.map(({ id, type }) => [id, type])).toEqual([['vouched-by-member', 'yes-no'], ['is-who-it-is-for', 'yes-no'], ['applicant-hours', 'number']])
+      expect(requirements[0]).toEqual({ id: 'one-of-them', words: 'Somebody can belong only if they live in Minneapolis.', facts: ['is-who-it-is-for'], met: false })
+      expect(facts.map(({ id, type }) => [id, type])).toEqual([['is-who-it-is-for', 'yes-no'], ['applicant-hours', 'number'], ['vouched-by-member', 'yes-no']])
       expect(await policy.whoConfirms(site)).toBe('the membership secretary')
       expect(await policy.startingStatus(site)).toBe('probationary')
     })
@@ -235,7 +235,7 @@ describe("the members service's decisions", () => {
       expect(entries[0]).toMatchObject({
         path: JOINING,
         input: { purpose: 'Confirm', facts: { 'applicant-hours': 3 }, confirmed: { 'applicant-hours': 'secretary' } },
-        result: { allow: false, missing: ['vouched-by-member', 'is-who-it-is-for'] },
+        result: { allow: false, missing: ['is-who-it-is-for', 'vouched-by-member'] },
         labels: { engine: 'bundle' },
       })
     })
@@ -245,28 +245,30 @@ describe("the members service's decisions", () => {
       const { engine, disclosure, pages } = await policy.policyForAnyone(await siteOf())
       expect(engine).toBe('bundle')
       expect(disclosure!.withheld).toBeUndefined()
-      const packages = ['applicants', 'joining', 'starting'].map((name) => `handbook.club.policies.${name}`)
+      const packages = (id: string) => [`handbook.maple-street-community-garden.policies.${id}`]
       expect(pages).toMatchObject([
-        { title: 'Who may join', cited: { in: 'bylaws', number: '2.1' }, words: expect.stringMatching(/^Somebody may become a member only if [\s\S]*\*\*probation\*\*\.$/), packages },
-        { title: 'Members’ rights', cited: { in: 'bylaws', number: '2.2' }, words: expect.stringContaining('- be heard before'), packages: ['handbook.club.policies.members-rights'] },
+        { title: 'Becoming a member', cited: { in: 'bylaws', number: '2.1' }, words: expect.stringMatching(/^An applicant may become a member only if [\s\S]*vouched for the applicant\.$/), packages: packages('becoming-a-member') },
+        { title: 'Members’ rights', cited: { in: 'bylaws', number: '2.2' }, words: expect.stringContaining('- be heard before'), packages: packages('members-rights') },
         // What somebody is asked is no secret, before they are.
-        { title: 'The application to join', cited: { in: 'procedures' }, words: expect.stringContaining('- Why do you want to be a member?') },
+        { title: 'The membership application', cited: { in: 'procedures', number: '1.1' }, words: expect.stringContaining('- Why do you want to be a member?'), packages: packages('membership-application') },
+        { title: 'Who looks over somebody who asks to join', cited: { in: 'procedures', number: '1.2' }, words: expect.stringContaining('the membership secretary'), packages: packages('who-looks-over-an-applicant') },
+        { title: 'What a newcomer is at first', cited: { in: 'procedures', number: '1.3' }, packages: packages('what-a-newcomer-is') },
       ])
       expect(disclosure!.layers.map(({ role }) => role)).toEqual(['organization'])
       const { revision, file } = (await policy.bundleShared(await siteOf()))!
       expect(revision).toBe(disclosure!.revision)
-      expect(gunzipSync(file).toString('latin1')).toContain('They live in Minneapolis.')
+      expect(gunzipSync(file).toString('latin1')).toContain('only if they live in Minneapolis.')
     })
 
     it('decide, and are shown, as they were adopted since the service was deployed', async () => {
       const policy = await load(organization())
       const since = organization((documents) => {
-        for (const file of ['page.md', 'joining.rego']) {
-          const at = path.join(documents, 'bylaws/membership/who-may-join', file)
-          writeFileSync(at, readFileSync(at, 'utf8').replaceAll('two hours', 'ten hours').replace('["applicant-hours"] < 2', '["applicant-hours"] < 10'))
+        for (const file of ['page.md', 'becoming-a-member.rego']) {
+          const at = path.join(documents, 'bylaws/membership/becoming-a-member', file)
+          writeFileSync(at, readFileSync(at, 'utf8').replaceAll('at least 2 hours', 'at least 10 hours').replace('["applicant-hours"] >= 2', '["applicant-hours"] >= 10'))
         }
         const rights = path.join(documents, 'bylaws/membership/members-rights/members-rights.rego')
-        writeFileSync(rights, readFileSync(rights, 'utf8').replace('package handbook', '# custom:\n#   withheld: true\npackage handbook'))
+        writeFileSync(rights, readFileSync(rights, 'utf8').replace('# custom:\n', '# custom:\n#   withheld: true\n'))
       })
       const site = await siteOf()
       const enough = { sub: 'm9', purpose: 'Preview' as const, facts: { 'vouched-by-member': true, 'is-who-it-is-for': true, 'applicant-hours': 2 } }
@@ -275,10 +277,10 @@ describe("the members service's decisions", () => {
       const { policies } = await import('@fairgarden/members/lib/policy-deliveries')
       vi.spyOn(policies, 'sourceFor').mockResolvedValue({ engine: 'bundle', source: readFileSync(since.FG_POLICY_BUNDLE), whole: () => readFileSync(since.FG_POLICY_WHOLE_BUNDLE), publicKey: since.FG_POLICY_PUBLIC_KEY })
       const after = (await policy.decideAdmission(site, enough))!
-      expect(after.requirements.filter(({ met }) => !met).map(({ words }) => words)).toEqual(['They help in the garden for at least ten hours.'])
+      expect(after.requirements.filter(({ met }) => !met).map(({ words }) => words)).toEqual([expect.stringMatching(/^Volunteer a few more hours first/)])
       const { pages } = await policy.policyForAnyone(site)
-      expect(pages.map(({ title }) => title)).toEqual(['Who may join', 'The application to join'])
-      expect(pages[0].words).toContain('for at least ten hours')
+      expect(pages.map(({ title }) => title)).toEqual(['Becoming a member', 'The membership application', 'Who looks over somebody who asks to join', 'What a newcomer is at first'])
+      expect(pages[0].words).toContain('is at least 10 hours')
       // What was closed to everybody since is given to nobody.
       expect(gunzipSync((await policy.bundleShared(site))!.file).toString('latin1')).not.toContain('come to every meeting')
     })

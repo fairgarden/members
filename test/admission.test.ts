@@ -53,7 +53,7 @@ describe('joining', () => {
     let env: Record<string, string>
     beforeAll(() => {
       // With no application of theirs: `applications.test.ts` is where there is one.
-      env = organization((documents) => rmSync(path.join(documents, 'membership'), { recursive: true }))
+      env = organization((documents) => rmSync(path.join(documents, 'executive/membership/membership-application'), { recursive: true }))
     })
 
     it('starts with asking, goes on as each thing is confirmed, and is done when they all are', async () => {
@@ -63,7 +63,7 @@ describe('joining', () => {
 
       const before = await standingOf(site, session('b1'), 'Preview', link.id)
       expect(before).toMatchObject({ allowed: false, canAsk: true, referrer: { sub: 'old' } })
-      expect(before.admission!.requirements.filter(({ met }) => met).map(({ id }) => id)).toEqual(['referred'])
+      expect(before.admission!.requirements.filter(({ met }) => met).map(({ id }) => id)).toEqual(['vouched'])
 
       await applyToJoin(TENANT, { sub: 'b1', email: 'b1@example.com', name: 'B', referral: link.id })
       // The link is theirs from then on, and goes on counting for them without it.

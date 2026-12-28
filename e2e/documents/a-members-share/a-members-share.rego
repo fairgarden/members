@@ -27,11 +27,11 @@
 #       - id: spare
 #         condition: {match: any, tests: [{fact: work-hours, compare: at-least, to: {number: 20}}, {fact: on-a-committee, is: true}]}
 #         reason: Each member gives 20 hours of other work, unless they are on a committee.
-package handbook.club.policies["a-members-share"]
+package handbook["maple-street-community-garden"].policies["a-members-share"]
 
 import rego.v1
 
-# Laid over examples/admission for the browser tests: a club that asks its
+# Laid over examples/admission for the browser tests: a garden that asks its
 # members for hours, and for something Members does not keep, much as the
 # procedure service writes it. See `E2E_POLICY_MORE` in serve.ts.
 

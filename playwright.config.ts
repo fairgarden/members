@@ -26,7 +26,7 @@ if (!process.env.NODE_OPTIONS?.includes(CLOCK)) process.env.NODE_OPTIONS = [proc
 const MEMBERS = 'http://localhost:3120'
 const MOCK_ID = 'http://localhost:3121'
 /** The same build, going by examples/admission: an organization's documents. */
-const CLUB = 'http://localhost:3122'
+const GARDEN = 'http://localhost:3122'
 /** The same again, with nobody in it yet, and procedure to bring its documents. */
 const STARTING = 'http://localhost:3123'
 const HELPED = 'http://localhost:3124'
@@ -55,7 +55,7 @@ export default defineConfig({
     {
       command: 'node e2e/mock-id.ts',
       url: `${MOCK_ID}/health`,
-      env: { MOCK_ID_PORT: '3121', MEMBERS_URL: MEMBERS, CLUB_URL: CLUB, STARTING_URL: STARTING, HELPED_URL: HELPED },
+      env: { MOCK_ID_PORT: '3121', MEMBERS_URL: MEMBERS, GARDEN_URL: GARDEN, STARTING_URL: STARTING, HELPED_URL: HELPED },
       reuseExistingServer: !process.env.CI,
     },
     {
@@ -73,22 +73,22 @@ export default defineConfig({
     },
     {
       command: 'node e2e/serve.ts',
-      url: CLUB,
+      url: GARDEN,
       timeout: 120_000,
       reuseExistingServer: !process.env.CI,
       env: {
         ...members,
         MEMBERS_PORT: '3122',
         // A service of its own to the mock id service, as its keys are.
-        FG_MEMBERS_CLIENT_ID: 'club',
-        FG_MEMBERS_URL: CLUB,
+        FG_MEMBERS_CLIENT_ID: 'garden',
+        FG_MEMBERS_URL: GARDEN,
         FG_MEMBERS_PROCEDURE_URL: `${MOCK_ID}/procedure`,
-        FG_MEMBERS_DATA_DIR: 'e2e/.club',
+        FG_MEMBERS_DATA_DIR: 'e2e/.garden',
         FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422',
         E2E_POLICY: 'examples/admission',
         // And shows its list of members to fewer than all of them.
         E2E_POLICY_MORE: 'e2e/documents',
-        // And has its garden from a land trust, with documents of its own.
+        // And has its land from a land trust, with documents of its own.
         E2E_POLICY_PARENT: 'e2e/land-trust',
         E2E_SKIP_BUILD: '1',
       },

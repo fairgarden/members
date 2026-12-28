@@ -14,7 +14,7 @@ import { atHome, join, MOCK_ID, share, signIn as signInOn, test as base, uniqueE
  * one.
  */
 
-const CLUB = 'http://localhost:3122'
+const GARDEN = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 
 /** With what a page threw while anybody was on it. */
@@ -106,13 +106,13 @@ test('signing out ends every copy of the session, and what was being typed elsew
 
 test('an application stays as it was written where the session ends meanwhile, and is handed in by whoever wrote it alone', async ({ browser, request }) => {
   const email = uniqueEmail('writes')
-  const page = await signIn(browser, email, { baseURL: CLUB })
-  const plain = await copyOf(browser, page, { baseURL: CLUB, javaScriptEnabled: false })
+  const page = await signIn(browser, email, { baseURL: GARDEN })
+  const plain = await copyOf(browser, page, { baseURL: GARDEN, javaScriptEnabled: false })
   for (const one of [page, plain]) {
     await one.goto('/join')
     await one.getByLabel('Why do you want to be a member?').fill('To grow food with my neighbors.')
   }
-  await tell(request, { sub: email, kind: 'sessions-ended', to: 'club' })
+  await tell(request, { sub: email, kind: 'sessions-ended', to: 'garden' })
   const handIn = (one: Page) => one.getByRole('button', { name: 'Hand In Your Application' }).click()
 
   await handIn(page)
@@ -153,10 +153,10 @@ test('what was written without JavaScript is a page back once they are signed in
   /** Somebody whose session was over as they handed in what they wrote. */
   const turnedAway = async () => {
     const email = uniqueEmail('plain')
-    const page = await signIn(browser, email, { baseURL: CLUB, javaScriptEnabled: false })
+    const page = await signIn(browser, email, { baseURL: GARDEN, javaScriptEnabled: false })
     await page.goto('/join')
     await why(page).fill('To grow food with my neighbors.')
-    await tell(request, { sub: email, kind: 'sessions-ended', to: 'club' })
+    await tell(request, { sub: email, kind: 'sessions-ended', to: 'garden' })
     await untilNextSecond()
     await page.getByRole('button', { name: 'Hand In Your Application' }).click()
     await expect(page).toHaveURL(MAY_BE_THERE)
@@ -188,7 +188,7 @@ test('what was written without JavaScript is a page back once they are signed in
 })
 
 test('what was written to join is still there after a look at something else', async ({ browser }) => {
-  const page = await signIn(browser, uniqueEmail('looks'), { baseURL: CLUB })
+  const page = await signIn(browser, uniqueEmail('looks'), { baseURL: GARDEN })
   await page.goto('/join')
   await page.getByLabel('Why do you want to be a member?').fill('To grow food with my neighbors.')
   await page.goto('/policy')
@@ -196,11 +196,11 @@ test('what was written to join is still there after a look at something else', a
   await expect(page.getByLabel('Why do you want to be a member?')).toHaveValue('To grow food with my neighbors.')
 })
 
-/** Somebody the club has already. */
+/** Somebody the garden has already. */
 const add = (sub: string, name: string, ...roles: string[]) =>
   execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', sub, '--email', sub, '--name', name, ...roles.flatMap((role) => ['--role', role])], {
     cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
+    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
     stdio: 'ignore',
   })
 
@@ -210,7 +210,7 @@ test('what whoever lets people in is writing stays, on each of their forms, as t
   add(officer, 'Olive', 'officer')
   await query("insert into members_applications (tenant, sub, email, name) values ('localhost', $1, $1, 'Kim Reed')", [asks])
   const [{ id }] = await query("insert into members_roll (tenant, name, email) values ('localhost', 'Ren Poe', $1) returning id", [listed])
-  const page = await signIn(browser, officer, { baseURL: CLUB })
+  const page = await signIn(browser, officer, { baseURL: GARDEN })
   const forms = [
     { where: `/applicants/${encodeURIComponent(asks)}`, boxes: { 'The hours they have helped in the garden': '1' }, button: 'Save' },
     { where: `/roll/${id}`, boxes: { Name: 'Ren Poe-Lind' }, button: 'Save' },
@@ -224,7 +224,7 @@ test('what whoever lets people in is writing stays, on each of their forms, as t
       // Else the browser has it from then on, for whoever is next at it.
       expect(await box.evaluate((input: HTMLInputElement) => input.autocomplete || input.form!.autocomplete)).toBe('off')
     }
-    await tell(request, { sub: officer, kind: 'sessions-ended', to: 'club' })
+    await tell(request, { sub: officer, kind: 'sessions-ended', to: 'garden' })
     await page.getByRole('button', { name: button, exact: true }).click()
     const said = page.getByRole('alert').filter({ hasText: SIGNED_OUT })
     await expect(said).toBeVisible()
@@ -237,7 +237,7 @@ test('what whoever lets people in is writing stays, on each of their forms, as t
     await expect(said).toHaveCount(0)
 
     // Without JavaScript, a page back once they are signed in again.
-    const plain = await signIn(browser, officer, { baseURL: CLUB, javaScriptEnabled: false })
+    const plain = await signIn(browser, officer, { baseURL: GARDEN, javaScriptEnabled: false })
     await plain.goto(where)
     for (const [label, typed] of Object.entries(boxes)) await plain.getByRole('textbox', { name: label }).fill(`${typed}2`)
     await plain.context().clearCookies({ name: 'fg_members_session' })
@@ -257,8 +257,8 @@ test('nobody is let in with an address that is not proven to be theirs any more,
   const [officer, asks] = [uniqueEmail('keeper'), uniqueEmail('asks')]
   add(officer, 'Olive', 'officer')
   await query("insert into members_applications (tenant, sub, email, name, referred_by) values ('localhost', $1, $1, 'Lou Reed', $2)", [asks, officer])
-  const told = (claims: Record<string, string | boolean | null>) => tell(request, { sub: asks, kind: 'claims-changed', to: 'club', claims })
-  const page = await signIn(browser, officer, { baseURL: CLUB }, '/')
+  const told = (claims: Record<string, string | boolean | null>) => tell(request, { sub: asks, kind: 'claims-changed', to: 'garden', claims })
+  const page = await signIn(browser, officer, { baseURL: GARDEN }, '/')
   await told({ email: null, email_verified: false })
   const where = `/applicants/${encodeURIComponent(asks)}`
   await page.goto(where)
@@ -287,9 +287,9 @@ test('a button leads back to its page once they have signed in again', async ({ 
   const officer = uniqueEmail('keeper')
   add(officer, 'Olive', 'officer')
   for (const javaScriptEnabled of [true, false]) {
-    const page = await signIn(browser, officer, { baseURL: CLUB, javaScriptEnabled })
+    const page = await signIn(browser, officer, { baseURL: GARDEN, javaScriptEnabled })
     await page.goto('/referrals')
-    await tell(request, { sub: officer, kind: 'sessions-ended', to: 'club' })
+    await tell(request, { sub: officer, kind: 'sessions-ended', to: 'garden' })
     await page.getByRole('button', { name: 'Create a Referral Link' }).click()
     await expect(page.getByText("You're signed out.")).toBeVisible()
     await expect(page.getByText('Nothing was changed. Sign in again.')).toBeVisible()
@@ -453,8 +453,8 @@ test('nobody is told a word of a member’s who is not signed in as one', async 
   const name = `Quentin Medlar ${randomUUID().replace(/[^a-f]/g, '')}`
   add(email, name)
   add(officer, `Olive ${name}`, 'officer', 'Treasurer')
-  const member = await signIn(browser, email, { baseURL: CLUB })
-  await tell(member.request, { sub: email, kind: 'claims-changed', to: 'club', claims: { name, nickname: name, preferred_username: null, phone_number_shown: '555 0142' } })
+  const member = await signIn(browser, email, { baseURL: GARDEN })
+  await tell(member.request, { sub: email, kind: 'claims-changed', to: 'garden', claims: { name, nickname: name, preferred_username: null, phone_number_shown: '555 0142' } })
   const [entry, reminder] = [randomUUID(), randomUUID()]
   const day = dayNow()
   await query("insert into members_hours (tenant, id, sub, day, minutes, kind, what) values ('localhost', $1, $2, $3, 95, 'work', 'Pruned by moonlight')", [entry, email, day])
@@ -463,14 +463,14 @@ test('nobody is told a word of a member’s who is not signed in as one', async 
   const words = [name, 'Pruned by moonlight', 'The brass box by the gate', 'Grows quinces by the wall', '555 0142']
   const [{ id }] = await query('select id from members_members where sub = $1', [email])
 
-  const over = await copyOf(browser, member, { baseURL: CLUB })
+  const over = await copyOf(browser, member, { baseURL: GARDEN })
   await over.goto('/hours')
   // Whose session is over is nobody: here since they signed out in another browser.
-  expect((await (await copyOf(browser, member, { baseURL: CLUB })).request.post('/auth/logout', { maxRedirects: 0 })).status()).toBe(303)
-  const guest = await signIn(browser, uniqueEmail('guest'), { baseURL: CLUB })
-  const nobody = await playwright.request.newContext({ baseURL: CLUB })
-  const reader = await signIn(browser, email, { baseURL: CLUB })
-  const keeper = await signIn(browser, officer, { baseURL: CLUB })
+  expect((await (await copyOf(browser, member, { baseURL: GARDEN })).request.post('/auth/logout', { maxRedirects: 0 })).status()).toBe(303)
+  const guest = await signIn(browser, uniqueEmail('guest'), { baseURL: GARDEN })
+  const nobody = await playwright.request.newContext({ baseURL: GARDEN })
+  const reader = await signIn(browser, email, { baseURL: GARDEN })
+  const keeper = await signIn(browser, officer, { baseURL: GARDEN })
 
   const stands = { id, 'entry/id': entry, name: 'current', part: '1', year: String(yearNow()), day, about: 'dues', username: id, locale: 'en' }
   const said = async (request: APIRequestContext, address: string) => {

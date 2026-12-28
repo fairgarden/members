@@ -1,5 +1,6 @@
 {
   "metadata": {
     "organization": "Example Land Trust"
-  }
+  },
+  "roots": ["handbook/land-trust"]
 }

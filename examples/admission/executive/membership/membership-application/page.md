@@ -1,4 +1,4 @@
-# The application to join
+# Policy 1.1: The membership application
 
 Thank you for wanting to join. Living near the garden is **not** needed.
 
@@ -18,3 +18,7 @@ What members agree to
 
 - I understand that members come to the meeting each month.
   (has to be agreed to)
+
+---
+
+[Comments on it, which are not binding](./comments.md)

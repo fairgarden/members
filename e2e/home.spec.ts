@@ -9,7 +9,7 @@ import { LANGUAGE_TAGS } from '../lib/languages.ts'
 import { arrived, atHome, goRefer, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 
 /** One with documents, that ask for hours and dues, and with procedure beside it; the one the tests begin at has neither. */
-const CLUB = 'http://localhost:3122'
+const GARDEN = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 const YEAR = yearNow()
 const MONTH = new Date().getUTCMonth() + 1
@@ -18,7 +18,7 @@ const TODAY = dayNow()
 const add = (email: string, name: string, ...roles: string[]) =>
   execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', name, ...roles.flatMap((role) => ['--role', role])], {
     cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
+    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
     stdio: 'ignore',
   })
 const queryAt = (port: string) => async (text: string, values: unknown[] = []) => {
@@ -36,7 +36,7 @@ const nameOf = (email: string) => `Member ${email.split('@')[0]}`
 const log = (email: string, what: string, { day = TODAY, minutes = 90, at = query }: { day?: string; minutes?: number; at?: typeof query } = {}) =>
   at(`insert into members_hours (tenant, id, sub, day, minutes, kind, what) values ('localhost', $1, $2, $3, $4, 'work', $5)`, [randomUUID(), email, day, minutes, what])
 const somebody = async (browser: Browser, email: string, options: BrowserContextOptions = {}) => {
-  const page = await (await browser.newContext({ baseURL: CLUB, ...options })).newPage()
+  const page = await (await browser.newContext({ baseURL: GARDEN, ...options })).newPage()
   await signIn(page, email)
   return page
 }
@@ -84,7 +84,7 @@ const isLargeEnough = (way: Locator) =>
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 test.describe('the first page', () => {
-  test.use({ baseURL: CLUB })
+  test.use({ baseURL: GARDEN })
 
   test('asks nothing of somebody new, and tells them of nothing they lack', async ({ page }) => {
     const email = uniqueEmail('new')
@@ -429,7 +429,7 @@ test.describe('the first page', () => {
     const page = await somebody(browser, ana)
     const nothing = async () => {
       // Neither what is read nor what the page is made of, as it comes at first and as a browser asks for it later.
-      const all = await Promise.all(['', '/events', '/events/activity'].flatMap((place) => ([{}, { rsc: '1' }] as Record<string, string>[]).map((headers) => page.request.get(`${CLUB}${place}`, { headers }).then((answer) => answer.text()))))
+      const all = await Promise.all(['', '/events', '/events/activity'].flatMap((place) => ([{}, { rsc: '1' }] as Record<string, string>[]).map((headers) => page.request.get(`${GARDEN}${place}`, { headers }).then((answer) => answer.text()))))
       for (const said of all) for (const theirs of [nameOf(bo), words, bo]) expect(said).not.toContain(theirs)
     }
     await nothing()
@@ -630,7 +630,7 @@ test.describe('the first page', () => {
     for (const month of [1, 2, 3]) if (`${YEAR}-0${month}-02` <= TODAY) await log(email, 'Swept', { day: `${YEAR}-0${month}-02` })
     await log(email, 'Swept the path')
     await query(`insert into members_reminders (tenant, sub, about, year, words, line, sent_by) values ('localhost', $1, 'dues', $2, 'gentle', 'See you Sunday', $1)`, [email, YEAR])
-    const context = await browser.newContext({ baseURL: CLUB })
+    const context = await browser.newContext({ baseURL: GARDEN })
     const page = await context.newPage()
     await signIn(page, email)
     const tops = (of: Page) =>
@@ -688,7 +688,7 @@ test.describe('the first page', () => {
 })
 
 test.describe('around the page', () => {
-  test.use({ baseURL: CLUB })
+  test.use({ baseURL: GARDEN })
 
   test('there is a way to log hours in the bar over every page, for whoever may, with its name to hear and to see', async ({ page }) => {
     const email = uniqueEmail('pencil')
@@ -1033,7 +1033,7 @@ test.describe('the id service hears that somebody joins', () => {
     // What the application would do, without going through all of it: they asked, and look at their page.
     await query(`insert into members_applications (tenant, sub, email, name) values ('localhost', $1, $1, $2)`, [asks, nameOf(asks)])
     await page.goto('/')
-    await expect.poll(() => heard(page, asks)).toEqual(['club'])
+    await expect.poll(() => heard(page, asks)).toEqual(['garden'])
     await other.goto('/')
     expect(await heard(page, reads)).toEqual([])
   })
@@ -1042,7 +1042,7 @@ test.describe('the id service hears that somebody joins', () => {
     const email = uniqueEmail('before')
     add(email, nameOf(email))
     const page = await somebody(browser, email)
-    await expect.poll(() => heard(page, email)).toEqual(['club'])
+    await expect.poll(() => heard(page, email)).toEqual(['garden'])
   })
 
   test('or doesn’t, being away, and nobody waits for it or hears of it', async ({ page }) => {

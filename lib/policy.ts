@@ -617,7 +617,7 @@ export const renewalSaid = async (site: Site): Promise<string[]> =>
     return [...new Set(ownAsks(disclosed, isParents, STANDARDS.renewal, site.tenant).own.flatMap(({ requirements }) => requirements).flatMap(({ reason }) => reason ?? []))]
   })) ?? []
 
-/** A position or a committee as the documents have one: `handbook.club.positions.treasurer`, called by its title. */
+/** A position or a committee as the documents have one: `handbook.elm-street.positions.treasurer`, called by its title. */
 const HELD = /\.(?:positions|committees)\.[^.]+$/
 
 /** Whether a package is for one tenant, where the documents have several organizations' side by side, each under a name of its own. */

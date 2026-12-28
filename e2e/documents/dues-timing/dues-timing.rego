@@ -6,11 +6,11 @@
 #       - {id: days-since-joining, type: number, label: the days since they joined, unit: days}
 #     requirements:
 #       - {id: month, condition: {match: all, tests: [{fact: days-since-joining, compare: at-least, to: {number: 30}}]}, reason: Dues are due 30 days after joining.}
-package handbook.club.policies["dues-timing"]
+package handbook["maple-street-community-garden"].policies["dues-timing"]
 
 import rego.v1
 
-# Laid over examples/admission for the browser tests: a club with dues, much as
+# Laid over examples/admission for the browser tests: a garden with dues, much as
 # the procedure service writes them. See `E2E_POLICY_MORE` in serve.ts.
 
 # METADATA

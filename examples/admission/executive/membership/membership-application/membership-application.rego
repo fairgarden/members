@@ -1,12 +1,18 @@
 # METADATA
-# title: "The application to join"
+# title: "The membership application"
+# description: >-
+#   Everybody who wants to join is asked the same things,
+#   and knows what they agree to.
 # related_resources:
 #   - ref: "file://./page.md"
 #     description: "The words it is read from, as adopted: binding"
+#   - ref: "file://./comments.md#the-membership-application"
+#     description: "How it reads them, and why: not binding"
 # custom:
 #   policy:
-#     id: "application"
-#     title: "The application to join"
+#     id: "membership-application"
+#     title: "The membership application"
+#     comments: "file://./comments.md#the-membership-application"
 #     kind: "statement"
 #     topic: "membership"
 #     terms:
@@ -51,13 +57,12 @@
 #         label: "I understand that members come to the meeting each month."
 #         type: "question"
 #         value: "agree"
-#     standard: "membership.fairgarden.org/policies/application"
-package handbook.club.policies.application
+package handbook["maple-street-community-garden"].policies["membership-application"]
 
 import rego.v1
 
 # METADATA
-# title: "The application to join"
+# title: "The membership application"
 # description: >-
 #   Thank you for wanting to join. Living near the garden is **not** needed.
 #

@@ -7,17 +7,17 @@ import { AS_OF } from '../test/helpers/clock.ts'
 import { arrived, atHome, signIn, test, uniqueEmail } from './people'
 
 /** Going by documents that have dues, kept by a treasurer, and that ask things of good standing: see e2e/documents. */
-const CLUB = 'http://localhost:3122'
+const GARDEN = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 const DATABASE = '30422'
 const YEAR = yearNow()
 const MONTH = new Date().getUTCMonth() + 1
 
-/** Somebody the club has already. */
+/** Somebody the garden has already. */
 const add = (email: string, ...roles: string[]) =>
   execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', nameOf(email), ...roles.flatMap((role) => ['--role', role])], {
     cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.club', FG_MEMBERS_EMBEDDED_DATABASE_PORT: DATABASE },
+    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: DATABASE },
     stdio: 'ignore',
   })
 const query = async (text: string, values: unknown[] = []) => {
@@ -37,17 +37,17 @@ const LAST_YEAR = { [AS_OF]: String(Date.UTC(YEAR - 1, 11, 31, 23, 50) - Date.no
 const recorded = (email: string, state: string, by: string, how: string | null = null) =>
   query(`insert into members_dues (tenant, sub, year, nth, state, amount, thousandths, currency, day, how, recorded_by) values ('localhost', $1, $2, 1, $3, '$20', 20000, 'USD', current_date, $4, $5)`, [email, YEAR, state, how, by])
 const somebody = async (browser: Browser, email: string, options: BrowserContextOptions = {}) => {
-  const page = await (await browser.newContext({ baseURL: CLUB, ...options })).newPage()
+  const page = await (await browser.newContext({ baseURL: GARDEN, ...options })).newPage()
   await signIn(page, email)
   return page
 }
 const sections = (page: Page) => page.locator('main')
-/** Not a word of what the club owes the land trust that it has its garden from: see e2e/land-trust. */
+/** Not a word of what the garden owes the land trust that it has its land from: see e2e/land-trust. */
 const LICENSE = /licen[sc]e|land trust|\$100/i
 /** A question that is picked from is there twice, one of them for a browser without JavaScript: whichever is seen. */
 const shown = (page: Page, says: string) => page.getByText(says).filter({ visible: true }).first()
 
-test.use({ baseURL: CLUB })
+test.use({ baseURL: GARDEN })
 
 test.describe('dues', () => {
   test('are shown to their member and to whoever keeps the record, and to nobody else', async ({ browser }) => {
@@ -65,7 +65,7 @@ test.describe('dues', () => {
     const secrets = /receipt 7731|between jobs/
 
     // Nobody signed in, and somebody who is no member.
-    const guest = await (await browser.newContext({ baseURL: CLUB })).newPage()
+    const guest = await (await browser.newContext({ baseURL: GARDEN })).newPage()
     for (const place of ['/dues', ...places]) {
       await guest.goto(place)
       await expect(guest).toHaveURL(new RegExp('localhost:3121'))
@@ -352,7 +352,7 @@ test.describe('dues', () => {
     expect(await query(`select way, kept->'yearly' as yearly from members_dues_ways where sub = $1`, [ana])).toEqual([{ way: 'yearly', yearly: 15_000 }])
   })
 
-  test('are the club’s own, and nothing of what it owes the land trust that it has its garden from', async ({ browser }) => {
+  test('are the garden’s own, and nothing of what it owes the land trust that it has its land from', async ({ browser }) => {
     const [ana, both] = [uniqueEmail('owes'), uniqueEmail('looksafter')]
     add(ana)
     add(both, 'Officer', 'Treasurer')

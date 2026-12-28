@@ -10,8 +10,8 @@ package handbook["land-trust"].policies["renewing-a-license"]
 
 import rego.v1
 
-# The land trust that the club of the browser tests has its garden from, and
-# what the club owes it for that: nothing that any member of it does. See
+# The land trust that the garden of the browser tests has its land from, and
+# what the garden owes it for that: nothing that any member of it does. See
 # `E2E_POLICY_PARENT` in serve.ts.
 
 # METADATA

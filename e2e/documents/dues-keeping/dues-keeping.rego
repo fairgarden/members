@@ -1,10 +1,10 @@
 # METADATA
 # title: Who keeps the dues
-package handbook.club.policies["dues-keeping"]
+package handbook["maple-street-community-garden"].policies["dues-keeping"]
 
 import rego.v1
 
-# Laid over examples/admission for the browser tests: a club with dues, much as
+# Laid over examples/admission for the browser tests: a garden with dues, much as
 # the procedure service writes them. See `E2E_POLICY_MORE` in serve.ts.
 
 # METADATA

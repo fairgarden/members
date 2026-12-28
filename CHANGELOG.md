@@ -2,6 +2,8 @@
 
 ## 0.1.0-alpha.7
 
+- `examples/admission` is a community garden's, written from procedure's checklist, so it is what an organization gets there, and builds beside procedure's own rules ([#34](https://github.com/fairgarden/members/pull/34))
+
 ## 0.1.0-alpha.6
 
 - A member list, for every member in good standing. Everybody in good standing is on it, existing members included, as soon as this is deployed: by the name their account goes by, and nothing else until they choose to show more. It can be narrowed by name, or by a role or skill somebody shows. Whoever lets people in also sees everyone's roles, when they joined and how their membership stands, with those that are lapsed or suspended apart. Migration `0013_profiles` adds the columns for it ([#32](https://github.com/fairgarden/members/pull/32))

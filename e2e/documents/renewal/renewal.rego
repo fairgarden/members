@@ -6,11 +6,11 @@
 #       - {id: days-before-expiry, type: number, label: the days before it ends, unit: days}
 #     requirements:
 #       - {id: notice, condition: {match: all, tests: [{fact: days-before-expiry, compare: at-least, to: {number: 30}}]}, reason: A membership is renewed at least 30 days before it ends.}
-package handbook.club.policies["renewal"]
+package handbook["maple-street-community-garden"].policies["renewal"]
 
 import rego.v1
 
-# Laid over examples/admission for the browser tests: a club with dues, much as
+# Laid over examples/admission for the browser tests: a garden with dues, much as
 # the procedure service writes them. See `E2E_POLICY_MORE` in serve.ts.
 
 # METADATA
