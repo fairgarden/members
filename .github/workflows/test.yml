@@ -126,9 +126,9 @@ jobs:
           - { name: part 1 of 3, report: '1', args: --shard=1/3 }
           - { name: part 2 of 3, report: '2', args: --shard=2/3 }
           - { name: part 3 of 3, report: '3', args: --shard=3/3 }
-          - { name: January 5, report: january, day: January 5 }
-          - { name: October 31, report: october, day: October 31 }
-          - { name: December 31, report: december, day: late on December 31 in America }
+          - { name: as if on January 5, report: january, day: January 5 }
+          - { name: as if on October 31, report: october, day: October 31 }
+          - { name: as if late on December 31, report: december, day: late on December 31 in America }
     steps:
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
