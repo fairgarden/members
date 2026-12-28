@@ -17,7 +17,7 @@ import { MOMENTS, ORDINARY, SHIFT } from './test/helpers/clock.ts'
  * the month and the year.
  */
 
-const { at, zone } = MOMENTS[process.env.E2E_DAY ?? ORDINARY]
+const { at, zone } = MOMENTS[process.env.E2E_DAY || ORDINARY]
 // Worked out once, by the first of the processes that read this. The servers, the databases in them and the tests are set ahead as they start; the browser is by e2e/people.ts.
 process.env[SHIFT] ??= String(Date.parse(at) - Date.now())
 const CLOCK = `--import=${pathToFileURL(path.join(import.meta.dirname, 'test/helpers/clock.ts'))}`
