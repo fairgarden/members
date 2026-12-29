@@ -34,3 +34,8 @@ The same build also runs on port 3122 going by `examples/admission`, as a deploy
 goes by an organization's documents, for the tests of joining by them: asking,
 an officer confirming each thing, referrals from active members, probation, and the
 application. `e2e/mock-procedure.ts` is a procedure for it to send changes to that form to.
+
+On GitHub the service is built once, by `pnpm test:e2e:build`, and the browser tests
+run in six parts at the same time, each with that build and `E2E_SKIP_BUILD=1`: three for
+the ordinary day, and one for each of the others, which is what `pnpm test:e2e` runs when
+it's told only an `E2E_DAY`.

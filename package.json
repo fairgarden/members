@@ -38,6 +38,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "node e2e/run.ts",
+    "test:e2e:build": "node e2e/build.ts",
     "policy:test": "fg-policy test --dir examples/admission",
     "policy:log": "node lib/cli.ts policy log",
     "members": "node lib/cli.ts members",

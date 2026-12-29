@@ -13,6 +13,7 @@ import path from 'node:path'
  * lay over them, and `E2E_POLICY_PARENT` those of an organization that it is
  * under.
  * `E2E_SKIP_BUILD=1` serves the build another server here already made.
+ * `E2E_ONLY_BUILD=1` stops at the build: see `build.ts`.
  */
 
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -45,6 +46,7 @@ if (process.env.E2E_POLICY) {
 
 const next = path.join(ROOT, 'node_modules', '.bin', 'next')
 if (!dev && process.env.E2E_SKIP_BUILD !== '1') run(next, ['build'])
+if (process.env.E2E_ONLY_BUILD === '1') process.exit(0)
 
 const server = spawn(next, [dev ? 'dev' : 'start', '-p', PORT], {
   cwd: ROOT,
