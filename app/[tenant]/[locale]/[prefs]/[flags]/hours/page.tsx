@@ -8,6 +8,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** A member's volunteer hours this year. */
-export default function ThisYearPage({ params }: PageProps) {
-  return <HoursPage params={params} />
+export default function ThisYearPage({ params, searchParams }: PageProps) {
+  return <HoursPage params={params} searchParams={searchParams} />
 }

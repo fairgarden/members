@@ -1,11 +1,10 @@
-import { Field, FieldDescription, FieldLabel } from '@fairgarden/design/forms/field'
-import { Input } from '@fairgarden/design/forms/input'
 import { Radio } from '@fairgarden/design/forms/radio'
-import { RadioGroup } from '@fairgarden/design/forms/radio-group'
 import type from '@fairgarden/design/utils/type.module.css'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleApplicants } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/applicants/_locales'
+import { boxOfFact } from '@fairgarden/members/lib/admission'
 import type { AskedFact, Facts } from '@fairgarden/members/lib/policy'
+import { KeptField, KeptRadioGroup } from './KeptForm'
 import styles from './fact-fields.module.css'
 
 /** Said of somebody partway through a sentence, in the documents: at the start of one here. */
@@ -20,12 +19,12 @@ function OneOf({ fact: { id, label, help }, under, value, children }: { fact: As
       <p id={`fact-${id}`} dir="auto" className={type.typeFieldLabel} hidden={under !== undefined && bare(under) === bare(label)}>
         {asLabel(label)}
       </p>
-      <RadioGroup className={styles.beside} name={`fact.${id}`} aria-labelledby={`fact-${id}`} defaultValue={value}>
+      <KeptRadioGroup className={styles.beside} name={boxOfFact(id)} aria-labelledby={`fact-${id}`} defaultValue={value}>
         {children}
         <Radio value="">
           <LocaleApplicants.NotKnownYet />
         </Radio>
-      </RadioGroup>
+      </KeptRadioGroup>
       {help ? (
         <p dir="auto" className={`${type.typeCaption} ${styles.note}`}>
           {help}
@@ -66,17 +65,17 @@ export function FactFields({ facts, values, under }: { facts: readonly AskedFact
       )
     }
     return (
-      <Field key={fact.id} name={`fact.${fact.id}`}>
-        <FieldLabel>
-          <span dir="auto">{asLabel(fact.label)}</span>
-        </FieldLabel>
-        <Input chars={10} inputMode="decimal" suffix={fact.unit} defaultValue={typeof value === 'number' ? String(value) : ''} />
-        {fact.help ? (
-          <FieldDescription>
-            <span dir="auto">{fact.help}</span>
-          </FieldDescription>
-        ) : null}
-      </Field>
+      <KeptField
+        key={fact.id}
+        name={boxOfFact(fact.id)}
+        label={<span dir="auto">{asLabel(fact.label)}</span>}
+        note={fact.help ? <span dir="auto">{fact.help}</span> : undefined}
+        chars={10}
+        inputMode="decimal"
+        suffix={fact.unit}
+        defaultValue={typeof value === 'number' ? String(value) : ''}
+        says={{ unread: <LocaleApplicants.NumberUnread /> }}
+      />
     )
   })
 }

@@ -43,6 +43,8 @@ export interface Config {
 }
 
 export const env = (name: string): string | undefined => process.env[name]?.trim() || undefined
+/** A preview is not the site, and may share its database and its id service with it: what is to be told, handed over or put in step, the site does. One that migrates has a database of its own. */
+export const speaksForSite = (): boolean => env('VERCEL_ENV') !== 'preview' || env('FG_MIGRATE') === 'build'
 export const trimSlash = (value: string) => value.replace(/\/+$/, '')
 
 /** One app a monolith mounts, as `MONOLITH_APPS` describes it. */
@@ -50,6 +52,8 @@ export interface MountedApp {
   mount: string
   /** Whether its routes sit under a tenant segment, so a preview has the tenant after its mount. */
   tenant?: boolean
+  /** What its package.json says of it: here, whether it signs in with the id service, and as whom. */
+  fairgarden?: { idClient?: { clientId?: string } }
 }
 
 /**

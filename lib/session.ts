@@ -3,6 +3,7 @@ import { EncryptJWT, jwtDecrypt, type JWTPayload } from 'jose'
 import { cookies } from 'next/headers'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
+import { FLOW_MINUTES, isOwnPath, WHEN } from './flow-state.ts'
 import { withoutValues } from './log.ts'
 import type { Member } from './members.ts'
 import { asOfNow } from './people.ts'
@@ -19,7 +20,11 @@ import type { Site } from './site.ts'
  * least of all.
  */
 
-const COOKIES = { session: 'fg_members_session', flow: 'fg_members_flow', wanted: 'fg_members_wanted' } as const
+const COOKIES = { session: 'fg_members_session', wanted: 'fg_members_wanted' } as const
+/** Each tab that signs in has a cookie of its own, by the start of the `state` it is sent out with. */
+const FLOW = 'fg_members_flow_'
+/** That somebody came back signed in, a moment ago. It is no secret, and says nothing else. */
+const CAME = 'fg_members_came'
 interface Sealed {
   session: Session
   flow: Flow
@@ -46,14 +51,14 @@ export interface Session extends Shared {
   toldAt?: number
 }
 
+/** A sign-in under way in one tab. The page it is for is in its `state`: see `stateFor`. */
 export interface Flow {
   tenant: string
   verifier: string
   state: string
   nonce: string
-  returnTo: string
-  /** What was asked for. Missing in one of the release before. */
-  scope?: string[]
+  /** What was asked for. */
+  scope: string[]
   /** What was asked, where it was not to sign in: only what to show the other members. From here alone, and never from what the browser brings back. */
   asks?: 'shown'
   /** The language of the page they left for that, to come back to. */
@@ -62,7 +67,7 @@ export interface Flow {
   met?: string
 }
 
-/** The page somebody was on the way to as a sign-in of theirs came to nothing. */
+/** The page somebody was on, or on the way to, as their session was over or a sign-in came to nothing: for them to go on to as they try again. */
 interface Wanted {
   tenant: string
   page: string
@@ -88,8 +93,8 @@ const seal = (kind: Kind, payload: JWTPayload, expires: string) =>
 
 // Sealed with the newest key; opened with whichever still works, so a cookie
 // sealed before a rotation outlives it. One made on another site is none here.
-const open = async <Of extends Kind>(site: Site, kind: Of): Promise<Sealed[Of] | undefined> => {
-  const value = (await cookies()).get(COOKIES[kind])?.value
+const open = async <Of extends Kind>(site: Site, kind: Of, name: string): Promise<Sealed[Of] | undefined> => {
+  const value = (await cookies()).get(name)?.value
   if (!value) return undefined
   for (const key of getConfig().sessionKeys) {
     try {
@@ -118,6 +123,8 @@ export interface Known {
   session?: Session
   /** The member it is of, where they are one. */
   member?: Member
+  /** There is a session, and it is over: whoever has it is nobody until they sign in again. */
+  over?: true
 }
 
 /**
@@ -126,12 +133,12 @@ export interface Known {
  * be looked up it throws, and nobody is taken for either.
  */
 export const knownSession = async (site: Site): Promise<Known> => {
-  const session = await open(site, 'session')
+  const session = await open(site, 'session', COOKIES.session)
   if (!session) return {}
   return (
     (await asOfNow(session).catch((error: unknown) => {
       throw withoutValues(error)
-    })) ?? {}
+    })) ?? { over: true }
   )
 }
 
@@ -171,7 +178,7 @@ export const startSession = async (site: Site, session: Omit<Session, 'tenant' |
  * signed out whether or not the copies could be.
  */
 export const endSession = async (site: Site): Promise<Session | undefined> => {
-  const session = await open(site, 'session')
+  const session = await open(site, 'session', COOKIES.session)
   ;(await cookies()).delete({ name: COOKIES.session, path: cookiePath(site) })
   if (session?.jti) {
     try {
@@ -183,22 +190,73 @@ export const endSession = async (site: Site): Promise<Session | undefined> => {
   return session
 }
 
+/** How many tabs can be signing in at once. A browser keeps only so much for a site, and opens all of them again in the morning. */
+const MOST_FLOWS = 5
+const flowCookie = (state: string) => `${FLOW}${state.slice(0, WHEN + 4)}`
+
 export const saveFlow = async (site: Site, flow: Omit<Flow, 'tenant'>) => {
-  ;(await cookies()).set(COOKIES.flow, await seal('flow', { ...flow, tenant: site.tenant }, '10m'), {
-    ...cookieOptions(site),
-    maxAge: 10 * 60,
-  })
+  const store = await cookies()
+  const others = store.getAll().map(({ name }) => name).filter((name) => name.startsWith(FLOW)).sort()
+  for (const name of others.slice(0, Math.max(0, others.length + 1 - MOST_FLOWS))) store.delete({ name, path: cookiePath(site) })
+  store.set(flowCookie(flow.state), await seal('flow', { ...flow, tenant: site.tenant }, `${FLOW_MINUTES}m`), { ...cookieOptions(site), maxAge: FLOW_MINUTES * 60 })
 }
 
-export const takeFlow = async (site: Site): Promise<Flow | undefined> => {
-  const flow = await open(site, 'flow')
-  ;(await cookies()).delete({ name: COOKIES.flow, path: cookiePath(site) })
-  return flow
+/** The sign-in that somebody is back from, by the `state` they came with: no other tab's. */
+export const takeFlow = async (site: Site, state: string): Promise<Flow | undefined> => {
+  if (!/^[\w-]+(?:\.[\w-]*)?$/.test(state)) return undefined
+  const name = flowCookie(state)
+  const flow = await open(site, 'flow', name)
+  ;(await cookies()).delete({ name, path: cookiePath(site) })
+  return flow?.state === state ? flow : undefined
 }
+
+/*
+ * Whoever is not signed in is sent to the id service at once, which sends
+ * whoever is signed in there back at once. With a session that a browser does
+ * not keep, or that is over as it begins, that would go round for ever. So for
+ * a minute there is a cookie that says they came back: whoever is here again by
+ * then without a session is told so, and not sent.
+ */
+const CAME_SECONDS = 60
+export const saveCame = async (site: Site) => {
+  ;(await cookies()).set(CAME, '1', { ...cookieOptions(site), maxAge: CAME_SECONDS })
+}
+export const hasJustCome = async (): Promise<boolean> => (await cookies()).get(CAME) !== undefined
+export const forgetCame = async (site: Site) => {
+  ;(await cookies()).delete({ name: CAME, path: cookiePath(site) })
+}
+
+const WANTED_MINUTES = 60
 
 /** For the next sign-in to go on to, from a page that says what became of this one. */
 export const saveWanted = async (site: Site, page: string) => {
-  ;(await cookies()).set(COOKIES.wanted, await seal('wanted', { page, tenant: site.tenant }, '10m'), { ...cookieOptions(site), maxAge: 10 * 60 })
+  ;(await cookies()).set(COOKIES.wanted, await seal('wanted', { page, tenant: site.tenant }, `${WANTED_MINUTES}m`), { ...cookieOptions(site), maxAge: WANTED_MINUTES * 60 })
 }
 
-export const wantedPage = async (site: Site): Promise<string | undefined> => (await open(site, 'wanted'))?.page
+/** The page to try again: whoever that was in this browser, it is only where they were going. */
+export const wantedPage = async (site: Site): Promise<string | undefined> => {
+  const wanted = await open(site, 'wanted', COOKIES.wanted)
+  return wanted && isOwnPath(wanted.page) ? wanted.page : undefined
+}
+
+export const forgetWanted = async (site: Site) => {
+  ;(await cookies()).delete({ name: COOKIES.wanted, path: cookiePath(site) })
+}
+
+/** Signing in for a page did not work: it is kept, for them to try again. */
+export const keepForAgain = async (site: Site, page: string) => {
+  if (page === '/') await forgetWanted(site)
+  else await saveWanted(site, page)
+}
+
+/**
+ * Whether somebody opened a page, which is all that a sign-in begins with: not
+ * a script that fetches one, nor a browser that has one ready in case. A
+ * browser says so itself, and one that says nothing of it is taken at its
+ * request.
+ */
+export const isOpened = ({ method, headers }: Request): boolean => {
+  const isOr = (name: string, value: string) => (headers.get(name) ?? value) === value
+  const isAhead = /prefetch|prerender/.test(`${headers.get('sec-purpose')} ${headers.get('purpose')}`)
+  return method === 'GET' && isOr('sec-fetch-mode', 'navigate') && isOr('sec-fetch-dest', 'document') && !headers.has('rsc') && !isAhead
+}

@@ -38,6 +38,8 @@ export interface Site {
   basePath: string
   /** The id service's issuer for this tenant, which members signs in with. */
   issuer: string
+  /** Which version of the organization's documents something is held against, where that is still to be had: see `policyAt`. Otherwise it is the one in force. */
+  documents?: string
 }
 
 type Headers = { get(name: string): string | null } | IncomingHttpHeaders

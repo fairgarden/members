@@ -7,17 +7,17 @@ import { everybodysDues } from '@fairgarden/members/lib/dues'
 import type { Gender } from '@fairgarden/members/lib/gender'
 import { countMembers, everybodysMonths, latestOf, monthsOf } from '@fairgarden/members/lib/home'
 import { dayIn, dayNow, monthOf, yearNow } from '@fairgarden/members/lib/hours-written'
-import { href, idHref, signInHref, type Place } from '@fairgarden/members/lib/href'
+import { href, idHref, signInHref, withQuery, type Place } from '@fairgarden/members/lib/href'
 import { indicators } from '@fairgarden/members/lib/indicators'
 import { duesHere, isKeeper } from '@fairgarden/members/lib/keeper'
 import { Link } from '@fairgarden/members/lib/link'
 import { listAccess } from '@fairgarden/members/lib/list-access'
 import { metBy } from '@fairgarden/members/lib/meetings'
-import type { PageProps } from '@fairgarden/members/lib/member-page'
-import { nameOf } from '@fairgarden/members/lib/members'
+import { sentToSignIn, type PageProps } from '@fairgarden/members/lib/member-page'
+import { nameOf, rolesHeldIn } from '@fairgarden/members/lib/members'
 import { seenName } from '@fairgarden/members/lib/names'
-import { notHereYet } from '@fairgarden/members/lib/organization'
-import { newcomersTime, startingStatus, whoConfirms } from '@fairgarden/members/lib/policy'
+import { notHereYet, yetToGive } from '@fairgarden/members/lib/organization'
+import { isNobodyLeft, newcomersTime, startingStatus, whoConfirms } from '@fairgarden/members/lib/policy'
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
 import { isKeptByAdvisor } from '@fairgarden/members/lib/roll-keeper'
 import { wantedPage, type Session } from '@fairgarden/members/lib/session'
@@ -51,6 +51,7 @@ import { NotConfirmedYet } from './tag/_ui/Meetings'
 const ERRORS: Record<string, ReactNode> = {
   access_denied: <Locale.ErrorAccessDenied />,
   expired: <Locale.ErrorExpired />,
+  not_kept: <Locale.ErrorNotKept />,
   sign_in_failed: <Locale.ErrorSignInFailed />,
   ended_meanwhile: <Locale.ErrorEndedMeanwhile />,
   referral_unavailable: <Locale.ErrorReferralUnavailable />,
@@ -63,11 +64,8 @@ const ERRORS: Record<string, ReactNode> = {
   unreachable: <Locale.AccountUnreachable />,
 }
 
-/** Which of them are about a session that is over, and say so first. */
+/** Which of them are about a session that is over, and say so first. Nothing went wrong with signing in for these: they are to do it once more. */
 const SIGNED_OUT = ['session_ended', 'signed_out_here', 'signed_out', 'signed_out_form']
-
-/** After which of them signing in goes on to the page that somebody was on, or on the way to. */
-const GOES_ON = ['ended_meanwhile', 'signed_out', 'signed_out_form']
 
 /** What members itself asks before someone joins, in the page's language; the organization's own requirements are in its words. */
 const EMAIL_NEEDS: Record<EmailNeed, ReactNode> = {
@@ -80,18 +78,59 @@ type Search = { error?: string; referral?: string; sent?: string; failed?: strin
 /** Where someone manages what the id service keeps about them. */
 const accountHref = (site: Site, place: Place) => idHref(site.issuer, '/account', place.locale)
 
-function ErrorAlert({ error }: { error?: string }) {
-  if (!error) return null
+const what = (error: string): ReactNode => (Object.hasOwn(ERRORS, error) ? ERRORS[error] : <Locale.ErrorUnknown />)
+
+/**
+ * The one page there is for somebody who is not signed in: every other that is
+ * for somebody sends them to the id service. It says why they are here, and
+ * tries again only as they say so, for the page they were on or on the way to.
+ */
+async function NotSignedIn({ site, place, error, referral }: { site: Site; place: Place; error: string; referral: string | undefined }) {
+  const page = (await wantedPage(site)) ?? withQuery('/', { referral })
+  const isBeside = error === 'signed_out_form'
   return (
-    <Alert
-      status="warning"
-      statusLabel={<Locale.StatusWarning />}
-      title={SIGNED_OUT.includes(error) ? <Locale.YouAreSignedOut /> : <Locale.ErrorTitle />}
+    <Page
+      title={<Locale.NotSignedIn />}
+      lede={
+        SIGNED_OUT.includes(error) ? (
+          <>
+            <Locale.YouAreSignedOut /> {what(error)}
+          </>
+        ) : (
+          what(error)
+        )
+      }
     >
-      {ERRORS[error] ?? <Locale.ErrorUnknown />}
-    </Alert>
+      {error === 'signed_out_here' ? (
+        <Stack tight>
+          <Note>
+            <Locale.SignOutThere />
+          </Note>
+          <Stack row>
+            <Button render={<a href={accountHref(site, place)} />} nativeButton={false}>
+              <Locale.GoToAccount />
+            </Button>
+          </Stack>
+        </Stack>
+      ) : null}
+      <Stack row>
+        {/* Beside this page where that is the way back to a form that only the browser has: the id service's own pages would be in between. */}
+        <Button variant="solid" size="lg" render={<a href={signInHref(place, page)} target={isBeside ? '_blank' : undefined} />} nativeButton={false}>
+          {isBeside ? <Locale.SignInNewTab /> : SIGNED_OUT.includes(error) ? <Locale.SignIn /> : <Locale.TryAgain />}
+        </Button>
+      </Stack>
+      <LanguageSwitch />
+    </Page>
   )
 }
+
+/** That something came to nothing, to somebody who is signed in all the same. */
+const ErrorAlert = ({ error }: { error?: string }) =>
+  error ? (
+    <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.ErrorTitle />}>
+      {what(error)}
+    </Alert>
+  ) : null
 
 /** The same for somebody signed in. Who was signed out has signed in since, and loads this page anew: perhaps on the way back to what they wrote. */
 function SaidSince({ error }: { error?: string }) {
@@ -129,7 +168,7 @@ async function JoinPage({
   const who = session.email ?? session.name
   const requirements = allowed ? [] : (admission?.requirements ?? [])
   // Somebody has to confirm what is left, so who that is is worth knowing.
-  const [status, confirmer, met] = await Promise.all([allowed ? startingStatus(site) : undefined, canAsk ? whoConfirms(site) : undefined, metBy(site.tenant, session.sub)])
+  const [status, confirmer, met, nobody] = await Promise.all([allowed ? startingStatus(site) : undefined, canAsk ? whoConfirms(site) : undefined, metBy(site.tenant, session.sub), canAsk ? rolesHeldIn(site.tenant).then((held) => isNobodyLeft(site, held)) : false])
   // With a link they did not have when they asked.
   const bringsReferral = Boolean(application && !application.referredBy && referrer)
 
@@ -212,8 +251,8 @@ async function JoinPage({
       ) : null}
       {canAsk ? (
         <Note>
-          {application ? <Locale.AskedToJoinNote /> : <Locale.AskToJoinNote />}
-          {confirmer ? (
+          {nobody ? <Locale.NobodyCanNote /> : application ? <Locale.AskedToJoinNote /> : <Locale.AskToJoinNote />}
+          {confirmer && !nobody ? (
             <>
               {' '}
               <Locale.WhoToAsk who={confirmer} />
@@ -254,7 +293,7 @@ async function JoinPage({
  */
 async function AdvisorPage({ site, place, name, search, gender, who }: { site: Site; place: Place; name: string; search: Search; gender: Gender; who: string | null }) {
   const procedure = procedureUrl(site)
-  const away = (await isKeptByAdvisor(place.tenant)) ? await notHereYet(site.tenant) : []
+  const [away, toGive] = (await isKeptByAdvisor(place.tenant)) ? await Promise.all([notHereYet(site.tenant), yetToGive(site.tenant)]) : [[], []]
   return (
     <Page eyebrow={<bdi>{name}</bdi>} title={<Locale.YouAdvise />} lede={<Locale.YouAdviseLede />}>
       <SaidSince error={search.error} />
@@ -266,7 +305,7 @@ async function AdvisorPage({ site, place, name, search, gender, who }: { site: S
           </Button>
         </Stack>
       ) : null}
-      <NotHereYet waiting={away.length} note={<Locale.YouKeepList />} />
+      <NotHereYet waiting={away.length} toGive={toGive.length} note={<Locale.YouKeepList />} />
       <form action={stopAdvising.bind(null, place)}>
         <Stack tight>
           <Note>
@@ -295,7 +334,8 @@ async function AdvisorPage({ site, place, name, search, gender, who }: { site: S
  * then what there is to look at, a line first. Somebody whose membership is on
  * hold has the bar and their own hours. Someone who is not a member yet is
  * shown how to become one: nothing they have not shared or verified keeps them
- * out of here.
+ * out of here. Whoever is not signed in is sent to do that, unless it just came
+ * to nothing.
  */
 export default async function Home({ params, searchParams }: PageProps & { searchParams: Promise<Search> }) {
   const { tenant, locale } = await params
@@ -307,44 +347,9 @@ export default async function Home({ params, searchParams }: PageProps & { searc
   const search = { ...others, referral: askedIn(referral) }
 
   if (!session) {
-    // Where signing in came to nothing for no fault of theirs, they go on to what they came for.
-    const wanted = search.error && GOES_ON.includes(search.error) ? await wantedPage(site) : undefined
-    const returnTo = wanted ?? (search.referral ? `/?referral=${encodeURIComponent(search.referral)}` : '/')
-    return (
-      <Page
-        title={<Locale.Welcome gender={gender} />}
-        lede={search.referral ? <Locale.WelcomeReferredLede /> : <Locale.WelcomeLede />}
-      >
-        <ErrorAlert error={search.error} />
-        {search.error === 'signed_out_here' ? (
-          <Stack tight>
-            <Note>
-              <Locale.SignOutThere />
-            </Note>
-            <Stack row>
-              <Button render={<a href={accountHref(site, place)} />} nativeButton={false}>
-                <Locale.GoToAccount />
-              </Button>
-            </Stack>
-          </Stack>
-        ) : null}
-        <Stack row>
-          <Button
-            variant="solid"
-            size="lg"
-            // A route handler that sends the browser to the id service, so a
-            // full navigation rather than a client-side one.
-            // Beside this page where that is the way back to a form that only
-            // the browser has: the id service's own pages would be in between.
-            render={<a href={signInHref(place, returnTo)} target={search.error === 'signed_out_form' ? '_blank' : undefined} />}
-            nativeButton={false}
-          >
-            {search.error === 'signed_out_form' ? <Locale.SignInNewTab /> : <Locale.SignIn />}
-          </Button>
-        </Stack>
-        <LanguageSwitch />
-      </Page>
-    )
+    // Nobody signs in from a page of this service: see `lib/member-page.ts`.
+    if (!search.error) return sentToSignIn(place, withQuery('/', search))
+    return <NotSignedIn site={site} place={place} error={search.error} referral={search.referral} />
   }
   if (settingUp?.theirs) return <SetUp site={site} place={place} session={session} kind={settingUp.kind} advises={settingUp.advises} search={search} />
   if (settingUp && !member) return <NotOpen />

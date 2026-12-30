@@ -78,6 +78,14 @@ describe('claims reviews from the id service', () => {
     expect((await answer(await review('member-1', { signed: { tenant: 'other.test' } }))).status).toBe(401)
   })
 
+  it.each([
+    ['somebody', 'request.subject', () => review('member-1\0')],
+    ['a claim', 'request.claims.0', () => review('member-1', { claims: ['member\0ship'] })],
+  ] as const)('refuses a NUL in %s, which no database keeps', async (_what, where, make) => {
+    const { status, body } = await answer(await make())
+    expect([status, body.message]).toEqual([422, `${where} has a character that no text has.`])
+  })
+
   it('refuses a review for a segment the rewrites did not write', async () => {
     const response = await reviewClaims(await review('member-1'), TENANT)
     expect(response.status).toBe(404)

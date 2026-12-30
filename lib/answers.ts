@@ -21,13 +21,16 @@ export const LONGEST: Record<Question['answer'], number> = { line: 300, phone: 6
 /** Whether it is answered by picking, not by writing. */
 const isPicked = (answer: Question['answer']) => answer === 'one' || answer === 'several' || answer === 'yes-no' || answer === 'agree'
 
+/** What the answer to a question is sent as. */
+export const boxOfQuestion = (id: string): string => `answer.${id}`
+
 /** What a form that was sent says, of what is asked. What could be no answer to a question is none. */
 export const answersIn = (form: FormData, questions: readonly Question[]): Answered[] => {
   const said = new Map<string, Answered>()
   for (const { id, asks, answer, options, when } of questions) {
     // Asked only of somebody who answered another so: what is left in it from before they changed that is nobody's answer.
     if (when && !when.is.includes(String(said.get(when.question)?.value))) continue
-    const name = `answer.${id}`
+    const name = boxOfQuestion(id)
     // What there is to pick from is drawn by `Choices`; the rest is one box to write in. No database keeps a NUL.
     const sent = isPicked(answer) ? chosenIn(form, name) : form.getAll(name).filter((value) => typeof value === 'string')
     const given = sent.map((value) => value.replaceAll('\0', '').trim().slice(0, LONGEST[answer]))

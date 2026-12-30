@@ -215,6 +215,12 @@ export const settle = async (tx: Transaction, tenant: string, sub: string, said:
   await keepWhen(tx, tenant, sub, somebody, now)
 }
 
+/** Somebody is no member any more, as if they had never been one: what their row had of what the id service said is kept as it is of anybody else. In the transaction that takes their row, which has them to itself. */
+export const asNoMember = async (tx: Transaction, tenant: string, member: Member): Promise<void> => {
+  const { told } = await knownOf(tx, tenant, member.sub)
+  await tx.update(people).set({ told: withValues(told, member), forgetAt: OUTLASTED }).where(and(eq(people.tenant, tenant), eq(people.sub, member.sub)))
+}
+
 /** What somebody's session has, with what was said since: for a transaction that has them to itself. */
 export const newest = async (tx: Transaction, tenant: string, sub: string, session: Partial<InSession> & Pick<Session, 'toldAt'>): Promise<InSession> => {
   const { member, told } = await readIn(tx, tenant, sub)

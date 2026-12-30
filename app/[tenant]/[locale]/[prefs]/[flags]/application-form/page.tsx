@@ -2,8 +2,6 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
 import { Alert } from '@fairgarden/design/feedback/alert'
-import { Field, FieldDescription, FieldLabel } from '@fairgarden/design/forms/field'
-import { Input } from '@fairgarden/design/forms/input'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { administratorOf } from '@fairgarden/members/lib/administrator'
 import { findFormDraft, formAtProcedure, isCurrent, isUnfinished, MOST, type FormDraft, type PolicyDraft, type PolicyDraftList } from '@fairgarden/members/lib/form-drafts'
@@ -12,7 +10,7 @@ import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { applicationForm } from '@fairgarden/members/lib/policy'
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
-import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
+import { KeptField, KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
 import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { LocaleApplicationForm } from './_locales'
 import { PartList } from './_ui/PartList'
@@ -30,6 +28,14 @@ const ERRORS: Record<string, ReactNode> = {
   invalid: <LocaleApplicationForm.ErrorInvalid />,
   unavailable: <LocaleApplicationForm.ErrorUnavailable />,
 }
+
+const NotSent = ({ children }: { children: ReactNode }) => (
+  <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleApplicationForm.NotSent />}>
+    {children}
+  </Alert>
+)
+
+const NOT_SENT = Object.fromEntries(Object.entries(ERRORS).map(([why, says]) => [why, <NotSent key={why}>{says}</NotSent>]))
 
 const SeeIt = () => (
   <Button render={<Link href="/application-form/preview" />} nativeButton={false}>
@@ -136,16 +142,8 @@ function Changing({ place, whose, draft, there }: { place: Place; whose: string;
         </Stack>
       ) : !elsewhere && there?.status.granted && draft.parts.length > 0 && !draft.parts.some(isUnfinished) ? (
         <Section title={<LocaleApplicationForm.SendTitle />}>
-          <KeptForm action={send.bind(null, place, seen)} whose={whose} signIn={signInHref(place, '/application-form')} again={href('/application-form', place)}>
-            <Field name="message">
-              <FieldLabel>
-                <LocaleApplicationForm.Message />
-              </FieldLabel>
-              <Input multiline rows={3} maxLength={MOST.message} />
-              <FieldDescription>
-                <LocaleApplicationForm.MessageNote />
-              </FieldDescription>
-            </Field>
+          <KeptForm action={send.bind(null, place, seen)} whose={whose} signIn={signInHref(place, '/application-form')} again={href('/application-form', place)} says={NOT_SENT}>
+            <KeptField name="message" label={<LocaleApplicationForm.Message />} note={<LocaleApplicationForm.MessageNote />} lines={3} maxLength={MOST.message} />
             <Stack row>
               <Button type="submit" variant="solid">
                 <LocaleApplicationForm.Send />
@@ -170,7 +168,7 @@ function Changing({ place, whose, draft, there }: { place: Place; whose: string;
  * service do that yet, it says how.
  */
 export default async function ApplicationFormPage({ params, searchParams }: PageProps & { searchParams: Promise<{ error?: string }> }) {
-  const { site, place, member } = await administratorOf(params, '/application-form')
+  const { site, place, member } = await administratorOf({ params, searchParams }, '/application-form')
   const { error } = await searchParams
   const [form, there, draft] = await Promise.all([applicationForm(site), formAtProcedure(site, member.sub), findFormDraft(site.tenant, member.sub)])
   const underway = there?.items[0]?.status
@@ -178,11 +176,7 @@ export default async function ApplicationFormPage({ params, searchParams }: Page
   const wrong = error ? (ERRORS[error] ?? ERRORS.unavailable) : undefined
   return (
     <Page title={<Locale.ApplicationForm />} lede={<LocaleApplicationForm.Lede />}>
-      {wrong ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleApplicationForm.NotSent />}>
-          {wrong}
-        </Alert>
-      ) : null}
+      {wrong ? <NotSent>{wrong}</NotSent> : null}
       {!there && procedureUrl(site) ? <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<LocaleApplicationForm.Unreachable />} /> : null}
       {elsewhere ? <p>{ELSEWHERE[elsewhere]}</p> : null}
       {draft ? (

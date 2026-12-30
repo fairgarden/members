@@ -104,6 +104,7 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers({ host: 'elm.example', 'x-forwarded-proto': 'https' }),
   cookies: async () => ({
     get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+    getAll: () => [...jar].map(([name, value]) => ({ name, value })),
     set: (name: string, value: string) => void jar.set(name, value),
     delete: ({ name }: { name: string }) => void jar.delete(name),
   }),
@@ -152,6 +153,9 @@ describe('every action', () => {
     'application-form/actions keepMine': ['button', '/application-form'],
     'application-form/actions discard': ['button', '/application-form'],
     'application-form/actions send': ['kept', '/application-form', 1],
+    'availability/actions keepTimes': ['drawn'],
+    'availability/actions forgetTimes': ['button', '/availability'],
+    'committees/actions committee': ['button', '/committees', { is: 'join', whose: 'one', committee: 'tools' }],
     'dues/actions record': ['drawn', undefined, 'one', 2020],
     'dues/actions choose': ['kept', '/dues/member/one/2020', 'one', 2020],
     'dues/actions ask': ['drawn', undefined, 2020],

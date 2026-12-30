@@ -1,4 +1,5 @@
 import type http from 'node:http'
+import { isDeepStrictEqual } from 'node:util'
 import { DRAFTING_VERSION, DRAFTS_PATH, readDraftRequest, type FormPart, type PolicyDraft, type PolicyDraftList } from '@fairgarden/policy/drafting'
 
 /**
@@ -9,6 +10,8 @@ import { DRAFTING_VERSION, DRAFTS_PATH, readDraftRequest, type FormPart, type Po
  */
 
 const APPLICATION = 'membership.fairgarden.org/policies/application'
+/** Its page about members, for whoever members asks about: anybody else can be asked about in between. */
+const LETTING = '/apps/members/'
 const FORM: FormPart[] = [
   { words: 'Thank you for wanting to join.' },
   { question: { id: 'was-referred', asks: 'Did a member tell you about us?', answer: 'yes-no', required: true } },
@@ -20,7 +23,6 @@ const FORM: FormPart[] = [
 export const mockProcedure = (at: string, members: string) => {
   const drafts = new Map<string, PolicyDraft>()
   const letting = new Set<string>()
-  let asking = ''
 
   const answer = async (req: http.IncomingMessage, res: http.ServerResponse) => {
     const chunks: Buffer[] = []
@@ -36,20 +38,19 @@ export const mockProcedure = (at: string, members: string) => {
     if (!asked || asked.standard !== APPLICATION) return say(401, { reason: 'Unauthorized' })
     const underway = drafts.get(asked.user)
     const granted = letting.has(asked.user)
-    asking = asked.user
     if (req.method === 'GET') {
       return say(200, {
         apiVersion: DRAFTING_VERSION,
         kind: 'PolicyDraftList',
         metadata: {},
         items: granted && underway ? [underway] : [],
-        status: { granted, grantUrl: `${at}/apps/members`, inForce: { form: FORM, resourceVersion: 'v1', url: `${at}/policies/application` }, ...(asked.user.startsWith('kept-') ? { keptElsewhere: 'repository' } : {}) },
+        status: { granted, grantUrl: `${at}${LETTING}${encodeURIComponent(asked.user)}`, inForce: { form: FORM, resourceVersion: 'v1', url: `${at}/policies/application` }, ...(asked.user.startsWith('kept-') ? { keptElsewhere: 'repository' } : {}) },
       } satisfies PolicyDraftList)
     }
     if (!granted) return say(403, { reason: 'NotGranted' })
     const sent = asked.body as PolicyDraft
     if (sent.metadata.name !== underway?.metadata.name || sent.metadata.resourceVersion !== (underway?.metadata.resourceVersion ?? 'v1')) return say(409, { reason: 'Conflict' })
-    if (JSON.stringify(sent.spec.form) === JSON.stringify(FORM)) return say(422, { reason: 'NothingChanged' })
+    if (isDeepStrictEqual(sent.spec.form, FORM)) return say(422, { reason: 'NothingChanged' })
     const draft: PolicyDraft = {
       ...sent,
       metadata: { name: underway?.metadata.name ?? `draft-${drafts.size + 1}`, resourceVersion: `d${Date.now()}` },
@@ -68,9 +69,9 @@ export const mockProcedure = (at: string, members: string) => {
       })
       return true
     }
-    // Its page about members: here going there is letting it, for whoever members asked about last.
-    if (url.href.startsWith(`${at}/apps/members`)) {
-      letting.add(asking)
+    // Going there is letting it.
+    if (url.href.startsWith(`${at}${LETTING}`)) {
+      letting.add(decodeURIComponent(url.pathname.slice(new URL(at).pathname.length + LETTING.length)))
       res.statusCode = 302
       res.setHeader('location', `${members}${url.searchParams.get('back') ?? '/'}`)
       res.end()

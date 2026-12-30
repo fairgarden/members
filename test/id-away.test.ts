@@ -8,6 +8,7 @@ const jar = new Map<string, { value: string }>()
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) => jar.get(name),
+    getAll: () => [...jar].map(([name, { value }]) => ({ name, value })),
     set: (name: string, value: string) => jar.set(name, { value }),
     delete: ({ name }: { name: string }) => jar.delete(name),
   }),
@@ -94,7 +95,7 @@ describe('an id service that is slow, or away', () => {
     const response = await GET(from('/auth/show', `https://${HOST}/ar/profile`), params)
     expect([response.status, response.headers.get('location')]).toEqual([303, `https://${HOST}/ar/profile#from-account`])
     expect(jar.get('fg_members_shown')?.value).toBe('unreachable')
-    expect(jar.has('fg_members_flow')).toBe(false)
+    expect([...jar.keys()].filter((name) => name.startsWith('fg_members_flow'))).toEqual([])
     // Another site's page says nothing of the language.
     const elsewhere = await GET(from('/auth/show', 'https://elsewhere.test/ar/profile'), params)
     expect(elsewhere.headers.get('location')).toBe(`https://${HOST}/profile#from-account`)
@@ -105,7 +106,7 @@ describe('an id service that is slow, or away', () => {
     const { GET } = await import('../app/[tenant]/auth/login/route')
     const response = await GET(from('/auth/login?returnTo=/?referral=abc'), params)
     expect([response.status, response.headers.get('location')]).toEqual([303, `https://${HOST}/?referral=abc&error=unreachable`])
-    expect(jar.has('fg_members_flow')).toBe(false)
+    expect([...jar.keys()]).toEqual(['fg_members_wanted'])
   })
 
   it('keeps nobody waiting for more than ten seconds', async () => {

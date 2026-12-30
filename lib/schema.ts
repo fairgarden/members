@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
-import { bigint, boolean, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, time, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, customType, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, time, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { AnswerKind, FormPart } from '@fairgarden/policy/drafting'
+import type { Purpose, Stretch, Times, Usual, WeekMap } from './availability-written.ts'
 import type { KeptWay } from './dues-ways.ts'
 import type { DuesState } from './dues-written.ts'
 import type { HoursKind } from './hours-written.ts'
@@ -23,6 +24,11 @@ import { deliveredPolicyTable, revisionTable } from '@fairgarden/policy/drizzle'
 
 /** The tenant a row belongs to: its site's hostname, lowercase. */
 const tenant = () => text('tenant').notNull()
+
+const bytes = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => 'bytea',
+  toDriver: (value) => Buffer.from(value.buffer, value.byteOffset, value.byteLength),
+})
 
 /**
  * A member, keyed by the `sub` the id service gives them. The id service
@@ -80,7 +86,13 @@ export const members = pgTable(
      * organization sets; never the member.
      */
     status: text('status').$type<'probationary' | 'active' | 'lapsed' | 'suspended'>().notNull().default('active'),
+    /** Where a meeting put their membership on hold for a time: the day it is what it was before again. See `holds.ts`. */
+    heldUntil: date('held_until', { mode: 'string' }),
+    /** All that they are to the organization, by its words: the titles of the positions below, the committees they are on, and nothing else once the id service keeps the positions. */
     roles: jsonb('roles').$type<string[]>().notNull().default([]),
+    /** The positions they hold, as the id service last said, which keeps them; and when it was asked, by this service's clock. See `positions.ts`. */
+    positions: jsonb('positions').$type<HeldPosition[]>().notNull().default([]),
+    positionsAt: timestamp('positions_at', { withTimezone: true }),
     /** The member whose referral they joined with, if any. */
     referredBy: text('referred_by'),
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
@@ -90,6 +102,33 @@ export const members = pgTable(
   },
   (table) => [primaryKey({ columns: [table.tenant, table.sub] }), uniqueIndex('members_members_id').on(table.tenant, table.id)]
 )
+
+/** A position somebody holds, as the id service says it. */
+export interface HeldPosition {
+  id: string
+  title: string
+  /** `2027-01-12`, or null where nobody said. */
+  from: string | null
+  until: string | null
+  /** The meeting that decided it, if one did. */
+  meeting: HeldMeeting | null
+}
+
+/**
+ * How it stands with the positions of a site, which the id service keeps:
+ * whether it was told who held what while that was kept here, which it is once,
+ * and when it is asked about everybody again.
+ */
+export const positionSites = pgTable('members_position_sites', {
+  tenant: tenant().primaryKey(),
+  handedOverAt: timestamp('handed_over_at', { withTimezone: true }),
+  /** When it last said who holds what, of everybody. */
+  askedAt: timestamp('asked_at', { withTimezone: true }),
+  /** Not before then; while it is being asked, nobody else asks. */
+  nextAt: timestamp('next_at', { withTimezone: true }).notNull().defaultNow(),
+  /** How many times in a row that came to nothing. */
+  attempts: integer('attempts').notNull().default(0),
+})
 
 /**
  * When the id service said each thing of somebody, in milliseconds by its own
@@ -137,9 +176,9 @@ export const revocations = pgTable(
 )
 
 /**
- * Whom procedure has yet to be told of, as what they are to the organization
- * has changed: who, and nothing of what. It is gone once procedure has taken
- * it, and after three days: see `signals.ts`.
+ * Whom the other services have yet to be told of, as what they are to the
+ * organization has changed: who, and nothing of what. It is gone once each
+ * has taken it, and after three days: see `signals.ts`.
  */
 export const signals = pgTable(
   'members_signals',
@@ -148,6 +187,8 @@ export const signals = pgTable(
     sub: text('sub').notNull(),
     /** Another each time that something more has changed: only what was sent has been said. */
     jti: text('jti').notNull(),
+    /** The services that have taken this one. */
+    taken: jsonb('taken').$type<string[]>().notNull().default([]),
     attempts: integer('attempts').notNull().default(0),
     nextAt: timestamp('next_at', { withTimezone: true }).notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -505,6 +546,12 @@ export const organizations = pgTable('members_organizations', {
   setUpAt: timestamp('set_up_at', { withTimezone: true }),
 })
 
+/** A position somebody on that list has. `isUntold` where the id service could not be told, as it is by an address or an account and there was neither: it is given there, by hand. */
+export interface ListedPosition {
+  title: string
+  isUntold?: true
+}
+
 /**
  * Who the members were when the organization was set up: each becomes a member
  * here once they sign in with the address they were invited at. Somebody with
@@ -518,8 +565,10 @@ export const roll = pgTable(
     name: text('name').notNull(),
     /** Lowercase, as it is looked up. */
     email: text('email'),
-    /** What they are to the organization, as its documents call it: "Treasurer". */
+    /** What they are to the organization, as its documents call it: "Treasurer". Once the id service keeps the positions, the committees they are on alone. */
     roles: jsonb('roles').$type<string[]>().notNull().default([]),
+    /** The positions among those, once the id service was told of them, which has given them since, or gives them as somebody takes this place: for whoever looks through the list, and for nothing else. */
+    positions: jsonb('positions').$type<ListedPosition[]>().notNull().default([]),
     status: text('status').$type<'probationary' | 'active'>().notNull().default('active'),
     /** The day they became a member, where that is known. */
     since: timestamp('since', { withTimezone: true }),
@@ -642,6 +691,25 @@ export const policyRevisions = revisionTable('members_policy_revisions')
 export const deliveredPolicies = deliveredPolicyTable('members_delivered_policies')
 
 /**
+ * The organization's documents as a decision of a meeting was held against
+ * them: each version once for a site, and only for as long as such a decision
+ * can be put right. By then the site can have been deployed with others, or
+ * been given others, any number of times.
+ */
+export const keptDocuments = pgTable(
+  'members_kept_documents',
+  {
+    tenant: tenant(),
+    revision: text('revision').notNull(),
+    /** The whole of them, which decides as well as what was made of them to decide by. */
+    whole: bytes('whole').notNull(),
+    /** When something was first held against them last. */
+    askedAt: timestamp('asked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.revision] })]
+)
+
+/**
  * What is recorded of a member's dues in a year, by whoever keeps that. No
  * money moves here: it is a note that some did. Nothing is changed or deleted:
  * what puts a wrong one right is the next, and the last one counts.
@@ -739,16 +807,21 @@ export const membershipChanges = pgTable(
     tenant: tenant(),
     id: uuid('id').notNull().defaultRandom(),
     sub: text('sub').notNull(),
-    statusBefore: text('status_before').$type<'probationary' | 'active' | 'lapsed' | 'suspended'>().notNull(),
+    /** Null for somebody who was no member before it. */
+    statusBefore: text('status_before').$type<'probationary' | 'active' | 'lapsed' | 'suspended'>(),
     status: text('status').$type<'probationary' | 'active' | 'lapsed' | 'suspended'>().notNull(),
     rolesBefore: jsonb('roles_before').$type<string[]>().notNull(),
     roles: jsonb('roles').$type<string[]>().notNull(),
     /** Why, in the words of whoever changed it: nothing where nobody was asked. */
     because: text('because'),
-    /** By whom: a member, who then says why; whoever runs this service; or the list that the organization was set up with. */
-    through: text('through').$type<'member' | 'operator' | 'list'>().notNull().default('member'),
+    /** The day that a hold ends by itself, where whoever put them on hold said one. */
+    until: date('until', { mode: 'string' }),
+    /** By whom: a member, who then says why; whoever runs this service; the list that the organization was set up with; a meeting; themselves; whoever gave or ended a position in the id service; or the organization's documents, which no longer have a committee. */
+    through: text('through').$type<'member' | 'operator' | 'list' | 'meeting' | 'self' | 'id' | 'documents'>().notNull().default('member'),
     /** That member, by their `sub`. */
     changedBy: text('changed_by'),
+    /** That meeting. */
+    meeting: jsonb('meeting').$type<HeldMeeting>(),
     changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -759,6 +832,185 @@ export const membershipChanges = pgTable(
       foreignColumns: [members.tenant, members.sub],
     }).onDelete('cascade'),
     index('members_changes_member').on(table.tenant, table.sub, table.changedAt.desc()),
+  ]
+)
+
+/** A meeting that something was decided at, as the service that holds them has it. */
+export interface HeldMeeting {
+  /** Who met, by the name procedure has for them: `membership`, `committee:tools`. */
+  body: string
+  name: string
+  /** `2027-01-12` */
+  heldOn: string
+  /** Where its minutes are. */
+  url: string
+}
+
+/**
+ * Each committee that somebody came to be on, or that a meeting created. Which
+ * ones there are, and what each is for, is for the organization's documents to
+ * say, which can take a while after a meeting created one: until then it is
+ * known by its name. See `committees.ts`.
+ */
+export const committees = pgTable(
+  'members_committees',
+  {
+    tenant: tenant(),
+    id: uuid('id').notNull().defaultRandom(),
+    /** What the services of the site know it by: its id in the documents, or, until it has one, what is made of its name. */
+    goesBy: text('goes_by').notNull(),
+    name: text('name').notNull(),
+    /** When the documents were first seen to have it, or to have it again. */
+    saidAt: timestamp('said_at', { withTimezone: true }),
+    /** When it was last seen that they no longer do. It is over then, and nobody is on it, unless they have it again since, or a meeting created it once more. */
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    /** The result that created it, by its `uid`. */
+    createdBy: text('created_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.id] }), uniqueIndex('members_committees_goes_by').on(table.tenant, table.goesBy)]
+)
+
+/** What a meeting decided of who is on a committee, as the service that holds the meetings told it last: see `committee-results.ts`. */
+export const committeeResults = pgTable(
+  'members_committee_results',
+  {
+    tenant: tenant(),
+    /** That service's own for the decision, which a correction has as well. */
+    uid: text('uid').notNull(),
+    revision: integer('revision').notNull(),
+    committee: uuid('committee').notNull(),
+    meeting: jsonb('meeting').$type<HeldMeeting>().notNull(),
+    /** Each by their account, whether or not they are a member here. */
+    joined: jsonb('joined').$type<string[]>().notNull(),
+    left: jsonb('left').$type<string[]>().notNull(),
+    /** When it was first told, whatever was corrected since. */
+    toldAt: timestamp('told_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.uid] }),
+    foreignKey({
+      name: 'members_committee_results_committee_fk',
+      columns: [table.tenant, table.committee],
+      foreignColumns: [committees.tenant, committees.id],
+    }).onDelete('cascade'),
+  ]
+)
+
+/** What this service answers of something that a meeting decided, and has it do. */
+export interface ActionAnswer {
+  state: 'Done' | 'Waiting' | 'Refused'
+  /** From a list that a service can go by: see `meeting-results.ts`. */
+  reason?: string
+  /** The same in words for people. */
+  message?: string
+  /** The policies of the organization that say no. */
+  by?: { policy: string; title: string }[]
+}
+
+/** Of whom something was done, and the change in their record that says so. `left` is the last change of how they stood once it was done, where that is another by now: see `standsAs`. */
+interface DoneTo {
+  sub: string
+  change: string
+  left?: string | null
+}
+
+/** What was done, as far as it can be put back as it was: nothing, where it was so already; and for good, once the minutes are approved, or where it is of no kind that can be. */
+export type ActionDone =
+  | { is: 'nothing' | 'for-good' }
+  /** `known` is what this service could tell of them by itself then, as the documents call it. What was written down before that was kept has none. */
+  | ({ is: 'accepted'; application: Record<string, unknown>; known?: string[]; advisor: Record<string, unknown> | null } & DoneTo)
+  /** `after` is the last change of how they stood before it, and null where there was none: not there, as above. */
+  | ({ is: 'changed'; before: { status: 'probationary' | 'active' | 'lapsed' | 'suspended'; heldUntil: string | null }; after?: string | null } & DoneTo)
+
+/** What a meeting decided that this service does for it, as the service that holds the meetings told it last: see `meeting-results.ts`. */
+export const meetingResults = pgTable(
+  'members_meeting_results',
+  {
+    tenant: tenant(),
+    /** That service's own for the decision, which a correction has as well. */
+    uid: text('uid').notNull(),
+    revision: integer('revision').notNull(),
+    action: text('action').notNull(),
+    /** What it was told for each thing the action asks for; none where it was taken back. */
+    values: jsonb('values').$type<Record<string, string | number>>().notNull(),
+    vote: jsonb('vote').$type<{ for: number; against: number; present: number; entitled: number }>(),
+    meeting: jsonb('meeting').$type<HeldMeeting>().notNull(),
+    approved: boolean('approved').notNull(),
+    answer: jsonb('answer').$type<ActionAnswer>().notNull(),
+    /** Null where nothing was done. */
+    done: jsonb('done').$type<ActionDone>(),
+    /** Which version of the organization's documents it was held against first: a correction is, too. They are in `keptDocuments` for that. */
+    documents: text('documents'),
+    toldAt: timestamp('told_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  // For forgetting what is kept to put something back, whichever tenant it belongs to.
+  (table) => [primaryKey({ columns: [table.tenant, table.uid] }), index('members_meeting_results_told_at').on(table.toldAt)]
+)
+
+/**
+ * Each time somebody came to be on a committee, or left it, and how. The last
+ * by its day is how it is now, and a member's `roles` say the same in words.
+ * What somebody was on before there was any of this has no day.
+ */
+export const committeeSteps = pgTable(
+  'members_committee_steps',
+  {
+    tenant: tenant(),
+    id: uuid('id').notNull().defaultRandom(),
+    committee: uuid('committee').notNull(),
+    sub: text('sub').notNull(),
+    isOn: boolean('is_on').notNull(),
+    /** By what a meeting decided; by themselves; by whoever heads it, whom they asked; by whoever keeps the list; as the documents no longer have it; or from before. */
+    how: text('how').$type<'meeting' | 'self' | 'asked' | 'keeper' | 'documents' | 'before'>().notNull(),
+    /** Whoever did it for them, by their `sub`. */
+    changedBy: text('changed_by'),
+    /** What a meeting decided, by its `uid`: a correction of that takes the place of this. */
+    result: text('result'),
+    day: date('day', { mode: 'string' }),
+    /** Of two on one day, the later one holds. */
+    at: timestamp('at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    foreignKey({
+      name: 'members_committee_steps_committee_fk',
+      columns: [table.tenant, table.committee],
+      foreignColumns: [committees.tenant, committees.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'members_committee_steps_member_fk',
+      columns: [table.tenant, table.sub],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    index('members_committee_steps_member').on(table.tenant, table.sub),
+    index('members_committee_steps_result').on(table.tenant, table.result),
+  ]
+)
+
+/** Who asks whoever heads a committee to be on it: until that one says yes, or for as long after a no as it is said to them. */
+export const committeeAsks = pgTable(
+  'members_committee_asks',
+  {
+    tenant: tenant(),
+    committee: uuid('committee').notNull(),
+    sub: text('sub').notNull(),
+    askedAt: timestamp('asked_at', { withTimezone: true }).notNull().defaultNow(),
+    declinedAt: timestamp('declined_at', { withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.committee, table.sub] }),
+    foreignKey({
+      name: 'members_committee_asks_committee_fk',
+      columns: [table.tenant, table.committee],
+      foreignColumns: [committees.tenant, committees.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'members_committee_asks_member_fk',
+      columns: [table.tenant, table.sub],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    index('members_committee_asks_member').on(table.tenant, table.sub),
   ]
 )
 
@@ -794,5 +1046,94 @@ export const reminders = pgTable(
     index('members_reminders_member').on(table.tenant, table.sub, table.about, table.sentAt.desc()),
     // For forgetting the ones from long ago, whichever tenant they belong to.
     index('members_reminders_sent_at').on(table.sentAt),
+  ]
+)
+
+/**
+ * When a member is usually free, by the clock where the organization is, for
+ * whoever finds a time that most can come to: told to nobody but as a count.
+ * See `availability.ts`. A row is there from the first time they say so until
+ * they take it back.
+ */
+export const availability = pgTable(
+  'members_availability',
+  {
+    tenant: tenant(),
+    sub: text('sub').notNull(),
+    /** What they picked of what most people say: `weekday-evenings`. */
+    usual: jsonb('usual').$type<Usual[]>().notNull(),
+    /** The times they wrote down themselves. */
+    times: jsonb('times').$type<Stretch[]>().notNull(),
+    /** What they can be asked to come to then. */
+    purposes: jsonb('purposes').$type<Purpose[]>().notNull(),
+    /** Of somebody whose times for volunteering are other ones: those. Nothing where the times above are for all that they can be asked to come to. */
+    volunteering: jsonb('volunteering').$type<Times>(),
+    /** When they last looked it over, whether or not they changed any of it. */
+    lookedOverAt: timestamp('looked_over_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.sub] }),
+    foreignKey({
+      name: 'members_availability_member_fk',
+      columns: [table.tenant, table.sub],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+  ]
+)
+
+/**
+ * Each time another service asked how many of some members are free when: which
+ * one, what for, and what it was told. Kept as long as decisions are. Whom it
+ * was about is in `availabilityAskedAbout`.
+ */
+export const availabilityQuestions = pgTable(
+  'members_availability_questions',
+  {
+    tenant: tenant(),
+    id: uuid('id').notNull().defaultRandom(),
+    /** `meetings`: what the service that asked is called to the id service. */
+    service: text('service').notNull(),
+    purpose: text('purpose').$type<Purpose>().notNull(),
+    minutes: integer('minutes').notNull(),
+    /** How many of them there are, and how many of those were counted. */
+    of: integer('of').notNull(),
+    answered: integer('answered').notNull(),
+    /** What was counted for it, for as long as it holds: see `HELD_DAYS`. None where it was told nothing, or what another had been. */
+    map: jsonb('map').$type<WeekMap>(),
+    /** Who is in it, and what each of them said, by marks of both that nothing can be read from: see `marksOf`. As long as the map, and no longer. */
+    counted: jsonb('counted').$type<Record<string, string>>(),
+    /** That other one. */
+    toldAs: uuid('told_as'),
+    askedAt: timestamp('asked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    index('members_availability_questions_tenant_asked_at').on(table.tenant, table.askedAt),
+    // For forgetting the ones from long ago, whichever tenant they belong to.
+    index('members_availability_questions_asked_at').on(table.askedAt),
+  ]
+)
+
+/** Whom each of those was about: every member of the site among the accounts it was asked with. */
+export const availabilityAskedAbout = pgTable(
+  'members_availability_asked_about',
+  {
+    tenant: tenant(),
+    question: uuid('question').notNull(),
+    sub: text('sub').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.question, table.sub] }),
+    foreignKey({
+      name: 'members_availability_asked_about_question_fk',
+      columns: [table.tenant, table.question],
+      foreignColumns: [availabilityQuestions.tenant, availabilityQuestions.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'members_availability_asked_about_member_fk',
+      columns: [table.tenant, table.sub],
+      foreignColumns: [members.tenant, members.sub],
+    }).onDelete('cascade'),
+    index('members_availability_asked_about_member').on(table.tenant, table.sub),
   ]
 )

@@ -83,6 +83,7 @@ export default defineConfig({
         FG_MEMBERS_CLIENT_ID: 'garden',
         FG_MEMBERS_URL: GARDEN,
         FG_MEMBERS_PROCEDURE_URL: `${MOCK_ID}/procedure`,
+        FG_MEMBERS_SERVICE_MEETINGS_URL: `${MOCK_ID}/meetings`,
         FG_MEMBERS_DATA_DIR: 'e2e/.garden',
         FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422',
         E2E_POLICY: 'examples/admission',

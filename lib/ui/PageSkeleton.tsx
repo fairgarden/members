@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
 import { Skeleton, SkeletonGroup } from '@fairgarden/design/feedback/skeleton'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { AvailabilityWords } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/availability/_ui/AvailabilityWords'
 import { ListNote, MemberList } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/list/_ui/MemberList'
 import { PersonHeader } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/list/_ui/PersonHeader'
 import { DidYouMeetWaiting, NotConfirmedYetWaiting } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/tag/_ui/Meetings'
@@ -38,6 +39,8 @@ export interface KnownMember extends Pick<Member, 'status' | 'joinedAt' | 'roles
   confirms: boolean
   /** They may see the list of members. */
   seesList: boolean
+  /** There are committees, and they may look at them. */
+  hasCommittees: boolean
   /** They have an address, and so a code on their name tag, to hold up. */
   hasTag: boolean
   /** They show the others what they volunteer for. */
@@ -123,9 +126,23 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
   '/profile': ({ id, status, roles, joinedAt, goesBy, hasTag }) => (
     <Page title={<Locale.YourProfile />} beside={hasTag ? <CodeWay /> : undefined} lede={inStanding({ status }) ? <Locale.ProfileLede /> : <Locale.ProfileLedeOnHold />}>
       <Loading>
-        {inStanding({ status }) ? <Stack row>{covered(<Locale.SeeYourPage />)}</Stack> : null}
+        <Stack row>
+          {inStanding({ status }) ? covered(<Locale.SeeYourPage />) : null}
+          {covered(<Locale.SayWhenFree />)}
+        </Stack>
         <ProfileFormWaiting showable={{ roles, joinedAt }} isBegun={isBegunBy(id)} />
         <FromAccount goesBy={goesBy} />
+      </Loading>
+    </Page>
+  ),
+  // What they said is not known before, nor whether they said anything.
+  '/availability': ({ status }) => (
+    <Page title={<Locale.WhenFree />} lede={<Locale.WhenFreeLede />}>
+      <AvailabilityWords isOnHold={!inStanding({ status })} />
+      <Loading>
+        {['28ch', '44ch', '36ch'].map((width) => (
+          <Skeleton key={width} width={width} />
+        ))}
       </Loading>
     </Page>
   ),
@@ -188,6 +205,19 @@ const SKELETONS: Record<string, (member: KnownMember) => ReactNode> = {
       <Loading>
         {['18ch', '24ch', '14ch'].map((name) => (
           <Skeleton key={name} width={name} />
+        ))}
+      </Loading>
+    </Page>
+  ),
+  // What the first of them is, and who is on it: how many there are is not known before.
+  '/committees': () => (
+    <Page title={<Locale.Committees />} lede={<Locale.CommitteesLede />}>
+      <Loading>
+        {['16ch', '20ch', '18ch'].map((name) => (
+          <Section key={name} title={<Skeleton width={name} />}>
+            <Skeleton width="44ch" />
+            <Skeleton width="28ch" />
+          </Section>
         ))}
       </Loading>
     </Page>

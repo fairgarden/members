@@ -25,7 +25,7 @@ const pageAt = (page: number) => (page > 1 ? `/list?${new URLSearchParams({ page
 
 /** Everybody who is a member, for each other: as far as the organization's documents have it so. */
 export default async function ListPage({ params, searchParams }: PageProps & { searchParams: Promise<{ page?: string }> }) {
-  const { site, place, member } = await memberInStanding(params, '/list')
+  const { site, place, member } = await memberInStanding({ params, searchParams }, '/list')
   const { page: at } = await searchParams
   const page = at && /^[1-9]\d{0,3}$/.test(at) ? Number(at) : 1
   const { locale } = await params

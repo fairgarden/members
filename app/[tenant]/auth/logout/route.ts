@@ -1,13 +1,13 @@
 import { signOutUrl } from '@fairgarden/members/lib/auth'
 import { homeSaying } from '@fairgarden/members/lib/href'
 import { forgetGender } from '@fairgarden/members/lib/remember'
-import { endSession } from '@fairgarden/members/lib/session'
+import { endSession, forgetCame, forgetWanted } from '@fairgarden/members/lib/session'
 import { resolveSite } from '@fairgarden/members/lib/site'
 
 type Params = { params: Promise<{ tenant: string }> }
 
 // Sign out here, then at the site's id service, which asks the person to
-// confirm and sends them back. Only from this service's own pages: another
+// confirm, and is where they stay. Only from this service's own pages: another
 // site's form cannot sign anyone out.
 export const POST = async (request: Request, { params }: Params) => {
   const site = resolveSite((await params).tenant, request.headers)
@@ -18,5 +18,7 @@ export const POST = async (request: Request, { params }: Params) => {
   }
   const session = await endSession(site)
   await forgetGender(site)
+  await forgetWanted(site)
+  await forgetCame(site)
   return Response.redirect((await signOutUrl(site, session?.idToken)) ?? homeSaying(site, 'signed_out_here', '/'), 303)
 }

@@ -9,6 +9,7 @@ import { siteOf } from '@fairgarden/members/lib/site-request'
 import { Note, Stack } from '@fairgarden/members/lib/ui/Page'
 import { Changes, GoodStanding } from './Kept'
 import { OwnNote } from './OwnNote'
+import { Positions } from './Positions'
 
 /** On a member's page, for whoever may let people in, which the page has asked: the way to change what they are, how they stand, and what changed. Of their dues it goes by nothing unless whoever is looking keeps those too. */
 export async function MembershipKept({ id, isYou, place }: { id: string; isYou: boolean; place: Place }) {
@@ -30,8 +31,9 @@ export async function MembershipKept({ id, isYou, place }: { id: string; isYou: 
           </Button>
         </Stack>
       )}
+      <Positions site={site} member={theirs} locale={locale} confirms />
       <GoodStanding asks={asks} locale={locale} />
-      <Changes changes={changes} locale={locale} />
+      <Changes changes={changes} locale={locale} isTheirs={isYou} />
     </>
   )
 }

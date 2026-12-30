@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDatabase } from './helpers/database'
 import { hasOpa, organization } from './helpers/organization'
+import { keepsPositions } from './helpers/positions'
 
 /** Whoever helps an organization from outside it: how they come to, what they are told to be, and how it ends. */
 
@@ -20,14 +21,15 @@ const load = async (env: Record<string, string> = {}) => {
   vi.resetModules()
   for (const key of Object.keys(process.env)) if (key.startsWith('FG_POLICY_')) delete process.env[key]
   Object.assign(process.env, { FG_MEMBERS_ID_URL: 'https://{tenant}/id', FG_MEMBERS_PROCEDURE_URL: 'https://{tenant}/procedure', FG_POLICY_BUNDLE: 'none' }, env)
-  const [advisors, organizations, members, list, { resolveSite }] = await Promise.all([
+  const [advisors, arrival, organizations, members, list, { resolveSite }] = await Promise.all([
     import('@fairgarden/members/lib/advisors'),
+    import('@fairgarden/members/lib/arrival'),
     import('@fairgarden/members/lib/organization'),
     import('@fairgarden/members/lib/members'),
     import('@fairgarden/members/lib/member-list'),
     import('@fairgarden/members/lib/site'),
   ])
-  return { ...advisors, ...organizations, ...members, ...list, site: resolveSite(`host~${TENANT}`, new Headers({ host: TENANT }))! }
+  return { ...advisors, ...arrival, ...organizations, ...members, ...list, site: resolveSite(`host~${TENANT}`, new Headers({ host: TENANT }))! }
 }
 
 describe('advisors', () => {
@@ -36,13 +38,17 @@ describe('advisors', () => {
   let invited: string[]
   beforeEach(async () => {
     invited = []
-    vi.stubGlobal('fetch', async (_url: string, { body }: { body: string }) => {
+    const id = keepsPositions()
+    vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
+      const answer = await id.answer(url, init)
+      if (answer) return answer
+      const { body } = init
       const { email } = JSON.parse(body).spec
       if (email.startsWith('bounces')) return new Response('no', { status: 502 })
       invited.push(email)
       return Response.json({}, { status: 201 })
     })
-    for (const table of ['members_organizations', 'members_roll', 'members_members', 'members_advisors', 'members_signals']) await database.pool.query(`delete from ${table}`)
+    for (const table of ['members_organizations', 'members_roll', 'members_members', 'members_advisors', 'members_signals', 'members_position_sites']) await database.pool.query(`delete from ${table}`)
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -129,16 +135,16 @@ describe('advisors', () => {
   })
 
   it.skipIf(!hasOpa)('keep the list only until somebody who lets people in has signed in', async () => {
-    const { openOrganization, sayKind, putDown, inviteEveryone, takePlace, rolesHeldIn, peopleIn, site } = await load(organization())
+    const { openOrganization, sayKind, putDown, inviteEveryone, arrive, rolesHeldIn, peopleIn, site } = await load(organization())
     const { mayConfirm } = await import('@fairgarden/members/lib/policy')
     await openOrganization(TENANT, 'ada')
     await sayKind(TENANT, session('ada'), { kind: 'existing', advises: true })
     await putDown(TENANT, peopleIn('Ben Cole, ben@example.com, Officer\nCleo Day, cleo@example.com, Gardener'))
     await inviteEveryone(site, session('ada'), 'en')
     const somebodyMay = async () => (await Promise.all((await rolesHeldIn(TENANT)).map((roles) => mayConfirm(site, { sub: 'x', roles }, 'Preview')))).includes(true)
-    await takePlace(TENANT, session('cleo'))
+    await arrive(site, session('cleo'))
     expect(await somebodyMay()).toBe(false)
-    await takePlace(TENANT, session('ben'))
+    await arrive(site, session('ben'))
     expect(await somebodyMay()).toBe(true)
   })
 })

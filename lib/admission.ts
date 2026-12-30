@@ -1,4 +1,5 @@
 import { findAnswers, type Answered, type Answers } from './answers.ts'
+import { latin } from './hours-written.ts'
 import { confirmedBy } from './meetings.ts'
 import { findApplication, findMember, findReferral, type Application, type Member } from './members.ts'
 import { applicationForm, decideAdmission, type Admission, type AskedFact, type Facts } from './policy.ts'
@@ -103,27 +104,48 @@ export interface Applicant {
   changing: boolean
 }
 
+/** Whether somebody may be let in, by what was confirmed of them, and what this service can tell of them by itself. */
+export const admissionOf = (site: Site, application: Pick<Application, 'sub' | 'confirmed'>, purpose: 'Preview' | 'Confirm', known: Facts): Promise<Admission | undefined> => {
+  const { facts, by } = confirmedOf(application)
+  return decideAdmission(site, { sub: application.sub, purpose, facts: { ...facts, ...known }, confirmed: by })
+}
+
 /** Where somebody who asked to join stands, for whoever looks them over. */
 export const applicantOf = async (site: Site, application: Application, purpose: 'Preview' | 'Confirm'): Promise<Applicant> => {
   const [referrer, answered, address] = await Promise.all([application.referredBy ? findMember(site.tenant, application.referredBy) : undefined, findAnswers(site.tenant, application.sub), addressNow(site.tenant, application)])
-  const { facts, by } = confirmedOf(application)
   const known = knownOf(referrer, Boolean(answered?.handedInAt))
   const email = emailNeed(address)
-  const admission = await decideAdmission(site, { sub: application.sub, purpose: email ? 'Preview' : purpose, facts: { ...facts, ...known }, confirmed: by })
+  const admission = await admissionOf(site, application, email ? 'Preview' : purpose, known)
   return { application, ...(email ? { email } : {}), admission, referrer, known: Object.keys(known), changing: Boolean(answered && !answered.handedInAt), ...(answered?.handedInAt ? { answers: answered.answers } : {}) }
 }
+
+/** A number as somebody writes one, in their own digits too; undefined where it can't be read. A comma before three digits may be that of a thousand, and is not guessed at. */
+export const numberIn = (said: string): number | undefined => {
+  const plain = latin(said).trim().replace(/[,\u066B](?!\d{3}$)/, '.')
+  return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(plain) ? Number(plain) : undefined
+}
+
+/** What a fact is sent as. */
+export const boxOfFact = (id: string): string => `fact.${id}`
+
+/** Those that are a number, and were sent as something else. */
+export const unreadIn = (form: FormData, asked: readonly AskedFact[]): string[] =>
+  asked.flatMap(({ id, type }) => {
+    const said = form.get(boxOfFact(id))
+    return type !== 'yes-no' && type !== 'choice' && typeof said === 'string' && said.trim() !== '' && numberIn(said) === undefined ? [id] : []
+  })
 
 /** What a form says of an applicant, for the facts it was asked: null for one it says is not known yet. */
 export const factsIn = (form: FormData, asked: readonly AskedFact[]): Record<string, boolean | number | string | null> =>
   Object.fromEntries(
     asked.flatMap(({ id, type, choices = [] }): [string, boolean | number | string | null][] => {
-      const said = form.get(`fact.${id}`)
+      const said = form.get(boxOfFact(id))
       // Not on the form that was sent, as where the documents have changed since it was opened: left as it is.
       if (typeof said !== 'string') return []
-      if (said === '') return [[id, null]]
+      if (said.trim() === '') return [[id, null]]
       if (type === 'yes-no') return [[id, said === 'yes' ? true : said === 'no' ? false : null]]
       if (type === 'choice') return choices.some((choice) => choice.id === said) ? [[id, said]] : []
-      const number = Number(said)
-      return Number.isFinite(number) && number >= 0 ? [[id, number]] : []
+      const number = numberIn(said)
+      return number === undefined ? [] : [[id, number]]
     })
   )

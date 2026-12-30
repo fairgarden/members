@@ -21,13 +21,13 @@ import { NothingDue, Parts } from './Ways'
 import styles from './dues.module.css'
 
 /** A member's own dues in a year: what the documents say of them, what is recorded, and a way to say that they are too much. */
-export async function DuesPage({ params, year: segment }: { params: PageProps['params']; year?: string }) {
+export async function DuesPage({ params, searchParams, year: segment }: PageProps & { year?: string }) {
   const { tenant, locale } = await params
   const place: Place = { tenant, locale }
   const path = segment === undefined ? '/dues' : `/dues/${encodeURIComponent(segment)}`
   // Their session ended while they wrote: every word of it is still there, and nothing that was recorded.
   const [{ session }, isSent] = await Promise.all([viewerOf(tenant), isAnswer()])
-  const found = !session && isSent ? undefined : await owingOf(params, path)
+  const found = !session && isSent ? undefined : await owingOf({ params, searchParams }, path)
   const thisYear = yearNow()
   const years = found ? await duesYears(found.site.tenant, found.member.sub) : []
   const year = segment === undefined ? thisYear : yearAt(segment, thisYear, years)

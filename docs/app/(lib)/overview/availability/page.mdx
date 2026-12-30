@@ -1,0 +1,184 @@
+# Availability and rosters
+
+What other services of the organization can ask about its members to plan a meeting or a work day:
+when the most of them are free, and who sits on a committee or the board.
+
+## What a member says
+
+A member says at `/availability` when they are usually free, for meetings, for volunteering, or
+for both. Most people are done with a touch or two: *Evenings* under *Monday to Friday*, say.
+Whoever wants to can add exact times under that, by the half hour, several on one day.
+
+- **One set of times is for everything they can be asked to come to.** Whoever ticks *My times for
+  volunteering are different* is asked the same once more, for volunteering alone. Both sets are
+  looked over, saved and deleted together.
+- **Times are as on a clock where the organization is.** There is no time zone in it, and nothing
+  is converted.
+- **Nobody sees it.** Not the other members, and not whoever lets people in. What another service
+  is told is a count.
+- **It holds for as long as it is right.** When they last looked it over is kept. Six months after
+  that, their [first page](/overview/membership#the-first-page) asks whether it still is, until
+  they say so or change it.
+- **It is theirs to delete**, at the foot of the same page. It goes at once, and it goes with the
+  member too.
+
+How much notice somebody needs is a question of their
+[profile](/overview/membership#the-member-list), and isn't asked again.
+
+What is kept of a common answer is its name, `weekday-evenings`, and `lib/availability-written.ts`
+says which times that is.
+
+## Which services may ask
+
+The two reviews on this page answer the services `meetings` and `procedure`, and nobody else.
+`meetings` alone says what a [meeting decided of a committee](/overview/committees#what-a-meeting-decides-of-a-committee),
+and asks and says [what else one can decide](/overview/meetings).
+Members knows them as:
+
+- each app that a monolith mounts beside it and that signs in with the id service, by its client
+  ID there;
+- procedure, where [`FG_MEMBERS_PROCEDURE_URL`](/reference/configuration) says it is;
+- each that `FG_MEMBERS_SERVICE_<NAME>_URL` names, as `FG_MEMBERS_SERVICE_MEETINGS_URL` does.
+  `{tenant}` in it stands for each site's hostname.
+
+They share no secret with members. A service signs its request with the key it signs in to the id
+service with, and members fetches the other half from the service's `/auth/jwks`. The token is a
+JWT, sent as `Authorization: Bearer`:
+
+| | |
+| --- | --- |
+| `typ`, in its header | `fg-availability+jwt` or `fg-roster+jwt` |
+| `iss` | the service's URL for this site |
+| `aud` | members' URL for this site |
+| `iat`, `exp` | when it was signed, and until when it is good: two minutes at most |
+| `digest` | the SHA-256 of the body it is sent with, in base64url |
+
+Another service that members knows is told that this isn't for it, with a 403. Anybody else gets a
+401.
+
+## When people are free
+
+`POST /api/v1alpha1/availabilityreviews` says who is to come, by their accounts at the id service,
+and for how long. The answer is how many of them are free, and when:
+
+```json
+{
+  "apiVersion": "members.fairgarden.org/v1alpha1",
+  "kind": "AvailabilityReview",
+  "spec": {
+    "purpose": "Meeting",
+    "accounts": ["9b1f…", "d461…"],
+    "minutes": 60,
+    "from": "08:00",
+    "to": "22:00"
+  }
+}
+```
+
+```json
+{
+  "status": {
+    "of": 14,
+    "answered": 9,
+    "countedAt": "2027-05-19T14:05:09.000Z",
+    "slots": [{ "day": "tuesday", "starts": "18:30", "free": 8 }],
+    "suggested": [{ "day": "tuesday", "starts": "18:30", "ends": "19:30", "free": 8 }]
+  }
+}
+```
+
+- `purpose` is `Meeting` or `WorkDay`. The second counts whoever is free to volunteer, by their
+  times for that where they have other ones.
+- `minutes` is up to 480, and `accounts` up to 10,000. `from` and `to` can be left out, and are
+  08:00 and 22:00 then. `24:00` is midnight at the end of a day.
+- `of` is how many of the accounts are members who are not on hold. Any others are left out, and
+  not said. `answered` is how many of those are counted: they have said when they are free for this.
+- `slots` has every half hour that it could start at, on each day of the week. `free` is how many
+  are free for all of it, from then on, and can be 0.
+- `suggested` has the best three at most. Two on one day start at least two hours apart. Where as
+  many are free at several, the evening of a weekday comes first, then a day that isn't suggested
+  yet, then the earliest.
+
+Fewer than three answers are no map: `slots` is empty, and `reason` is `TooFew`. Nothing is said of
+those who were asked about then: `answered` is 0, and `of` is how many accounts there were. So a
+question about one person has the same answer whether they have said when they are free, are on
+hold, or are nobody here.
+
+### What keeps one person's answer from showing
+
+A count of a committee, and another of the same committee without one of them, would say together
+when that one person is free. So can three counts of which no two are alike: of Ana, Ben, and Cam;
+of Ana, Dee, and Eli; and of the other four. The first two less the third are what Ana said, twice
+over. So a map holds for seven days, and a new one is held against all of those that do:
+
+1. For each map, members keeps for that long who was in it and what each of them said, by marks of
+   both that nothing can be read from without the site's `FG_MEMBERS_SECRET`. It makes no
+   difference which service asked, or what it was for.
+2. The new map is held against all of them together. Where they can be added up and taken away in
+   any way that leaves what fewer than three people said, it isn't told. Somebody who has said
+   other times since is somebody else for this, and so is somebody who has other times for a work
+   day than for a meeting. Somebody who has said the same times again is not.
+3. Where one of the earlier maps has nobody in it but people who are asked about now, that one is
+   told again, the nearest if there are several: `countedAt` says when it was counted, and
+   `answered` how many are in it.
+4. Otherwise nothing is told. `reason` is `TooAlike`, with `answered` and `of` as above.
+
+So whoever adds one person to a committee reads the committee's map as it was, for a week at most.
+Whoever asks about ten people, and then about the same without one who has answered, is told
+nothing the second time.
+
+This has its limits. A time when everybody is free says so of each of them, and so does one when
+nobody is. Maps that are more than seven days apart can be held against each other. And people
+who put together what they know can work out more than a map says.
+
+Every question is kept in `members_availability_questions`, with which service asked, when, what for
+and what came of it, and in `members_availability_asked_about` with whom it was about. The counts
+themselves are deleted once they don't hold any more, with the marks of who is in them, and the
+rest with the [record of decisions](/overview/policy#which-decisions-are-recorded), after as many
+days.
+
+## Who sits on what
+
+`POST /api/v1alpha1/rosterreviews` asks about one body: `membership`, `board`, `executive`,
+`officers`, or `committee:` and the committee's id.
+
+```json
+{
+  "apiVersion": "members.fairgarden.org/v1alpha1",
+  "kind": "RosterReview",
+  "spec": { "body": "committee:tools" },
+  "status": {
+    "people": [
+      {
+        "account": "9b1f…",
+        "name": "Maya O.",
+        "positions": ["Tool Committee Head"],
+        "chairs": true,
+        "keepsMinutes": true,
+        "votes": true
+      }
+    ]
+  }
+}
+```
+
+Only members who are not on hold are in it, by the name they go by in the
+[list](/overview/membership#the-member-list). `name` is null for somebody who gave none. Nothing
+else is told of them: no address, no hours, no dues.
+
+- **Who is on it** is what the documents answer to
+  [`seats`](/overview/policy#what-it-asks-of-the-organizations-documents), asked with the roles
+  each member has. Where they don't say, it is read off what the roles are called: *Tool Committee
+  Head*, *Member of the Board*, *Treasurer*. That knows English names, and what the documents call
+  a committee. A committee where nobody keeps the minutes by that leaves them to whoever runs it.
+- **`positions`** are the roles that put somebody on it. For the membership, they are the offices
+  somebody holds.
+- **`votes`** is what the documents answer to
+  [`voting`](/overview/policy#what-it-asks-of-the-organizations-documents), with what members knows:
+  how long somebody has been one, their dues, their hours of the past 12 months, and whether that
+  is good standing. It is asked as of somebody who is there and votes for themselves. Where the
+  documents don't say, everybody votes. Where it turns on something members doesn't know, they do
+  too, and whoever runs the meeting reads the documents.
+
+For the membership, `status.withoutAccount` is how many people are on the list the organization
+[started with](/overview/setting-up) and have made no account yet. They are counted, and not named.

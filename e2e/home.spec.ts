@@ -1,45 +1,20 @@
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import path from 'node:path'
 import { expect, type Browser, type BrowserContextOptions, type Locator, type Page } from '@playwright/test'
-import pg from 'pg'
 import { ENOUGH, monthsBefore } from '../lib/home.ts'
 import { dayNow, monthOf, yearNow } from '../lib/hours-written.ts'
 import { LANGUAGE_TAGS } from '../lib/languages.ts'
+import { add, GARDEN, nameOf, PLAIN, query, somebody } from './garden'
 import { arrived, atHome, goRefer, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 
-/** One with documents, that ask for hours and dues, and with procedure beside it; the one the tests begin at has neither. */
-const GARDEN = 'http://localhost:3122'
-const ROOT = path.resolve(import.meta.dirname, '..')
 const YEAR = yearNow()
 const MONTH = new Date().getUTCMonth() + 1
 const TODAY = dayNow()
 
-const add = (email: string, name: string, ...roles: string[]) =>
-  execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', name, ...roles.flatMap((role) => ['--role', role])], {
-    cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
-    stdio: 'ignore',
-  })
-const queryAt = (port: string) => async (text: string, values: unknown[] = []) => {
-  const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${port}/postgres?sslmode=disable` })
-  await client.connect()
-  const { rows } = await client.query(text, values)
-  await client.end()
-  return rows
-}
-const query = queryAt('30422')
-const queryPlain = queryAt('30420')
+const queryPlain = (text: string, values: unknown[] = []) => query(text, values, PLAIN)
 /** By another name than the one they sign in with, which is as long as their address: from the next page on. */
 const called = (name: string, email: string) => query('update members_members set name = $1 where sub = $2', [name, email])
-const nameOf = (email: string) => `Member ${email.split('@')[0]}`
 const log = (email: string, what: string, { day = TODAY, minutes = 90, at = query }: { day?: string; minutes?: number; at?: typeof query } = {}) =>
   at(`insert into members_hours (tenant, id, sub, day, minutes, kind, what) values ('localhost', $1, $2, $3, $4, 'work', $5)`, [randomUUID(), email, day, minutes, what])
-const somebody = async (browser: Browser, email: string, options: BrowserContextOptions = {}) => {
-  const page = await (await browser.newContext({ baseURL: GARDEN, ...options })).newPage()
-  await signIn(page, email)
-  return page
-}
 /** A few that no other test has. */
 const letters = () => randomUUID().replace(/[^a-f]/g, '').padEnd(6, 'x').slice(0, 6)
 /** What somebody logged with others there, who said yes to it: each has it from theirs. */
@@ -88,7 +63,7 @@ test.describe('the first page', () => {
 
   test('asks nothing of somebody new, and tells them of nothing they lack', async ({ page }) => {
     const email = uniqueEmail('new')
-    add(email, nameOf(email))
+    add(email)
     await signIn(page, email)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(nameOf(email))
     await expect(bar(page)).toContainText(/Active.*Member since /)
@@ -111,7 +86,7 @@ test.describe('the first page', () => {
 
   test('has what somebody did, how far along they are, their hours by month and the last of them', async ({ page }) => {
     const email = uniqueEmail('logs')
-    add(email, nameOf(email))
+    add(email)
     await log(email, 'Swept the path')
     await log(email, 'Raked the leaves', { day: `${YEAR - 1}-11-03`, minutes: 45 })
     await signIn(page, email)
@@ -138,7 +113,7 @@ test.describe('the first page', () => {
   test('has only the bar and their own hours for somebody on hold, and more for somebody on trial', async ({ browser }) => {
     const [held, gone, trial] = [uniqueEmail('held'), uniqueEmail('gone'), uniqueEmail('trial')]
     for (const one of [held, gone, trial]) {
-      add(one, nameOf(one))
+      add(one)
       // Long a member, so that some of the dues are due.
       await query(`update members_members set joined_at = '2020-01-01' where sub = $1`, [one])
       await log(one, 'Swept the path')
@@ -172,10 +147,10 @@ test.describe('the first page', () => {
   test('has what waits for each: one way on from it, and of a duty only for whoever has it', async ({ browser }) => {
     test.setTimeout(180_000)
     const [ana, bo, officer, treasurer, both, asking] = ['ana', 'bo', 'officer', 'treasurer', 'both', 'asking'].map(uniqueEmail)
-    for (const one of [ana, bo]) add(one, nameOf(one))
-    add(officer, nameOf(officer), 'Officer')
-    add(treasurer, nameOf(treasurer), 'Treasurer')
-    add(both, nameOf(both), 'Officer', 'Treasurer')
+    for (const one of [ana, bo]) add(one)
+    add(officer, 'Officer')
+    add(treasurer, 'Treasurer')
+    add(both, 'Officer', 'Treasurer')
     await query(`insert into members_applications (tenant, sub, email, name) values ('localhost', $1, $1, 'Somebody Asking')`, [asking])
     await query(`insert into members_dues_asked (tenant, sub, year, words) values ('localhost', $1, $2, 'I am between jobs')`, [bo, YEAR])
     await query(`insert into members_dues_asked (tenant, sub, year, words) values ('localhost', $1, $2, 'So am I')`, [treasurer, YEAR])
@@ -223,8 +198,8 @@ test.describe('the first page', () => {
     const [email, keeper] = [uniqueEmail('reads'), uniqueEmail('writes')]
     const short_ = 'We are at the gate every Sunday from ten.'
     const long = `${'Come along on any Sunday, whatever the weather is, and ask for me. '.repeat(3)}`.slice(0, 199)
-    add(email, nameOf(email))
-    add(keeper, nameOf(keeper))
+    add(email)
+    add(keeper)
     const page = await somebody(browser, email)
     const words = "Not all of this year's volunteer hours are written down yet. If you have done some, log them. Thank you for everything you do."
     for (const [line, says, way, to] of [
@@ -263,7 +238,7 @@ test.describe('the first page', () => {
 
   test('says how many wait for them, where there are more than a phone shows', async ({ page }) => {
     const email = uniqueEmail('many')
-    add(email, nameOf(email))
+    add(email)
     const met = (nth: number) => query(`insert into members_meetings (tenant, sub, name, member) values ('localhost', $1, $2, $3)`, [`${nth}-${email}`, `Newcomer ${nth}`, email])
     for (const nth of [1, 2]) await met(nth)
     await signIn(page, email)
@@ -284,8 +259,8 @@ test.describe('the first page', () => {
   test('has a list for each tab as tall as the next, and never a line in part, on a phone', async ({ browser }) => {
     test.setTimeout(180_000)
     const [much, none] = [uniqueEmail('much'), uniqueEmail('none')]
-    add(much, nameOf(much), 'Officer', 'Treasurer')
-    add(none, nameOf(none))
+    add(much, 'Officer', 'Treasurer')
+    add(none)
     for (let day = 0; day < 12; day += 1) await log(much, day % 2 ? 'Swept' : 'Built a new compost bin out of the old fence, with whoever was there on Sunday, and painted it green so that nobody walks into it at night', { day: ago(day) })
     for (const [about, words] of [['hours', 'gentle'], ['dues', 'talk']]) await query(`insert into members_reminders (tenant, sub, about, year, words, sent_by) values ('localhost', $1, $2, $3, $4, $1)`, [much, about, YEAR, words])
     const pages = [await somebody(browser, much), await somebody(browser, none)]
@@ -336,7 +311,7 @@ test.describe('the first page', () => {
 
   test('is one page at every width: the same titles in the same order, with the events beside the rest where there is room', async ({ page }) => {
     const email = uniqueEmail('wide')
-    add(email, nameOf(email), 'Treasurer')
+    add(email, 'Treasurer')
     for (let day = 0; day < 12; day += 1) await log(email, `Swept ${day}`, { day: ago(day) })
     await signIn(page, email)
     await called('Ana Díaz', email)
@@ -358,7 +333,7 @@ test.describe('the first page', () => {
   test('goes on to pages of all there is, older ones by their day', async ({ page }) => {
     test.setTimeout(120_000)
     const email = uniqueEmail('older')
-    add(email, nameOf(email))
+    add(email)
     for (let nth = 0; nth < 60; nth += 1) await log(email, `Work ${nth}, and nothing of it is cut however long it is: ${'swept and dug '.repeat(20)}until dark`, { day: ago(nth) })
     await log(email, 'Too long ago to be here', { day: ago(95) })
     await signIn(page, email)
@@ -400,7 +375,7 @@ test.describe('the first page', () => {
 
   test('says that the organization’s rules changed, and leads to where they are', async ({ page }) => {
     const email = uniqueEmail('rules')
-    add(email, nameOf(email))
+    add(email)
     await log(email, 'Swept the path', { day: ago(5) })
     // As procedure would have delivered it: what there is in it is not what this page goes by.
     await query(`insert into members_delivered_policies (tenant, base, version, adopted_at, revision) values ('localhost', 'of-no-deployment', 2, $1, 'r2')`, [new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)])
@@ -423,8 +398,8 @@ test.describe('the first page', () => {
     test.setTimeout(120_000)
     const [ana, bo] = [uniqueEmail('looks'), uniqueEmail('works')]
     const words = `Mended the fence ${randomUUID()}`
-    add(ana, nameOf(ana))
-    add(bo, nameOf(bo))
+    add(ana)
+    add(bo)
     await log(bo, words, { minutes: 83 })
     const page = await somebody(browser, ana)
     const nothing = async () => {
@@ -473,7 +448,7 @@ test.describe('the first page', () => {
     test.setTimeout(120_000)
     const [looks, came, wrote] = [uniqueEmail('looks'), uniqueEmail('came'), uniqueEmail('wrote')]
     const [private_, cleanUp] = [`Moved the bed before my operation ${letters()}`, `Spring clean-up ${letters()}`]
-    for (const one of [looks, came, wrote]) add(one, nameOf(one))
+    for (const one of [looks, came, wrote]) add(one)
     const day = ago(2)
     await logTogether(private_, [wrote, came], day)
     await query(`update members_members set shows_work = true where sub = $1`, [came])
@@ -507,7 +482,7 @@ test.describe('the first page', () => {
 
   test('is all there without JavaScript, with the numbers of the pictures in tables, and a page for each tab', async ({ browser }) => {
     const email = uniqueEmail('plain')
-    add(email, nameOf(email))
+    add(email)
     await log(email, 'Swept the path')
     await query(`insert into members_reminders (tenant, sub, about, year, words, line, sent_by) values ('localhost', $1, 'hours', $2, 'gentle', 'See you Sunday', $1)`, [email, YEAR])
     const page = await somebody(browser, email, { javaScriptEnabled: false })
@@ -546,7 +521,7 @@ test.describe('the first page', () => {
   test('has room for everything, on the narrowest phone, in letters twice as large, right to left and on paper', async ({ browser }) => {
     test.setTimeout(180_000)
     const email = uniqueEmail('Wilhelmina-Alexandrina-Featherstonehaugh')
-    add(email, nameOf(email), 'Officer', 'Treasurer')
+    add(email, 'Officer', 'Treasurer')
     await query(`update members_members set shows_work = true where sub = $1`, [email])
     // With four others, for a line of everybody's hours as well.
     const others = Array.from({ length: ENOUGH - 1 }, () => uniqueEmail('crowd'))
@@ -626,7 +601,7 @@ test.describe('the first page', () => {
   test('has nothing on it move as it comes to life, nor on going back to it', async ({ browser }) => {
     test.setTimeout(120_000)
     const email = uniqueEmail('still')
-    add(email, nameOf(email), 'Officer')
+    add(email, 'Officer')
     for (const month of [1, 2, 3]) if (`${YEAR}-0${month}-02` <= TODAY) await log(email, 'Swept', { day: `${YEAR}-0${month}-02` })
     await log(email, 'Swept the path')
     await query(`insert into members_reminders (tenant, sub, about, year, words, line, sent_by) values ('localhost', $1, 'dues', $2, 'gentle', 'See you Sunday', $1)`, [email, YEAR])
@@ -692,7 +667,7 @@ test.describe('around the page', () => {
 
   test('there is a way to log hours in the bar over every page, for whoever may, with its name to hear and to see', async ({ page }) => {
     const email = uniqueEmail('pencil')
-    add(email, nameOf(email))
+    add(email)
     await signIn(page, email)
     for (const place of ['/', '/hours', '/list', '/profile', '/events', '/policy']) {
       await page.goto(place)
@@ -704,7 +679,7 @@ test.describe('around the page', () => {
 
   test('it goes to the form each time it is pressed, on that page too, and takes the keyboard there', async ({ page }) => {
     const email = uniqueEmail('presses')
-    add(email, nameOf(email))
+    add(email)
     // Enough for the form to be out of sight from the top.
     for (let day = 0; day < 6; day += 1) await query(`insert into members_hours_asked (tenant, entry, sub) values ('localhost', $1, $2)`, [await askedBy(email, day), email])
     await signIn(page, email)
@@ -745,7 +720,7 @@ test.describe('around the page', () => {
 
   test('asking somebody to join is in the account menu, and nowhere twice', async ({ page }) => {
     const email = uniqueEmail('refers')
-    add(email, nameOf(email))
+    add(email)
     await signIn(page, email)
     await expect(page.getByRole('link', { name: 'Refer someone' })).toHaveCount(0)
     await goRefer(page)
@@ -756,7 +731,7 @@ test.describe('around the page', () => {
 
   test('the code to hold up is beside their own name, and only where they have one', async ({ page, browser }) => {
     const [email, plain] = [uniqueEmail('code'), uniqueEmail('nocode')]
-    for (const one of [email, plain]) add(one, nameOf(one))
+    for (const one of [email, plain]) add(one)
     await share(page, email, { nickname: `Rowan ${letters()}`, username: true })
     await signIn(page, email)
     const code = (of: Page) => main(of).getByRole('link', { name: 'Show Your Code' })
@@ -939,7 +914,7 @@ test.describe('among the apps of a phone or a computer', () => {
   })
 
   test('is in each page’s language, by the same address and the same icons', async ({ page, request }) => {
-    await page.goto('/ar')
+    await page.goto('/ar/policy')
     const at = await page.locator('link[rel=manifest]').getAttribute('href')
     expect(at).toBe('/manifest/ar')
     const manifest = await (await request.get(at!)).json()
@@ -1040,7 +1015,7 @@ test.describe('the id service hears that somebody joins', () => {
 
   test('as somebody who was a member from before is next here', async ({ browser }) => {
     const email = uniqueEmail('before')
-    add(email, nameOf(email))
+    add(email)
     const page = await somebody(browser, email)
     await expect.poll(() => heard(page, email)).toEqual(['garden'])
   })

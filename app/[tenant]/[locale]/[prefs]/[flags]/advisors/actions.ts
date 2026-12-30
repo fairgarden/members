@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { askAdvisor, endAdvisor } from '@fairgarden/members/lib/advisors'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { href, type Place } from '@fairgarden/members/lib/href'
-import type { Kept } from '@fairgarden/members/lib/kept-form'
+import { sentBack, type Kept } from '@fairgarden/members/lib/kept-form'
 import { emailIn, LONGEST } from '@fairgarden/members/lib/member-list'
 import { findMember } from '@fairgarden/members/lib/members'
 import { signInFirst, unkept } from '@fairgarden/members/lib/opened'
@@ -38,8 +38,10 @@ export async function ask(place: Place, _before: Kept, form: FormData): Promise<
   if (refused) return refused
   const site = await confirmerAt(place)
   const email = emailIn(String(form.get('email') ?? ''))
-  if (!email) return back(place, 'not-sent')
-  return back(place, await askAdvisor(site, { name: text(form, 'name') || email, email, organization: text(form, 'organization') || null }, place.locale))
+  if (!email) return sentBack(form, { wrong: { email: 'unread' } })
+  const became = await askAdvisor(site, { name: text(form, 'name') || email, email, organization: text(form, 'organization') || null }, place.locale)
+  if (became === 'sent') return back(place, 'sent')
+  return sentBack(form, became === 'member' ? { wrong: { email: 'member' } } : { said: became })
 }
 
 export async function end(place: Place, id: string): Promise<void> {

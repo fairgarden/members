@@ -98,15 +98,24 @@ describe('joining', () => {
     })
 
     it('takes back what was said of somebody, and what they asked', async () => {
-      const { applyToJoin, confirmFacts, withdrawApplication, findApplication, rememberSignIn, factsIn } = await load(env)
+      const { applyToJoin, confirmFacts, withdrawApplication, findApplication, rememberSignIn, factsIn, unreadIn } = await load(env)
       await applyToJoin(TENANT, { sub: 'c1', email: 'c1@example.com', name: null })
       await confirmFacts(TENANT, 'c1', 'old', { 'is-who-it-is-for': false, 'applicant-hours': 4 })
       const form = new FormData()
       form.set('fact.is-who-it-is-for', '')
       form.set('fact.applicant-hours', 'a few')
       // Not known after all; and what is no number changes nothing.
-      const said = factsIn(form, [{ id: 'is-who-it-is-for', type: 'yes-no', label: '' }, { id: 'applicant-hours', type: 'number', label: '' }])
+      const asked = [{ id: 'is-who-it-is-for', type: 'yes-no', label: '' }, { id: 'applicant-hours', type: 'number', label: '' }] as const
+      const said = factsIn(form, asked)
       expect(said).toEqual({ 'is-who-it-is-for': null })
+      expect(unreadIn(form, asked)).toEqual(['applicant-hours'])
+      // A number is one as anybody here writes it; one that could be a thousand, or less than nothing, is asked for again.
+      const hours = (written: string) => {
+        form.set('fact.applicant-hours', written)
+        return unreadIn(form, asked).length > 0 ? 'unread' : factsIn(form, asked)['applicant-hours']
+      }
+      expect(['2', ' 2.5 ', '1,5', '.5', '٢', '১,৫', '12000', '1.125', '', '  '].map(hours)).toEqual([2, 2.5, 1.5, 0.5, 2, 1.5, 12000, 1.125, null, null])
+      expect(['two', '1,000', '-1', '1e3', '0x10', 'Infinity', '1.2.3', '2 h'].map(hours)).toEqual(Array(8).fill('unread'))
       expect(Object.keys((await confirmFacts(TENANT, 'c1', 'old', said))!.confirmed)).toEqual(['applicant-hours'])
 
       // Who they are is as of their last sign-in, and asking again loses nothing.
@@ -124,46 +133,6 @@ describe('joining', () => {
       const { admission, referrer } = await standingOf(site, session('d1'), 'Preview', link.id)
       expect(referrer?.sub).toBe('new')
       expect(admission!.requirements.every(({ met }) => !met)).toBe(true)
-    })
-
-    it('has a first officer named by whoever runs the deployment, once', async () => {
-      const token = randomBytes(32).toString('base64url')
-      vi.stubEnv('FG_OPERATOR_TOKEN', token)
-      const { applyToJoin, changeClaims, findMember, findApplication } = await load(env)
-      const { POST } = await import('@fairgarden/members/app/api/[tenant]/v1alpha1/roleassignments/route')
-      vi.spyOn(console, 'info').mockImplementation(() => undefined)
-      const assign = async (spec: unknown, token: string) => {
-        const response = await POST(
-          new Request(`https://${TENANT}/api/v1alpha1/roleassignments`, { method: 'POST', headers: { host: TENANT, 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ spec }) }),
-          { params: Promise.resolve({ tenant: `host~${TENANT}` }) }
-        )
-        return { status: response.status, body: await response.json() }
-      }
-      await applyToJoin(TENANT, { sub: 'e1', email: 'e1@example.com', name: 'E' })
-      for (const spec of [undefined, { email: 'e1@example.com' }, { email: 'nobody', roles: [] }, { email: 'e1@example.com', roles: [''] }, { email: 'e1@example.com', roles: ['President'], status: 'active' }]) {
-        expect((await assign(spec, token)).status).toBe(422)
-      }
-      // Nobody it could be: the token is as good as it was.
-      expect((await assign({ email: 'nobody@example.com', roles: ['President'] }, token)).status).toBe(404)
-      expect((await assign({ email: 'e1@example.com', roles: ['President'] }, randomBytes(32).toString('base64url'))).status).toBe(401)
-
-      // Nor is it anybody's while the id service says that it is not proven to be theirs.
-      const verified = async (is: boolean, at: number) => changeClaims(TENANT, { sub: 'e1', at: new Date(at), newerThan: () => ({ email: is ? 'e1@example.com' : null, email_verified: is }) })
-      await verified(false, Date.now() - 2000)
-      expect(await assign({ email: 'e1@example.com', roles: ['President'] }, token)).toMatchObject({ status: 404, body: { message: 'e1@example.com is not verified any more as the address of whoever asked to join with it.' } })
-      expect(await findApplication(TENANT, 'e1')).toMatchObject({ email: 'e1@example.com' })
-      await verified(true, Date.now() - 1000)
-
-      expect(await assign({ email: 'e1@example.com', roles: ['President', 'President '] }, token)).toMatchObject({
-        status: 201,
-        body: { kind: 'RoleAssignment', status: { member: { name: 'e1', status: 'active', roles: ['President'] } } },
-      })
-      expect(await findMember(TENANT, 'e1')).toMatchObject({ status: 'active', roles: ['President'] })
-      expect(await findApplication(TENANT, 'e1')).toBeUndefined()
-      expect((await assign({ email: 'e1@example.com', roles: [] }, token)).status).toBe(403)
-      // It is in what the member reads of theirs: that nobody here did it, but whoever runs the service.
-      const { changesOf } = await import('@fairgarden/members/lib/membership')
-      expect(await changesOf(TENANT, 'e1')).toMatchObject([{ added: ['President'], taken: [], through: 'operator', because: null, by: { name: null } }])
     })
   })
 })

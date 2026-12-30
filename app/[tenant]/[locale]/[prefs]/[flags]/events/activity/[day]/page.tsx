@@ -9,17 +9,17 @@ import { EventsPages } from '@fairgarden/members/lib/ui/Events'
 import { Page } from '@fairgarden/members/lib/ui/Page'
 import { ActivityList, genderOf } from '../../_ui/ActivityList'
 
-type Params = PageProps['params'] & Promise<{ day: string }>
+type Props = PageProps<{ day: string }>
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: await Locale.Activity.text() }
 }
 
 /** The same up to a day, by its address: `/events/activity/2026-05-19`. Of a day too long ago, as one kept for later can be, there is the newest instead. */
-export default async function OlderActivityPage({ params }: { params: Params }) {
+export default async function OlderActivityPage({ params, searchParams }: Props) {
   const { day } = await params
   const until = dayKept(day)
-  const { site, place, member } = await memberInStanding(params, until ? `/events/activity/${until}` : '/events/activity')
+  const { site, place, member } = await memberInStanding({ params, searchParams }, until ? `/events/activity/${until}` : '/events/activity')
   if (!until) redirect(href('/events/activity', place))
   return (
     <Page title={<Locale.Activity />} lede={<Locale.UpTo day={dayIn(place.locale ?? 'en', until)} />}>

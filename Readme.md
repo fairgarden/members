@@ -112,8 +112,9 @@ do not, every member in good standing does.
 
 A new organization is [set up](docs/app/%28lib%29/overview/setting-up/page.mdx)
 first: whoever opened its site lists its members, and they are invited once its
-documents say who may join. Members makes referral links, and
-`POST /api/v1alpha1/roleassignments` changes what a member is in production.
+documents say who may join. Members makes referral links, and keeps
+[who is on which committee](docs/app/%28lib%29/overview/committees/page.mdx). Who holds which
+position is the id service's: members asks it, and changes none.
 
 The documents are the distribution's `policies/`, kept with
 [procedure](https://github.com/fairgarden/procedure). Members' build takes a copy

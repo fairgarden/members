@@ -13,19 +13,20 @@ import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { newcomersTime } from '@fairgarden/members/lib/policy'
 import { DuesStateName } from '@fairgarden/members/lib/ui/DuesState'
 import { Page } from '@fairgarden/members/lib/ui/Page'
+import { formattingLocale } from '@fairgarden/localization/locale'
 import { LocaleDues } from '../_locales'
 import styles from './dues.module.css'
 
 /** What a year's dues come to, for a meeting where nobody is to be named: the sum, and how many have paid. That somebody has not, or has another arrangement, would be somebody. */
-export async function TotalsPage({ params, year: segment }: { params: PageProps['params']; year?: string }) {
+export async function TotalsPage({ params, searchParams, year: segment }: PageProps & { year?: string }) {
   const { locale } = await params
-  const { site, place, said } = await keeperOf(params, segment === undefined ? '/dues/totals' : `/dues/totals/${encodeURIComponent(segment)}`)
+  const { site, place, said } = await keeperOf({ params, searchParams }, segment === undefined ? '/dues/totals' : `/dues/totals/${encodeURIComponent(segment)}`)
   const thisYear = yearNow()
   const year = segment === undefined ? thisYear : yearAt(segment, thisYear, await duesYears(site.tenant))
   if (year === undefined) redirect(href('/dues/totals', place))
   const isNow = year === thisYear
   const { paid, soFar, amounts, isMore } = sumOfDues(await everybodysDues(site.tenant, said, newcomersTime(site), locale, year))
-  const number = new Intl.NumberFormat(locale)
+  const number = new Intl.NumberFormat(formattingLocale(locale))
   return (
     <Page
       eyebrow={

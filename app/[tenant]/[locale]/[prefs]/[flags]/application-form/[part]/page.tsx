@@ -15,7 +15,7 @@ import { LocaleApplicationForm } from '../_locales'
 import { PartFields } from '../_ui/PartFields'
 import { removePart, savePart } from '../actions'
 
-type Params = PageProps['params'] & Promise<{ part: string }>
+type Props = PageProps<{ part: string }>
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: await Locale.ApplicationForm.text() }
@@ -25,9 +25,9 @@ const NEW: Record<PartKind, ReactNode> = { question: <LocaleApplicationForm.NewQ
 const THERE: Record<PartKind, ReactNode> = { question: <LocaleApplicationForm.AQuestion />, heading: <LocaleApplicationForm.AHeading />, words: <LocaleApplicationForm.SomeWords /> }
 
 /** One part of the application they are changing: by where it is in it, `3`, or `new-question` for another. */
-export default async function PartPage({ params }: { params: Params }) {
+export default async function PartPage({ params, searchParams }: Props) {
   const { part: which } = await params
-  const { site, place, member } = await administratorOf(params, '/application-form')
+  const { site, place, member } = await administratorOf({ params, searchParams }, '/application-form')
   const draft = await findFormDraft(site.tenant, member.sub)
   const added = PART_KINDS.find((kind) => which === `new-${kind}`)
   const index = /^\d{1,3}$/.test(which) ? Number(which) - 1 : -1

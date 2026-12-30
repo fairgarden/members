@@ -23,7 +23,7 @@ import { HoursForm } from '../../_ui/HoursForm'
 import { StrikeForm } from '../../_ui/StrikeForm'
 import { change, countAgain, remove, strike } from '../../actions'
 
-type Params = PageProps['params'] & Promise<{ id: string }>
+type Props = PageProps<{ id: string }>
 
 /** An entry, for whose it is and for whoever may let people in, and for nobody else: worked out once for the page and its title. */
 const entryAt = cache(async (tenant: string, id: string) => {
@@ -38,13 +38,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** One entry: its owner changes or deletes it here, and whoever may let people in strikes one that is wrong. */
-export default async function EntryPage({ params }: { params: Params }) {
+export default async function EntryPage({ params, searchParams }: Props) {
   const { tenant, locale, id } = await params
   const place: Place = { tenant, locale }
   const page = `/hours/entry/${id}`
   const [found, { session }, isSent] = await Promise.all([entryAt(tenant, id), viewerOf(tenant), isAnswer()])
   // What they sent came to nothing, and the page says so: neither to sign in nor away from here before they have read it.
-  const member = !session && isSent ? undefined : (await memberOf(params, page)).member
+  const member = !session && isSent ? undefined : (await memberOf({ params, searchParams }, page)).member
   if (!found && !isSent) redirect(href('/hours', place))
   const { entry, isYours = false, whose } = found ?? {}
   const [signIn, again] = [signInHref(place, page), href(page, place)]

@@ -14,6 +14,7 @@ import { LONGEST, peopleIn } from '@fairgarden/members/lib/member-list'
 import { missingFrom, rollOf } from '@fairgarden/members/lib/organization'
 import { foundersIn, hasRules, mayConfirm, whoConfirms } from '@fairgarden/members/lib/policy'
 import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
+import { wordsOfListed } from '@fairgarden/members/lib/positions'
 import type { Session } from '@fairgarden/members/lib/session'
 import type { Site } from '@fairgarden/members/lib/site'
 import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
@@ -126,7 +127,7 @@ export async function SetUp({
   const missing = without.length - (unverified ? 1 : 0)
   // Only once there are rules is it known who may.
   const [confirms, confirmer] = rules
-    ? await Promise.all([Promise.all(listed.map(({ roles }) => mayConfirm(site, { sub: 'listed', roles }, 'Preview'))).then((each) => each.includes(true)), whoConfirms(site)])
+    ? await Promise.all([Promise.all(listed.map((person) => mayConfirm(site, { sub: 'listed', roles: wordsOfListed(person) }, 'Preview'))).then((each) => each.includes(true)), whoConfirms(site)])
     : [true, undefined]
   const ruled = rules && (!isNew || !procedure || founders !== undefined)
   const everyone = listed.length > without.length && named.length === 0 && confirms

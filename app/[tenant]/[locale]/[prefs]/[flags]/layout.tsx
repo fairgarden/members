@@ -8,6 +8,7 @@ import { Ground } from '@fairgarden/design/foundations/ground'
 import { ClientProvider } from '@fairgarden/design/utils/ClientProvider'
 import { DocumentHead } from '@fairgarden/design/utils/document'
 import { isAdministrator } from '@fairgarden/members/lib/administrator'
+import { areCommittees } from '@fairgarden/members/lib/committees-here'
 import { getConfig } from '@fairgarden/members/lib/config'
 import { isConfirmer } from '@fairgarden/members/lib/confirmer'
 import { GROUND } from '@fairgarden/members/lib/ground'
@@ -106,7 +107,7 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
     )
   }
   const { site, session, member } = viewer
-  const [confirms, administers, { isOpen: seesList }, dues, keepsDues, waits, lately] = await Promise.all([
+  const [confirms, administers, { isOpen: seesList }, dues, keepsDues, waits, lately, hasCommittees] = await Promise.all([
     isConfirmer(place.tenant),
     isAdministrator(place.tenant),
     listAccess(place.tenant),
@@ -114,13 +115,14 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
     isKeeper(place.tenant),
     waitsFor(place.tenant),
     happenedLately(place.tenant, locale),
+    areCommittees(place.tenant),
   ])
   return whole(
     <Frame
       brand={await brandOf(site, place)}
       member={
         member
-          ? { name: nameOf(member), id: member.id, goesBy: calledBy(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles, confirms, seesList, hasTag: inStanding(member) && hasTag(member), showsWork: member.showsWork, owes: dues !== undefined, keepsDues, waits: waits ?? NOTHING_WAITS, happened: lately?.length ?? 0 }
+          ? { name: nameOf(member), id: member.id, goesBy: calledBy(member), status: member.status, joinedAt: member.joinedAt, roles: member.roles, confirms, seesList, hasCommittees, hasTag: inStanding(member) && hasTag(member), showsWork: member.showsWork, owes: dues !== undefined, keepsDues, waits: waits ?? NOTHING_WAITS, happened: lately?.length ?? 0 }
           : null
       }
       administers={administers}

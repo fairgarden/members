@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
 import { inStanding } from '@fairgarden/members/lib/standing'
-import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
+import { href, type Place } from '@fairgarden/members/lib/href'
+import { sentToSignIn } from '@fairgarden/members/lib/member-page'
 import { rolesHeldIn } from '@fairgarden/members/lib/members'
 import { signInFirst } from '@fairgarden/members/lib/opened'
 import { organizationOf } from '@fairgarden/members/lib/organization'
@@ -40,7 +41,7 @@ export const isKeptByAdvisor = cache(async (segment: string): Promise<boolean> =
  */
 export const keeperAt = async (place: Place, purpose: 'Preview' | 'Confirm', page = '/roll'): Promise<Keeper> => {
   const { site, session, member, advisor, settingUp } = await viewerOf(place.tenant)
-  if (!session) return purpose === 'Preview' ? redirect(signInHref(place, page)) : signInFirst(place, page)
+  if (!session) return purpose === 'Preview' ? sentToSignIn(place, page) : signInFirst(place, page)
   const theirs = settingUp ? settingUp.theirs : member ? inStanding(member) && (await mayConfirm(site, member, purpose)) : await isKeptByAdvisor(place.tenant)
   if (!theirs) redirect(href('/', place))
   return { site, session, settingUp, advisor }

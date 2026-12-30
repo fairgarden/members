@@ -32,21 +32,17 @@ your-services = I suoi servizi
 
 ## Signing in
 
-welcome = { $gender ->
-    [female] Benvenuta
-    [male] Benvenuto
-   *[other] Le diamo il benvenuto
-}
-welcome-lede = Acceda per vedere la sua iscrizione e il suo profilo.
-welcome-referred-lede = Un membro l’ha invitata a iscriversi. Acceda per vedere che cosa serve.
 sign-in = Accedi
+not-signed-in = Non ha effettuato l’accesso
+try-again = Riprova
 
 ## What went wrong, above the page
 
 error-title = Non ha funzionato.
 error-access-denied = Ha annullato l’accesso.
-error-expired = Ci è voluto troppo tempo, oppure è stato completato in un’altra scheda. Ricominci.
-error-sign-in-failed = L’accesso non è riuscito. Riprovi.
+error-expired = L’accesso ha richiesto troppo tempo.
+error-not-kept = Il suo browser non ha conservato l’accesso. Consenta i cookie per questo sito o lo apra in un altro browser.
+error-sign-in-failed = L’accesso non è riuscito.
 error-ended-meanwhile = La sua sessione è stata chiusa mentre accedeva. Acceda di nuovo.
 error-referral-unavailable = Questo link di invito è già stato usato o è scaduto. Ne chieda un altro.
 error-kept-for-later = Quello che ha scritto è stato conservato. Al momento non è possibile iscriversi: consegni di nuovo la domanda più tardi.
@@ -92,6 +88,7 @@ ask-to-join-note = Poi una persona dell’organizzazione rivede questi punti con
 asked-to-join = Ha chiesto di iscriversi il { $day }.
 asked-to-join-note = Una persona dell’organizzazione segna via via che cosa è fatto. Quando è tutto fatto, l’iscrizione è completa.
 who-to-ask = A chi rivolgersi: { $who }.
+nobody-can-note = Ora qui nessuno può segnare che cosa è fatto. Una domanda attende finché qualcuno può farlo.
 add-referral = Aggiungi il suo invito
 withdraw-request = Ritira la richiesta
 turned-down = La Sua richiesta non è stata accettata. Lo si è deciso il { $day }.
@@ -286,7 +283,19 @@ people-not-here = { $waiting ->
     [one] Una persona invitata non ha ancora effettuato l’accesso.
    *[other] { $waiting } persone invitate non hanno ancora effettuato l’accesso.
 }
+people-without-position = { $people ->
+    [one] A una persona non è ancora stato assegnato il suo incarico.
+   *[other] A { $people } persone non è ancora stato assegnato il loro incarico.
+}
+to-give = Incarichi da assegnare
 see-who = Vedi chi
+when-free = Quando ha tempo
+when-free-lede = Dica una volta sola quando di solito può venire, e le riunioni e le giornate di lavoro si potranno tenere quando più persone possono.
+when-free-seen = Nessuno vede ciò che indica qui. Chi prepara una riunione o una giornata di lavoro sa solo quante persone possono in ogni momento, e solo quando tre di loro hanno risposto.
+when-free-on-hold = Finché la sua iscrizione è in sospeso, lei non rientra nel conteggio.
+when-free-old = Ha ancora tempo nei momenti che ha indicato?
+look-it-over = Ricontrolla
+say-when-free = Indichi quando ha tempo
 fill-in-application = Compila la domanda
 go-on-with-application = Continua la domanda
 fill-in-application-note = È così che si chiede di iscriversi. Può fermarsi e continuare più tardi.
@@ -425,25 +434,41 @@ name = Nome
 day-unread = Indichi di nuovo il giorno.
 day-long-ago = Indichi un giorno del { $year } o successivo.
 day-future = Quel giorno non è ancora arrivato. Indichi oggi o un giorno precedente.
+address-unread = Indichi l’indirizzo email completo, come ana@example.com.
 unchecked = Al momento non è possibile verificare che cosa chiede la sua organizzazione. Riprovi più tardi.
 no-reason = I documenti dicono di no. Non dicono perché.
 not-kept = Richiesto, ma non registrato qui
 so-far = { $done } su { $needed }
 other-years = Altri anni
-change-status = Cambia stato o ruoli
-others-can = Nessuno cambia il proprio stato o i propri ruoli. { $names } può cambiare i suoi.
-nobody-else-can = Nessuno cambia il proprio stato o i propri ruoli, e qui solo lei può ammettere nuovi membri. Per lasciare questo compito, dia prima a qualcun altro un ruolo che può farlo.
+change-status = Cambia stato o comitati
+others-can = Nessuno cambia il proprio stato. { $names } può cambiare il suo.
+nobody-else-can = Nessuno cambia il proprio stato, e qui solo lei può ammettere nuovi membri. Prima di lasciare questo compito, qualcun altro deve avere un incarico, o essere in un comitato, che può farlo.
+positions = Incarichi
+position-since = Dal { $day }
+position-until = Il mandato finisce il { $day }
+position-over = Il mandato è finito il { $day }
+no-positions = Ancora nessun incarico.
+positions-note = Gli incarichi si assegnano negli account della sua organizzazione o si decidono in una riunione.
+see-positions = Vedi gli incarichi
+decided-at = Deciso in: { $meeting }
 good-standing = Membro in regola
 good-standing-note = Che cosa chiedono i documenti della sua organizzazione a un membro in regola. Niente cambia da solo.
 what-changed = Che cosa è cambiato
 no-changes-yet = Non è ancora cambiato niente.
 status-was = Stato prima:
 status-now = Stato ora:
+became-a-member = Diventa membro
+until-day = Fino al { $day }
+suspension-was = La sospensione andava dal { $from } al { $until }, ed è finita.
 roles-added = Nuovo ruolo: { $roles }
 roles-taken = Non più: { $roles }
 changed-by = { $name }, { $day }
 changed-by-operator = Chi gestisce questo servizio, { $day }
 changed-by-list = Dall’elenco con cui l’organizzazione ha iniziato, { $day }
+changed-in-accounts = Negli account della sua organizzazione, { $day }
+changed-by-documents = Non è più nei documenti della sua organizzazione, { $day }
+changed-by-you = Lei, { $day }
+changed-by-member = La persona stessa, { $day }
 
 home = Pagina iniziale
 dues-asks = { $asking ->
@@ -514,3 +539,10 @@ on-computer = Computer
 on-computer-how = In Chrome o Edge prema il pulsante di installazione alla fine della barra degli indirizzi. In Safari su un Mac apra il menu File, poi scelga «Aggiungi al Dock».
 install = Installa
 installed = Fatto. Ora è tra le sue app.
+committees = Comitati
+committees-lede = Che cosa fa ogni comitato e chi ne fa parte.
+committee-asks = { $asking ->
+    [one] Una persona chiede di entrare in un comitato.
+   *[other] { $asking } persone chiedono di entrare in un comitato.
+}
+committee-asks-name = { $name } chiede di entrare in questo comitato: { $committee }.

@@ -7,6 +7,7 @@ import { dayShort, lengthIn, yearNow } from '@fairgarden/members/lib/hours-writt
 import { Link } from '@fairgarden/members/lib/link'
 import { DuesStateName } from '@fairgarden/members/lib/ui/DuesState'
 import { Section } from '@fairgarden/members/lib/ui/Page'
+import { formattingLocale } from '@fairgarden/localization/locale'
 import { Locale } from '../_locales'
 import styles from './home.module.css'
 
@@ -57,7 +58,7 @@ const STATES = ['paid', 'so-far', 'part', 'settled', 'arranged', 'waived', 'none
 
 /** For whoever keeps the record: how many members' dues stand how this year, and the way to whose. Not on paper: of a few, one that is by itself would be somebody. */
 export function EverybodysDues({ people, locale }: { people: readonly Owed[]; locale: string }) {
-  const number = new Intl.NumberFormat(locale)
+  const number = new Intl.NumberFormat(formattingLocale(locale))
   const counted = STATES.flatMap((state) => {
     const many = people.filter(({ stand }) => stand.state === state).length
     return many > 0 ? [{ state, many }] : []
@@ -99,7 +100,7 @@ export function EverybodysDues({ people, locale }: { people: readonly Owed[]; lo
 
 /** For whoever may see the list: how many members there are, how many of them came this year, and the way to who they are. */
 export function HowManyMembers({ all, came, locale }: Awaited<ReturnType<typeof countMembers>> & { locale: string }) {
-  const number = new Intl.NumberFormat(locale)
+  const number = new Intl.NumberFormat(formattingLocale(locale))
   return (
     <Section title={<Locale.TheMembers />}>
       <SpecList>

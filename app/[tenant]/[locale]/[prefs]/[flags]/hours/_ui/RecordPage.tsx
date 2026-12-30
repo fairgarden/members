@@ -33,7 +33,7 @@ const recordOf = async (site: Site, theirs: Member, year: number, isNow: boolean
 }
 
 /** A member's volunteer hours, for whoever may let people in: what they logged, and the form to log for somebody who does not. */
-export async function RecordPage({ params, id, year: segment }: { params: PageProps['params']; id: string; year?: string }) {
+export async function RecordPage({ params, searchParams, id, year: segment }: PageProps & { id: string; year?: string }) {
   const { tenant, locale } = await params
   const place: Place = { tenant, locale }
   const thisYear = yearNow()
@@ -41,7 +41,7 @@ export async function RecordPage({ params, id, year: segment }: { params: PagePr
   const page = segment === undefined ? under : `${under}/${encodeURIComponent(segment)}`
   // Their session ended while they wrote for somebody: every word of it is still there, and nothing of the member's.
   const [{ session }, isSent] = await Promise.all([viewerOf(tenant), isAnswer()])
-  const { site, member } = !session && isSent ? { site: undefined, member: undefined } : await confirmerOf(params, page)
+  const { site, member } = !session && isSent ? { site: undefined, member: undefined } : await confirmerOf({ params, searchParams }, page)
   const theirs = site && (await memberById(site.tenant, id))
   if (site && !theirs) redirect(href('/hours/everyone', place))
   const years = theirs ? await yearsOf(site.tenant, theirs.sub) : []

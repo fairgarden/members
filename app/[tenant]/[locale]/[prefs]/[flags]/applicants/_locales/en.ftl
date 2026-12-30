@@ -15,6 +15,10 @@ progress = { $done } of { $all } done
 # Variables:
 #   $name (String) - Who.
 welcomed = { $name } is a member now.
+# Over the list, where somebody saved what they had done, or turned them down, and they were a member by then.
+# Variables:
+#   $name (String) - Who.
+accepted = { $name } is a member already: a meeting accepted them, or somebody else did.
 # Over the list, once somebody was turned down.
 # Variables:
 #   $name (String) - Who.
@@ -31,6 +35,7 @@ referrer = Referred by
 what-they-have-done = What they have done
 # The answers to each question.
 not-known-yet = Not Known Yet
+number-unread = Enter a number, such as 2 or 1.5.
 save = Save
 save-note = When everything is done, saving this makes them a member.
 # Over what they have done, where nobody can let them in as long as this is so.

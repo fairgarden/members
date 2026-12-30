@@ -38,8 +38,8 @@ function People({ id, people, children }: { id: string; people: readonly Friend[
 }
 
 /** A member's friends here, who asks to be one, and whom they asked. Theirs alone: nobody else is shown any of it, or how many there are. */
-export default async function FriendsPage({ params }: PageProps) {
-  const { site, place, member } = await memberInStanding(params, '/friends')
+export default async function FriendsPage({ params, searchParams }: PageProps) {
+  const { site, place, member } = await memberInStanding({ params, searchParams }, '/friends')
   // Shown no more than the list shows: where that is closed to them, it says why.
   if (!(await listAccess(place.tenant)).isOpen) redirect(href('/list', place))
   const { friends, asks, asked } = await friendsOf(site.tenant, member.sub, place.locale ?? 'en')

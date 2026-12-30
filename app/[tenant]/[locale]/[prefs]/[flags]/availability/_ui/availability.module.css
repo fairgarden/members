@@ -1,0 +1,33 @@
+.questions,
+.times {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-5);
+}
+
+/* Where one ends and the other begins, side by side where both fit with their names on one line. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--size-px-5);
+}
+
+/* Asked of whoever ticked both, and there for as long as it is ticked itself. By the boxes alone, which are the browser's own where there is no JavaScript. */
+@media not (scripting: none) {
+  .purposes:not(:has([name='purposes'][value='meetings']:checked)) .other:not(:has(:checked)),
+  .purposes:not(:has([name='purposes'][value='volunteering']:checked)) .other:not(:has(:checked)) {
+    display: none;
+  }
+}
+
+@media (scripting: none) {
+  .purposes:not(:has([name='purposes.plain'][value='meetings']:checked)) .other:not(:has([name='other-times.plain']:checked)),
+  .purposes:not(:has([name='purposes.plain'][value='volunteering']:checked)) .other:not(:has([name='other-times.plain']:checked)) {
+    display: none;
+  }
+}
+
+/* Brought into the window with room under it. */
+.refused {
+  scroll-margin-block: var(--size-px-5);
+}

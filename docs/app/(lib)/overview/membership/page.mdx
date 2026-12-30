@@ -8,7 +8,7 @@ make anyone a member; joining does, when the policy admits them.
 | | Set by |
 | --- | --- |
 | `status` — `probationary`, `active`, `lapsed` or `suspended` | the organization's documents, on joining; then the organization |
-| `roles` | the organization: as it is [set up](/overview/setting-up), then [by whoever may let people in](#status-and-roles) |
+| `roles` | the organization: the [positions](/overview/committees#who-holds-a-position) somebody holds, as the id service says, and the [committees](/overview/committees#who-is-on-a-committee) they are on |
 | `referredBy` | the member whose referral link they joined with |
 | `joinedAt` | joining |
 | `bio`, `skills`, `notice`, `ways` | the member, in their profile |
@@ -81,7 +81,8 @@ What a member finds at `/`, from the top:
   when. It leads to `/status`, which has the rest.
 - **What's new**: one list, with a tab for what waits for them and one for what was done.
   - **Reminders** each have the one way on: a reminder of hours or dues, somebody who says that they
-    worked together or met, somebody who asks to be friends. Whoever may let people in reads how many
+    worked together or met, somebody who asks to be friends, or [when they are
+    free](/overview/availability), once they last looked that over six months ago. Whoever may let people in reads how many
     ask to join, and whoever keeps the dues how many wrote about theirs. Each stays until it is done.
     Where whoever sent a reminder wrote a line of their own, it is that line, and leads to all of it.
   - **Activity** is what they did, and what others did who [show it](#the-member-list), in the last
@@ -181,19 +182,15 @@ year before is recorded by the ways there are now, as long as nothing is recorde
 Keeping the dues and letting people in are apart. Whoever does only one of them sees nothing
 of the other. No service is told of dues, and they are deleted with the member.
 
-## Status and roles
+## Status, committees and positions
 
-Whoever may let people in changes a member's status and roles from their page in the list,
-with a reason. Nobody changes their own, so there is always somebody left who can. The
-member reads each change at `/status`: from what, to what, by whom, when and why. What whoever
-runs the service changes, and the roles that the list an organization started with gave them,
-are there too. They sign in to the other services again after a change, so that those know.
-
-The roles to pick are those that the documents name, each position and each committee, with
-what it lets somebody do here: let people in, keep the record of dues, change the application
-form, or see the list. Another can be written. Where it brings any of that, or one that was picked
-brings more by then than the page said, that is said before it is given. A member has 12 at most, and one with a letter that can't be seen, or two
-alphabets in one word, isn't taken.
+Whoever may let people in changes a member's status and [committees](/overview/committees) from
+their page in the list, with a reason. Nobody changes their own, so there is always somebody left
+who can. The positions a member holds are on the same page to read: since when, by which meeting,
+and with a link to where they are set. The member reads each change at `/status`: from what, to
+what, by whom, when and why. What a [meeting decided](/overview/meetings), what changed at the id
+service, and what the list an organization started with gave them are there too. They sign in to the other services again
+after a change here, so that those know.
 
 The same two places say how a member stands against what the documents ask of one in good
 standing, as far as members can tell. Nothing changes by itself.
@@ -279,23 +276,16 @@ pnpm members add --sub d4618cea-… --email ada@example.org --role President
 `--sub` is the account ID the id service gives them. `--status` is `active`
 unless it says `probationary`.
 
-## Changing what somebody is
+It asks nobody, so it is for a computer the service is being worked on. A role that is a position
+is taken only until those are the [id service's](/overview/committees#who-holds-a-position), which
+the command says.
 
-Whoever may let people in [changes a member's status and roles](#status-and-roles). Where
-nobody may yet, or nobody is left who may, whoever runs the deployment says what somebody's
-roles are, with a token that works once:
+## Where nobody may let people in
 
-```bash
-pnpm dist env operator-token         # sets one, redeploys, and shows it
-read -rs TOKEN                       # paste it here
-curl -X POST https://example.org/members/api/v1alpha1/roleassignments \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{ "spec": { "email": "ada@example.org", "roles": ["President"] } }'
-```
-
-Name a role as the documents do: a position's title or its id, a committee's name, or
-`officer`. The list takes the place of the roles they had. Somebody who has asked to
-join, and is not a member, becomes one.
+Who may is somebody's position, mostly, and those are set at the id service. Where nobody holds one
+that lets them, whoever runs the deployment gives somebody a position there, with a token that works
+once: see [Positions](https://github.com/fairgarden/id/blob/main/docs/app/%28lib%29/api/positions/page.mdx)
+in its docs. Members knows at once.
 
 ## What other services see
 

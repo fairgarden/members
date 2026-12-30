@@ -15,7 +15,7 @@ import { Closed } from '../_ui/Closed'
 import { NobodyHere } from '../_ui/NobodyHere'
 import { PersonSheet } from '../_ui/PersonSheet'
 
-type Params = PageProps['params'] & Promise<{ id: string }>
+type Props = PageProps<{ id: string }>
 
 /** Whoever has this page, as far as whoever is looking may see them: worked out once for the page and its title. */
 const personAt = cache(async (tenant: string, id: string): Promise<Person | undefined> => {
@@ -25,16 +25,16 @@ const personAt = cache(async (tenant: string, id: string): Promise<Person | unde
   return personFor(site.tenant, { sub: member.sub, confirms, seesList: isOpen }, id)
 })
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { tenant, id } = await params
   const person = await personAt(tenant, id)
   return { title: person ? (person.name ?? (await Locale.NoName.text())) : await Locale.MemberList.text(), robots: { index: false, follow: false, noarchive: true } }
 }
 
 /** One member. Whoever has a username is at that address, here and on their name tag: this leads on to it. */
-export default async function PersonPage({ params }: { params: Params }) {
+export default async function PersonPage({ params, searchParams }: Props) {
   const { id } = await params
-  const { site, place, member } = await memberInStanding(params, `/list/${id}`)
+  const { site, place, member } = await memberInStanding({ params, searchParams }, `/list/${id}`)
   const [person, { isOpen, reasons }] = await Promise.all([personAt(place.tenant, id), listAccess(place.tenant)])
   // Their own page is theirs to see, whoever else may. Of any other it is not even said whether there is one.
   if (!isOpen && !person) return <Closed reasons={reasons} />

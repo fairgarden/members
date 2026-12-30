@@ -13,8 +13,8 @@ export const isConfirmer = cache(async (segment: string): Promise<boolean> => {
 })
 
 /** The member one of the applicants' pages is for. Any other goes to their own. */
-export const confirmerOf = async (params: PageProps['params'], page: string) => {
-  const found = await memberOf(params, page)
-  if (!(await isConfirmer((await params).tenant))) redirect(href('/', found.place))
+export const confirmerOf = async (props: PageProps, page: string) => {
+  const found = await memberOf(props, page)
+  if (!(await isConfirmer((await props.params).tenant))) redirect(href('/', found.place))
   return found
 }

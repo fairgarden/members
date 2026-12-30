@@ -1,49 +1,16 @@
-import { execFileSync } from 'node:child_process'
-import path from 'node:path'
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
-import pg from 'pg'
 import { yearNow, yearOf } from '../lib/hours-written.ts'
+import { add, entry, GARDEN, idOf, nameOf, query, somebody, today } from './garden'
 import { arrived, goRefer, join, signIn, test, uniqueEmail } from './people'
 
-/** Going by documents that ask for hours: see e2e/documents. */
-const GARDEN = 'http://localhost:3122'
-const ROOT = path.resolve(import.meta.dirname, '..')
-const DATABASE = '30422'
-
-/** Somebody the garden has already. */
-const add = (email: string, ...more: string[]) =>
-  execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', nameOf(email), ...more], {
-    cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: DATABASE },
-    stdio: 'ignore',
-  })
-
-const query = async (text: string, values: unknown[] = []) => {
-  const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${DATABASE}/postgres?sslmode=disable` })
-  await client.connect()
-  const { rows } = await client.query(text, values)
-  await client.end()
-  return rows
-}
-const idOf = async (email: string): Promise<string> => (await query('select id from members_members where sub = $1', [email]))[0].id
 const logged = (email: string) => query('select what, minutes, struck_at from members_hours where sub = $1 order by created_at', [email])
-/** Something they logged before. */
-const entry = async (email: string, what: string, { day = today(), minutes = 60, kind = 'work' } = {}): Promise<string> =>
-  (await query(`insert into members_hours (tenant, id, sub, day, minutes, kind, what) values ('localhost', gen_random_uuid(), $1, $2, $3, $4, $5) returning id`, [email, day, minutes, kind, what]))[0].id
 
-const nameOf = (email: string) => `Member ${email.split('@')[0]}`
-const today = () => new Date().toISOString().slice(0, 10)
 /** The year it is by the clock of their browser. As December 31 ends in America, the service is in the next one already, and whatever they log for that day is with the year that is over. */
 const yearFor = async (page: Page) => yearOf(await page.evaluate(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10)))
 /** Look where what is logged for today is. */
 const seeToday = async (page: Page, under = '/hours') => {
   const year = await yearFor(page)
   if (year !== yearNow()) await page.goto(`${under}/${year}`)
-}
-const somebody = async (browser: Browser, email: string, options: BrowserContextOptions = {}) => {
-  const page = await (await browser.newContext({ baseURL: GARDEN, ...options })).newPage()
-  await signIn(page, email)
-  return page
 }
 
 const fill = async (page: Page, { what, hours = '1', minutes = '', day }: { what: string; hours?: string; minutes?: string; day?: string }) => {
@@ -173,7 +140,7 @@ test.describe('volunteer hours', () => {
   test('without JavaScript, a session or a membership that ended takes no word along', async ({ browser }) => {
     const [ana, officer] = [uniqueEmail('gone'), uniqueEmail('officer')]
     add(ana)
-    add(officer, '--role', 'officer')
+    add(officer, 'officer')
     const page = await somebody(browser, ana, { javaScriptEnabled: false })
     const kept = await page.context().cookies()
     await page.goto('/hours')
@@ -456,7 +423,7 @@ test.describe('volunteer hours', () => {
     const [ana, bo, officer] = [uniqueEmail('quiet'), uniqueEmail('curious'), uniqueEmail('officer')]
     add(ana)
     add(bo)
-    add(officer, '--role', 'officer')
+    add(officer, 'officer')
     const what = `Secret weeding ${ana.split('@')[0]}`
     const at = `/hours/entry/${await entry(ana, what, { minutes: 1234 })}`
     const sent: Promise<string>[] = []
@@ -494,7 +461,7 @@ test.describe('volunteer hours', () => {
     test(`of a year that is over are said to be with that year's, whose they are, ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, async ({ browser }) => {
       const [ana, bo, officer] = [uniqueEmail('recalls'), uniqueEmail('was-there'), uniqueEmail('writes')]
       for (const email of [ana, bo]) add(email)
-      add(officer, '--role', 'officer')
+      add(officer, 'officer')
       const page = await somebody(browser, officer, { javaScriptEnabled })
       const last = yearNow() - 1
       await page.goto(`/hours/member/${await idOf(ana)}`)
@@ -521,7 +488,7 @@ test.describe('volunteer hours', () => {
   test('are logged for somebody who does not, whose they are to change and to delete', async ({ page, browser }) => {
     const [ana, officer] = [uniqueEmail('talks'), uniqueEmail('officer')]
     add(ana)
-    add(officer, '--role', 'officer')
+    add(officer, 'officer')
     await signIn(page, officer)
     await page.goto('/hours/everyone')
     await page.getByRole('link', { name: nameOf(ana) }).click()
@@ -569,7 +536,7 @@ test.describe('volunteer hours', () => {
     test(`that are wrong are struck with a reason, which their owner reads, ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, async ({ browser }) => {
       const [ana, officer] = [uniqueEmail('struck'), uniqueEmail('officer')]
       add(ana)
-      add(officer, '--role', 'officer')
+      add(officer, 'officer')
       const what = `Painted the shed ${ana.split('@')[0]}`
       const id = await entry(ana, what, { minutes: 600 })
       const page = await somebody(browser, officer, { javaScriptEnabled })
@@ -622,7 +589,7 @@ test.describe('volunteer hours', () => {
     const [ana, done, officer] = [uniqueEmail('behind'), uniqueEmail('ahead'), uniqueEmail('officer')]
     add(ana)
     add(done)
-    add(officer, '--role', 'officer')
+    add(officer, 'officer')
     await entry(ana, 'Opened up', { minutes: 90, kind: 'open' })
     await entry(ana, 'Weeded', { minutes: 60 })
     await entry(done, 'Opened up', { minutes: 300, kind: 'open' })
@@ -662,7 +629,7 @@ test.describe('volunteer hours', () => {
   test('are there to read, and not to add to, while a membership is on hold', async ({ page, browser }) => {
     const [ana, bo, officer] = [uniqueEmail('lapses'), uniqueEmail('asks'), uniqueEmail('officer')]
     for (const email of [ana, bo]) add(email)
-    add(officer, '--role', 'officer')
+    add(officer, 'officer')
     const id = await entry(ana, 'Before that')
     const theirs = await entry(bo, 'Together')
     await query("insert into members_hours_asked (tenant, entry, sub) values ('localhost', $1, $2)", [theirs, ana])
@@ -698,7 +665,7 @@ test.describe('volunteer hours', () => {
   for (const width of [390, 1280]) {
     test(`have something stand in for them that nothing moves under, at ${width} px`, async ({ page }) => {
       const officer = uniqueEmail(`waits-${width}`)
-      add(officer, '--role', 'officer')
+      add(officer, 'officer')
       await signIn(page, officer)
       await page.setViewportSize({ width, height: 900 })
       const places = () =>
@@ -738,7 +705,7 @@ test.describe('volunteer hours', () => {
   for (const width of [390, 768, 1100, 1500]) {
     test(`keep equal margins, and scroll nothing sideways, at ${width} px`, async ({ page }) => {
       const officer = uniqueEmail(`wide-${width}`)
-      add(officer, '--role', 'officer')
+      add(officer, 'officer')
       const id = await entry(officer, `A very long wordwithoutanyplacetobreakitwhichgoesonandonandonandonandonandon ${width}`, { minutes: 754 })
       await signIn(page, officer)
       await page.setViewportSize({ width, height: 900 })

@@ -49,13 +49,13 @@
   margin: 0;
 }
 
-/* What to pick from is only for a question that is answered so. Without a script it is always there. */
+/* What to pick from is only for a question that is answered so, by what the browser has as picked: that is so before the page's script has arrived. Without one it is always there. */
 @media (scripting: enabled) {
   .options {
     display: none;
   }
 
-  .group:has([data-picked][data-checked]) > .options {
+  .group:has([data-picked] ~ input:checked) > .options {
     display: block;
   }
 }

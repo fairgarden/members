@@ -27,6 +27,8 @@ import { WindowColor } from './WindowColor'
 interface Offered {
   /** They may see the list of members. */
   lists: boolean
+  /** There are committees, for whoever is in good standing to look at. */
+  committees: boolean
   isOnHold: boolean
   /** The documents speak of dues. */
   owes: boolean
@@ -43,18 +45,20 @@ interface Offered {
  * any, what the organization leaves them to do for it. Most have none, and
  * nothing is said of it.
  */
-const useNavigation = ({ lists, isOnHold, owes, confirms, keepsDues, administers }: Offered): SidebarNavItem[] => {
+const useNavigation = ({ lists, committees, isOnHold, owes, confirms, keepsDues, administers }: Offered): SidebarNavItem[] => {
   const [yours, people, duties] = [useText(Locale.NavYours), useText(Locale.NavPeople), useText(Locale.NavDuties)]
   const dues = { title: useText(Locale.Dues), href: '/dues' }
   const nameTag = { title: useText(Locale.NameTag), href: '/tag' }
   const list = { title: useText(Locale.MemberList), href: '/list' }
   const friends = { title: useText(Locale.Friends), href: '/friends' }
+  const allCommittees = { title: useText(Locale.Committees), href: '/committees' }
   const applicants = { title: useText(Locale.Applicants), href: '/applicants' }
   const everyonesHours = { title: useText(Locale.EveryonesHours), href: '/hours/everyone' }
   const everyonesDues = { title: useText(Locale.EveryonesDues), href: '/dues/everyone' }
   const advisors = { title: useText(Locale.Advisors), href: '/advisors' }
   const applicationForm = { title: useText(Locale.ApplicationForm), href: '/application-form' }
   const theirs = [...(confirms ? [applicants, everyonesHours] : []), ...(keepsDues ? [everyonesDues] : []), ...(confirms ? [advisors] : []), ...(administers ? [applicationForm] : [])]
+  const others = [...(lists ? [list, friends] : []), ...(committees ? [allCommittees] : [])]
   return [
     {
       title: yours,
@@ -62,13 +66,14 @@ const useNavigation = ({ lists, isOnHold, owes, confirms, keepsDues, administers
         { title: useText(Locale.Home), href: '/' },
         { title: useText(Locale.YourStatus), href: '/status' },
         { title: useText(Locale.YourProfile), href: '/profile' },
+        { title: useText(Locale.WhenFree), href: '/availability' },
         ...(isOnHold ? [] : [nameTag]),
         { title: useText(Locale.VolunteerHours), href: '/hours' },
         ...(owes ? [dues] : []),
         { title: useText(Locale.Policy), href: '/policy' },
       ],
     },
-    ...(lists ? [{ title: people, items: [list, friends] }] : []),
+    ...(others.length > 0 ? [{ title: people, items: others }] : []),
     ...(theirs.length > 0 ? [{ title: duties, items: theirs }] : []),
   ]
 }
@@ -100,7 +105,7 @@ export function Frame({
   // From the route, not the address: a rewrite makes those two, and only the
   // browser knows the second.
   const page = `/${(useSelectedLayoutSegments() ?? []).join('/')}`
-  const navigation = useNavigation({ lists: member?.seesList === true, isOnHold: member !== null && !inStanding(member), owes: member?.owes === true, confirms: member?.confirms === true, keepsDues: member?.keepsDues === true, administers })
+  const navigation = useNavigation({ lists: member?.seesList === true, committees: member?.hasCommittees === true, isOnHold: member !== null && !inStanding(member), owes: member?.owes === true, confirms: member?.confirms === true, keepsDues: member?.keepsDues === true, administers })
   useThemeOnPage()
   const listed = navigation.flatMap(({ items }) => items ?? []).flatMap(({ href }) => href ?? [])
   // Each page is made for whoever asks, so there is a wait for the server

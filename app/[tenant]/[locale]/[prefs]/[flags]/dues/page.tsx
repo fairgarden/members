@@ -8,6 +8,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** A member's own dues this year: what they are, by when, and what is recorded. */
-export default async function DuesRoute({ params }: PageProps) {
-  return <DuesPage params={params} />
+export default async function DuesRoute({ params, searchParams }: PageProps) {
+  return <DuesPage params={params} searchParams={searchParams} />
 }

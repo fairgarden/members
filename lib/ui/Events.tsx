@@ -16,7 +16,9 @@ import { dayIn, isolated } from '@fairgarden/members/lib/hours-written'
 import { Link, useLocale } from '@fairgarden/members/lib/link'
 import type { Waiting } from '@fairgarden/members/lib/waits'
 import { LogoPicture } from './LogoPicture'
+import { asksAt } from './places'
 import { REMINDERS, WAYS } from './Reminders'
+import { AskForCommittees } from './WaitsForYou'
 import styles from './events.module.css'
 
 /** Where an event leads. */
@@ -70,7 +72,7 @@ const WRITTEN = { hours: (line: string) => <Locale.RemindHoursLine line={isolate
 export const useReminders = (waits: Waiting | undefined): ReactElement[] => {
   const locale = useLocale()
   if (!waits) return []
-  const { reminders, claimed, isAsked, isFriendAsking, applicants, duesAsks, notHere } = waits
+  const { reminders, claimed, isAsked, isFriendAsking, isAvailabilityOld, committees, applicants, duesAsks, notHere, toGive } = waits
   const line = (key: string, says: ReactNode, href: string, words: ReactNode, under?: ReactNode) => (
     <EventRow key={key} avatar={<Bell />} way={{ href, words }} under={under}>
       {says}
@@ -98,9 +100,12 @@ export const useReminders = (waits: Waiting | undefined): ReactElement[] => {
     ...claimed.map(({ id, name }) => line(`met-${id}`, asks(name), '/events/reminders', <Locale.AnswerThem />)),
     ...(isAsked ? [line('asked', <Locale.WorkedTogetherAsked />, '/hours', <Locale.AnswerThem />)] : []),
     ...(isFriendAsking ? [line('friend', <Locale.FriendAsks />, '/friends', <Locale.AnswerThem />)] : []),
+    ...(isAvailabilityOld ? [line('availability', <Locale.WhenFreeOld />, '/availability', <Locale.LookItOver />)] : []),
+    ...(committees.waiting > 0 ? [line('committees', <AskForCommittees {...committees} />, asksAt(committees), <Locale.AnswerThem />)] : []),
     ...(applicants > 0 ? [line('applicants', <Locale.PeopleWaiting waiting={applicants} />, '/applicants', <Locale.SeeApplicants />)] : []),
     ...(duesAsks > 0 ? [line('dues', <Locale.DuesAsks asking={duesAsks} />, '/dues/everyone', <Locale.SeeDuesAsks />)] : []),
     ...(notHere > 0 ? [line('not-here', <Locale.PeopleNotHere waiting={notHere} />, '/roll', <Locale.SeeWho />)] : []),
+    ...(toGive > 0 ? [line('to-give', <Locale.PeopleWithoutPosition people={toGive} />, '/roll#to-give', <Locale.SeeWho />)] : []),
   ]
 }
 

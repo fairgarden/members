@@ -10,8 +10,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** What a member and the others did in the last three months, the last of it first. */
-export default async function ActivityPage({ params }: PageProps) {
-  const { site, place, member } = await memberInStanding(params, '/events/activity')
+export default async function ActivityPage({ params, searchParams }: PageProps) {
+  const { site, place, member } = await memberInStanding({ params, searchParams }, '/events/activity')
   return (
     <Page title={<Locale.Activity />}>
       <EventsPages at="activity" />

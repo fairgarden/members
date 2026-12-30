@@ -22,13 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The form to log hours with, and one member picked in it who was there: from that member's page, or from their name tag. */
-export default async function LogTogetherPage({ params }: { params: PageProps['params'] & Promise<{ id: string }> }) {
+export default async function LogTogetherPage({ params, searchParams }: PageProps<{ id: string }>) {
   const { tenant, locale, id } = await params
   const place = { tenant, locale }
   const page = `/hours/with/${encodeURIComponent(id)}`
   // As on the page of their hours: what they wrote is still here where their session ended.
   const [{ site, session }, isSent] = await Promise.all([viewerOf(tenant), isAnswer()])
-  const member = !session && isSent ? undefined : (await memberOf(params, page)).member
+  const member = !session && isSent ? undefined : (await memberOf({ params, searchParams }, page)).member
   if (member && !inStanding(member) && !isSent) redirect(href('/hours', place))
   const [confirms, { isOpen }] = await Promise.all([isConfirmer(tenant), listAccess(tenant)])
   const people = member && inStanding(member) && isOpen ? await companionsOf(site.tenant, { sub: member.sub, confirms }, locale, id) : []

@@ -24,7 +24,7 @@ import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { RequirementState } from '@fairgarden/members/lib/ui/Requirements'
 import styles from '../applicants.module.css'
 
-type Params = PageProps['params'] & Promise<{ name: string }>
+type Props = PageProps<{ name: string }>
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: await Locale.Applicants.text() }
@@ -48,8 +48,8 @@ const BACK = (
  * all are, saving it makes them a member. What they answered on the
  * organization's application is here too, and still is once they have joined.
  */
-export default async function ApplicantPage({ params }: { params: Params }) {
-  const { site, place, member: confirmer } = await confirmerOf(params, '/applicants')
+export default async function ApplicantPage({ params, searchParams }: Props) {
+  const { site, place, member: confirmer } = await confirmerOf({ params, searchParams }, '/applicants')
   const { locale, name } = await params
   const page = `/applicants/${name}`
   const sub = decodeURIComponent(name)

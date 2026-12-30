@@ -3,12 +3,14 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { href, type Place } from '@fairgarden/members/lib/href'
-import type { Kept } from '@fairgarden/members/lib/kept-form'
+import { sentBack, type Kept } from '@fairgarden/members/lib/kept-form'
 import { dayIn, emailIn, LONGEST, LONGEST_LIST, peopleIn, rolesIn, type Person } from '@fairgarden/members/lib/member-list'
 import { unkept } from '@fairgarden/members/lib/opened'
-import { correct, findListed, inviteAgain, inviteEveryone, putDown, sayKind, takeOff } from '@fairgarden/members/lib/organization'
+import { correct, findListed, inviteAgain, inviteEveryone, putDown, sayKind, takeOff, type PutDown } from '@fairgarden/members/lib/organization'
 import { foundersIn, hasRules } from '@fairgarden/members/lib/policy'
+import { listing } from '@fairgarden/members/lib/positions'
 import { keeperAt, type Keeper } from '@fairgarden/members/lib/roll-keeper'
+import type { Site } from '@fairgarden/members/lib/site'
 
 /*
  * What whoever sets the organization up does, and what is done to the list
@@ -46,15 +48,24 @@ const personIn = (form: FormData): Person | undefined => {
   return name ? { name, email, roles: rolesIn(text(form, 'roles')), since: dayIn(text(form, 'since')) } : undefined
 }
 
+/** Whether there is something in the box that no address can be read from: whoever is on the list without one is never invited. */
+const isUnread = (form: FormData) => text(form, 'email') !== '' && emailIn(text(form, 'email')) === null
+
+const asListed = async <Of extends Person>(site: Site, people: readonly Of[]): Promise<(Of & PutDown)[]> => {
+  const listed = await listing(site)
+  return people.map((person) => ({ ...person, ...listed(person.roles) }))
+}
+
 const add = async (place: Place, people: readonly Person[]): Promise<never> => {
   const { site } = await organizerAt(place, LIST)
-  const { added, shared } = await putDown(site.tenant, people)
+  const { added, shared } = await putDown(site.tenant, await asListed(site, people))
   goTo(`${LIST}?${new URLSearchParams({ added: String(added), ...(shared.length > 0 ? { shared: String(shared.length) } : {}) })}`, place)
 }
 
 export async function addPerson(place: Place, _before: Kept, form: FormData): Promise<Kept> {
   const refused = await unkept(place, LIST, form)
   if (refused) return refused
+  if (isUnread(form)) return sentBack(form, { wrong: { email: 'unread' } })
   const person = personIn(form)
   return add(place, person ? [person] : [])
 }
@@ -75,9 +86,11 @@ export async function savePerson(place: Place, id: string, _before: Kept, form: 
   const refused = await unkept(place, pageOf(id), form)
   if (refused) return refused
   const { site } = await keeperAt(place, 'Confirm', pageOf(id))
+  if (isUnread(form)) return sentBack(form, { wrong: { email: 'unread' } })
   const person = personIn(form)
-  const saved = !person || (await correct(site.tenant, String(id), { ...person, status: form.get('status') === 'probationary' ? 'probationary' : 'active' }))
-  return goTo(saved ? LIST : `${pageOf(id)}?error=taken`, place)
+  const [listed] = person ? await asListed(site, [person]) : []
+  const isSaved = !listed || (await correct(site.tenant, String(id), { ...listed, status: form.get('status') === 'probationary' ? 'probationary' : 'active' }))
+  return isSaved ? goTo(LIST, place) : sentBack(form, { wrong: { email: 'taken' } })
 }
 
 export async function removePerson(place: Place, id: string): Promise<void> {

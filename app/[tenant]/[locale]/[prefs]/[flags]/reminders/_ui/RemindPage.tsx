@@ -15,12 +15,12 @@ import { remind } from '../actions'
 import { RemindForm } from './RemindForm'
 
 /** Remind members of the hours or the dues they have left, for whoever keeps those: a line on their first page. */
-export async function RemindPage({ params, about }: { params: PageProps['params']; about: string }) {
+export async function RemindPage({ params, searchParams, about }: PageProps & { about: string }) {
   const { tenant, locale } = await params
   const place: Place = { tenant, locale }
   if (!isAbout(about)) redirect(href('/', place))
   const path = `/reminders/${about}`
-  const { site, member } = about === 'dues' ? await keeperOf(params, path) : await confirmerOf(params, path)
+  const { site, member } = about === 'dues' ? await keeperOf({ params, searchParams }, path) : await confirmerOf({ params, searchParams }, path)
   const [people, lately] = await Promise.all([leftOf(site, member, about, locale), remindedLately(site.tenant, about)])
   return (
     <Page

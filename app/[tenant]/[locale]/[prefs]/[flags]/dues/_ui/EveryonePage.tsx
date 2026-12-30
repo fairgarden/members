@@ -27,9 +27,9 @@ const muchOf = (paid: Owed['paid'], locale: string): string =>
 const hasPaid = ({ stand: { state } }: Owed): boolean => state === 'paid' || state === 'so-far'
 
 /** Everybody's dues in a year, for whoever keeps the record: a table to take to a meeting, and the way to each member's. Of nobody does it say more than their name. On paper there is only who has paid, or paid so far, and not by which way, with how many they are and what they paid. Nobody else is there: a name with nothing beside it would say that they have not. */
-export async function EveryonePage({ params, year: segment }: { params: PageProps['params']; year?: string }) {
+export async function EveryonePage({ params, searchParams, year: segment }: PageProps & { year?: string }) {
   const { locale } = await params
-  const { site, place, said } = await keeperOf(params, segment === undefined ? '/dues/everyone' : `/dues/everyone/${encodeURIComponent(segment)}`)
+  const { site, place, said } = await keeperOf({ params, searchParams }, segment === undefined ? '/dues/everyone' : `/dues/everyone/${encodeURIComponent(segment)}`)
   const thisYear = yearNow()
   const years = await duesYears(site.tenant)
   const year = segment === undefined ? thisYear : yearAt(segment, thisYear, years)

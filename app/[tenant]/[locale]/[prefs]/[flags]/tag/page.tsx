@@ -19,8 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** What is on a member's own name tag, on a screen: their code, to hold up to somebody or to send them its address, the name they go by, since when they are a member, and what somebody they bring in sees there. The tag to wear is made by whoever checks people's details, in the id service. */
-export default async function TagPage({ params }: PageProps) {
-  const { site, place, member } = await memberInStanding(params, '/tag')
+export default async function TagPage({ params, searchParams }: PageProps) {
+  const { site, place, member } = await memberInStanding({ params, searchParams }, '/tag')
   const [name, brand] = [nameToAnybody(member), await brandOf(site, place)]
   // The id service has yet to answer that they are a member, and says their address with it.
   const isComing = !member.username && member.toldIdAt === null

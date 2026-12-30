@@ -1,0 +1,5 @@
+/* Brought into the window with room around it. It is gone to only for what it says, and there is nothing to do with it. */
+.message {
+  scroll-margin-block: var(--size-px-5);
+  outline: none;
+}

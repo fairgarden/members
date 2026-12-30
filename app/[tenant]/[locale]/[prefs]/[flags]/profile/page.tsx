@@ -32,21 +32,26 @@ export async function generateMetadata(): Promise<Metadata> {
 const isAnswer = async () => (await headers()).get('content-type')?.startsWith('multipart/form-data') === true
 
 /** What a member tells the others about themselves, under it what the others see that their account keeps, and what they told whoever looked them over when they joined. */
-export default async function ProfilePage({ params }: PageProps) {
+export default async function ProfilePage({ params, searchParams }: PageProps) {
   const { tenant, locale } = await params
   const place: Place = { tenant, locale }
   // Their session ended while they wrote. Sent to sign in, as anybody else is, they would lose every word of it.
   const { site, session } = await viewerOf(tenant)
   const isSignedOut = !session && (await isAnswer())
-  const member = isSignedOut ? undefined : (await memberOf(params, '/profile')).member
+  const member = isSignedOut ? undefined : (await memberOf({ params, searchParams }, '/profile')).member
   const [kept, shows, told] = member ? await Promise.all([findAnswers(member.tenant, member.sub), canShow(site), toldOfShowing()]) : []
   // The form is in the same place on the page either way: React finds by that which one an answer is for.
   return (
     <Page title={<Locale.YourProfile />} beside={member && inStanding(member) && hasTag(member) ? <CodeWay /> : undefined} lede={!member || inStanding(member) ? <Locale.ProfileLede /> : <Locale.ProfileLedeOnHold />}>
-      {member && inStanding(member) ? (
+      {member ? (
         <Stack row>
-          <Button render={<Link href={pageOf(member)} />} nativeButton={false}>
-            <Locale.SeeYourPage />
+          {inStanding(member) ? (
+            <Button render={<Link href={pageOf(member)} />} nativeButton={false}>
+              <Locale.SeeYourPage />
+            </Button>
+          ) : null}
+          <Button render={<Link href="/availability" />} nativeButton={false}>
+            <Locale.SayWhenFree />
           </Button>
         </Stack>
       ) : null}

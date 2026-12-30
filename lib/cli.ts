@@ -4,13 +4,16 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { and, desc, eq, gte, like } from 'drizzle-orm'
 import { toEntry } from '@fairgarden/policy/drizzle'
+import { oneAtATime } from './changes.ts'
 import { describeKeys, replaceKeys, resealKeys } from './client-keys.ts'
-import { openConnection, type Connection } from './db.ts'
+import { takeMembers } from './committee-results.ts'
+import { openConnection, type Connection, type Transaction } from './db.ts'
 import { keepWithMember } from './meetings.ts'
 import { settle } from './people.ts'
 import { hold } from './revocations.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
-import { applications, members, policyDecisions } from './schema.ts'
+import { applications, committees, members, policyDecisions, positionSites } from './schema.ts'
+import { committeeNamed, isSeatOn } from './seats.ts'
 
 /**
  * `pnpm db:*`, run by Node itself (it strips the types), so everything this
@@ -211,6 +214,14 @@ Object.assign(commands, {
   },
 })
 
+/** Which of some roles are no committee, on a site whose positions the id service keeps. Its documents aren't read here: a committee that only they have goes by its name. */
+const notKeptHere = async (tx: Transaction, tenant: string, roles: readonly string[]): Promise<string[]> => {
+  const [site] = await tx.select({ handedOverAt: positionSites.handedOverAt }).from(positionSites).where(eq(positionSites.tenant, tenant))
+  if (!site?.handedOverAt) return []
+  const here = await tx.select({ id: committees.id, name: committees.name }).from(committees).where(eq(committees.tenant, tenant))
+  return roles.filter((role) => !committeeNamed(role) && !here.some((committee) => isSeatOn(role, committee)))
+}
+
 Object.assign(commands, {
   async 'members add'(args: string[]) {
     const { values } = parseArgs({
@@ -229,7 +240,10 @@ Object.assign(commands, {
     if (values.status !== 'active' && values.status !== 'probationary') throw new Error('--status is active or probationary.')
     await withConnection(async ({ database }) => {
       const added = await database.transaction(async (tx) => {
+        await oneAtATime(tx, tenant)
         await hold(tx, tenant, values.sub!)
+        const positions = await notKeptHere(tx, tenant, values.role)
+        if (positions.length > 0) throw new Error(`${positions.join(', ')}: positions are given in the id service, by whoever the organization's documents let. Leave ${positions.length === 1 ? 'it' : 'them'} out, and give ${positions.length === 1 ? 'it' : 'them'} there once they are a member.`)
         const [added] = await tx
           .insert(members)
           .values({
@@ -246,6 +260,7 @@ Object.assign(commands, {
         // They are asking no more.
         await tx.delete(applications).where(and(eq(applications.tenant, tenant), eq(applications.sub, added.sub)))
         await keepWithMember(tenant, added.sub, tx)
+        await takeMembers(tx, tenant, added.sub)
         // What the id service has said of them since they were last here is newer than what was typed.
         await settle(tx, tenant, added.sub, {})
         return added

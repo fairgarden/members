@@ -27,5 +27,14 @@ const ONE_SCRIPT = [`${EAST}\\p{Script=Latin}`, ...SCRIPTS.map((script) => `\\p{
 /** What shows nothing, but for what some letters are joined by, and an emoji drawn: where it is, a word looks like another that it isn't. */
 const UNSEEN = new RegExp(String.raw`(?<!\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator})[\uFE00-\uFE0F\u{E0020}-\u{E007F}\u{E0100}-\u{E01EF}]|(?<![\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F]|(?=\p{Script=Arabic}|\p{Script=Syriac}|\p{Script=Mongolian})\p{L})[\u200C\u200D]|(?![\u200C\u200D\uFE00-\uFE0F\u{E0020}-\u{E007F}\u{E0100}-\u{E01EF}])[\p{Default_Ignorable_Code_Point}\p{Cc}\u2800\uFFF9-\uFFFB\u{1D159}]`, 'u')
 
+const UNSEEN_ANYWHERE = new RegExp(UNSEEN, 'gu')
+const ADDRESS = /[^\s@]@[^\s@]+\.[^\s@]/u
+
+/** A name as another service is told it, which shows it to whoever is there: on one line, with nothing in it that can't be seen; and none where it has an email address in it, as somebody who typed theirs for a name. */
+export const toldName = (text: string | null): string | null => {
+  const line = seenName(text)?.replace(/[\s\p{Cc}]+/gu, ' ').replace(UNSEEN_ANYWHERE, '') ?? null
+  return line !== null && ADDRESS.test(line) ? null : line
+}
+
 /** Whether every letter of some words can be seen, and each word is written in one script: “оfficer” with a Cyrillic letter is no officer. */
 export const isClear = (text: string): boolean => !UNSEEN.test(text) && (text.match(/[\p{L}\p{M}]+/gu) ?? []).every((word) => ONE_SCRIPT.some((script) => script.test(word)))

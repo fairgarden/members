@@ -32,17 +32,17 @@ your-services = خدماتك
 
 ## Signing in
 
-welcome = مرحبًا بك
-welcome-lede = يرجى تسجيل الدخول لرؤية عضويتك وملفك الشخصي.
-welcome-referred-lede = وصلتك دعوة للانضمام من أحد الأعضاء. يرجى تسجيل الدخول لمعرفة ما يلزم للانضمام.
 sign-in = تسجيل الدخول
+not-signed-in = لم تسجّل الدخول
+try-again = حاول مرة أخرى
 
 ## What went wrong, above the page
 
 error-title = لم ينجح ذلك.
 error-access-denied = لقد ألغيت تسجيل الدخول.
-error-expired = استغرق ذلك وقتًا طويلًا، أو اكتمل في علامة تبويب أخرى. ابدأ من جديد.
-error-sign-in-failed = لم ينجح تسجيل الدخول. يرجى المحاولة مرة أخرى.
+error-expired = استغرق تسجيل الدخول وقتًا طويلًا.
+error-not-kept = لم يحتفظ متصفحك بتسجيل الدخول. اسمح بملفات تعريف الارتباط لهذا الموقع، أو افتحه في متصفح آخر.
+error-sign-in-failed = لم ينجح تسجيل الدخول.
 error-ended-meanwhile = أُنهيت جلستك أثناء تسجيل دخولك. سجّل الدخول من جديد.
 error-referral-unavailable = تم استخدام رابط الدعوة هذا من قبل، أو انتهت صلاحيته. يرجى طلب رابط آخر.
 error-kept-for-later = ما كتبته محفوظ. الانضمام غير متاح الآن: يرجى تسليم الطلب مرة أخرى لاحقًا.
@@ -88,6 +88,7 @@ ask-to-join-note = بعد ذلك يراجع أحد أفراد المنظمة ه�
 asked-to-join = قدّمت طلب الانضمام في { $day }.
 asked-to-join-note = يحدد أحد أفراد المنظمة ما تم من هذه النقاط أولًا بأول. عند اكتمالها كلها تصبح العضوية لك.
 who-to-ask = لمن يمكن التوجه بالسؤال: { $who }.
+nobody-can-note = لا أحد هنا يمكنه الآن تحديد ما تم من هذه النقاط. يبقى الطلب في الانتظار حتى يتمكن أحد من ذلك.
 add-referral = إضافة هذه الدعوة
 withdraw-request = سحب طلبي
 turned-down = لم يُقبل طلب انضمامك، وكان القرار في { $day }.
@@ -311,7 +312,23 @@ people-not-here = { $waiting ->
     [many] { $waiting } مدعوًا لم يسجلوا الدخول بعد.
    *[other] { $waiting } مدعو لم يسجلوا الدخول بعد.
 }
+people-without-position = { $people ->
+    [zero] لا أحد ينتظر منصبه.
+    [one] شخص واحد لم يُسنَد إليه منصبه بعد.
+    [two] شخصان لم يُسنَد إليهما منصباهما بعد.
+    [few] { $people } أشخاص لم تُسنَد إليهم مناصبهم بعد.
+    [many] { $people } شخصًا لم تُسنَد إليهم مناصبهم بعد.
+   *[other] { $people } شخص لم تُسنَد إليهم مناصبهم بعد.
+}
+to-give = مناصب يجب إسنادها
 see-who = عرض الأسماء
+when-free = أوقات فراغك
+when-free-lede = اذكر مرة واحدة متى يمكنك الحضور عادةً، فتُعقد الاجتماعات وأيام العمل حين يكون أكبر عدد من الناس متفرغين.
+when-free-seen = لا يرى أحد ما تذكره هنا. من يخطط لاجتماع أو ليوم عمل لا يعرف سوى عدد المتفرغين في كل وقت، ولا يعرفه إلا بعد أن يجيب ثلاثة منهم.
+when-free-on-hold = ما دامت عضويتك موقوفة مؤقتًا، لا تُحتسب ضمن العدد.
+when-free-old = هل ما زالت الأوقات التي ذكرتها تناسبك؟
+look-it-over = مراجعتها
+say-when-free = ذكر أوقات فراغك
 fill-in-application = ملء الطلب
 go-on-with-application = متابعة ملء الطلب
 fill-in-application-note = هكذا يُطلب الانضمام. يمكنك التوقف والمتابعة لاحقًا.
@@ -450,25 +467,41 @@ name = الاسم
 day-unread = أدخل اليوم مرة أخرى.
 day-long-ago = أدخل يومًا في { $year } أو بعدها.
 day-future = لم يأتِ ذلك اليوم بعد. أدخل اليوم الحالي أو يومًا قبله.
+address-unread = أدخل عنوان البريد الإلكتروني كاملًا، مثل ana@example.com.
 unchecked = لا يمكن التحقق الآن مما تطلبه منظمتك. حاول مرة أخرى لاحقًا.
 no-reason = الوثائق تقول لا، ولا تذكر السبب.
 not-kept = مطلوب أيضًا، لكنه لا يُسجَّل هنا
 so-far = { $done } من { $needed }
 other-years = سنوات أخرى
-change-status = تغيير الحالة أو الأدوار
-others-can = لا أحد يغيّر حالته أو أدواره بنفسه. يمكن أن يغيّر ما يخصك { $names }.
-nobody-else-can = لا أحد يغيّر حالته أو أدواره بنفسه، وأنت وحدك هنا من يمكنه قبول أعضاء جدد. لتترك ذلك، أعطِ أولًا شخصًا آخر دورًا يسمح به.
+change-status = تغيير الحالة أو اللجان
+others-can = لا أحد يغيّر حالته بنفسه. يمكن أن يغيّر حالتك { $names }.
+nobody-else-can = لا أحد يغيّر حالته بنفسه، وأنت وحدك هنا من يمكنه قبول أعضاء جدد. قبل أن تترك ذلك يجب أن يكون لشخص آخر منصب أو مكان في لجنة يسمح به.
+positions = المناصب
+position-since = منذ { $day }
+position-until = تنتهي المدة في { $day }
+position-over = انتهت المدة في { $day }
+no-positions = لا مناصب بعد.
+positions-note = تُحدَّد المناصب في حسابات منظمتك أو تُقرَّر في اجتماع.
+see-positions = عرض المناصب
+decided-at = تقرر ذلك في: { $meeting }
 good-standing = عضوية سليمة
 good-standing-note = ما تطلبه وثائق منظمتك من عضو عضويته سليمة. لا يتغيّر شيء من تلقاء نفسه.
 what-changed = ما الذي تغيّر
 no-changes-yet = لم يتغيّر شيء بعد.
 status-was = الحالة من قبل:
 status-now = الحالة الآن:
+became-a-member = بدأت العضوية
+until-day = حتى { $day }
+suspension-was = كان التعليق من { $from } إلى { $until }، وقد انتهى.
 roles-added = دور جديد: { $roles }
 roles-taken = لم يعد لديه: { $roles }
 changed-by = { $name }، { $day }
 changed-by-operator = من يدير هذه الخدمة، { $day }
 changed-by-list = من القائمة التي بدأت بها المنظمة، { $day }
+changed-in-accounts = في حسابات منظمتك، { $day }
+changed-by-documents = لم تعد في وثائق منظمتك، { $day }
+changed-by-you = أنت، { $day }
+changed-by-member = العضو نفسه، { $day }
 
 home = الصفحة الرئيسية
 dues-asks = { $asking ->
@@ -546,3 +579,14 @@ on-computer = حاسوب
 on-computer-how = في Chrome أو Edge، اضغط على زر التثبيت في نهاية شريط العنوان. وفي Safari على Mac، افتح قائمة «ملف» ثم اختر «إضافة إلى Dock».
 install = تثبيت
 installed = تم. أصبح الآن بين تطبيقاتك.
+committees = اللجان
+committees-lede = ما تفعله كل لجنة، ومن فيها.
+committee-asks = { $asking ->
+    [zero] لا أحد يطلب الانضمام إلى لجنة.
+    [one] عضو واحد يطلب الانضمام إلى لجنة.
+    [two] عضوان يطلبان الانضمام إلى لجنة.
+    [few] { $asking } أعضاء يطلبون الانضمام إلى لجنة.
+    [many] { $asking } عضوًا يطلبون الانضمام إلى لجنة.
+   *[other] { $asking } عضو يطلبون الانضمام إلى لجنة.
+}
+committee-asks-name = طلب انضمام إلى { $committee } من { $name }.

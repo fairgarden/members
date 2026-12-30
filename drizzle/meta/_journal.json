@@ -141,6 +141,69 @@
       "when": 1798358846422,
       "tag": "0019_signals",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798472624368,
+      "tag": "0020_availability",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798479257254,
+      "tag": "0021_times_for_volunteering",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798480260856,
+      "tag": "0022_committees",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798482191569,
+      "tag": "0023_positions",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798526446941,
+      "tag": "0024_counted",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798527466573,
+      "tag": "0025_ended_committees",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798528731917,
+      "tag": "0026_meeting_results",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798536713205,
+      "tag": "0027_documents_asked",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798542204970,
+      "tag": "0028_kept_documents",
+      "breakpoints": true
     }
   ]
 }

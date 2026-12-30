@@ -1,10 +1,6 @@
-import { execFileSync } from 'node:child_process'
-import path from 'node:path'
 import { expect, type Page } from '@playwright/test'
-import { arrived, atHome, goRefer, join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
-
-const GARDEN = 'http://localhost:3122'
-const ROOT = path.resolve(import.meta.dirname, '..')
+import { addWith, cli, GARDEN, PLAIN } from './garden'
+import { arrived, atHome, goRefer, join, letIn, MOCK_ID, notSignedIn, share, signIn, test, uniqueEmail } from './people'
 
 /** One of a member's pages, by its name in the sidebar. */
 const open = async (page: Page, name: string) => {
@@ -166,19 +162,7 @@ test.describe('the members service', () => {
     await review(page, email, { id: 'gallery', name: 'Gallery' })
 
     // The export an auditor would run, against this server's database.
-    const lines = execFileSync(
-      process.execPath,
-      [path.resolve(import.meta.dirname, '..', 'lib', 'cli.ts'), 'policy', 'log', '--subject', email],
-      {
-        cwd: path.resolve(import.meta.dirname, '..'),
-        // The tenant the servers here serve, not the one .env.development names.
-        env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.data', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30420' },
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }
-    )
-      .toString()
-      .trim()
-      .split('\n')
+    const lines = cli(['policy', 'log', '--subject', email], PLAIN).trim().split('\n')
     const entries = lines.map((line) => JSON.parse(line))
     // Joining was decided too, when they asked: not when they were shown the page.
     expect(entries.filter((entry) => entry.path === 'org/fairgarden/membership/policies/joining/decision').map((entry) => entry.input.purpose)).toEqual(['Join'])
@@ -210,11 +194,7 @@ test.describe('the members service', () => {
     const email = uniqueEmail('deep')
     // Signed out: to sign in, and, not being a member yet, to what joining takes.
     await page.goto('/referrals')
-    await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
-    await page.getByPlaceholder('Enter any login').fill(email)
-    await page.getByPlaceholder('and password').fill('anything')
-    await page.getByRole('button', { name: 'Sign-in' }).click()
-    await page.getByRole('button', { name: 'Continue' }).click()
+    await letIn(page, email)
     await expect(page).toHaveURL('/')
     await expect(page.getByRole('navigation', { name: 'Members' })).toHaveCount(0)
     await join(page)
@@ -222,15 +202,6 @@ test.describe('the members service', () => {
     await page.goto('/auth/login?returnTo=/referrals')
     await expect(page).toHaveURL('/referrals')
     await expect(page.getByRole('heading', { name: 'Refer someone' })).toBeVisible()
-  })
-
-  test('says so when someone cancels on the way to a member’s page, rather than ask again', async ({ page }) => {
-    await page.goto('/referrals')
-    await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
-    await page.getByRole('link', { name: /cancel/i }).click()
-    await expect(page).toHaveURL('/?error=access_denied')
-    await expect(page.getByText('You cancelled signing in.')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Sign In' })).toBeVisible()
   })
 
   test('lets no other site frame a page, and no browser guess what one is', async ({ request }) => {
@@ -380,15 +351,16 @@ test.describe('the members service', () => {
 
   test('goes by the name and logo it was built with, from the first HTML, and from its own address', async ({ page, request }) => {
     // Before any script has run, and without the id service, which has another name for it.
-    const html = await (await request.get('/')).text()
+    const unsigned = '/?error=access_denied'
+    const html = await (await request.get(unsigned)).text()
     expect(html).toContain('<title>Test Garden Members</title>')
-    expect(await (await request.get('/es')).text()).toContain('<title>Jardín de prueba Miembros</title>')
+    expect(await (await request.get(`/es${unsigned}`)).text()).toContain('<title>Jardín de prueba Miembros</title>')
     const [, first] = /<img[^>]* src="(\/brand\/[0-9a-f]{32}\.svg)"/.exec(html) ?? []
     expect(first).toBeTruthy()
 
     const asked: string[] = []
     page.on('request', (sent) => asked.push(new URL(sent.url()).origin))
-    await page.goto('/')
+    await page.goto(unsigned)
     const logo = page.getByRole('link', { name: 'Test Garden Members home' }).locator('img')
     await expect(logo).toHaveAttribute('src', first)
     // Its own, rather than the site's, at the size it is.
@@ -410,23 +382,16 @@ test.describe('the members service', () => {
     expect(await (await request.get('/brand/../health')).text()).toContain('Nobody goes by this here')
   })
 
-  test('says so when someone cancels signing in', async ({ page }) => {
-    await page.goto('/')
-    await page.getByRole('link', { name: 'Sign In' }).click()
-    await page.getByRole('link', { name: /cancel/i }).click()
-    await expect(page.getByText('You cancelled signing in.')).toBeVisible()
-  })
-
   test('signs out here and at the id service', async ({ page }) => {
     await signIn(page, uniqueEmail('leave'))
     await (await openAccount(page)).getByRole('button', { name: 'Sign Out' }).click()
     await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
     await page.getByRole('button', { name: /sign me out/i }).click()
-    await expect(page).toHaveURL('/')
-    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+    // It says so, and is where they stay.
+    await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/session/end`))
 
     // Signed out at the id service too: it asks for a login again.
-    await page.getByRole('link', { name: 'Sign In' }).click()
+    await page.goto('/')
     await expect(page.getByPlaceholder('Enter any login')).toBeVisible()
   })
 
@@ -455,16 +420,22 @@ test.describe('the members service', () => {
 
   test('keeps a referral link through a sign-in that did not work', async ({ page }) => {
     await page.goto('/?referral=kept-for-later')
-    await page.getByRole('link', { name: 'Sign In' }).click()
     await page.getByRole('link', { name: /cancel/i }).click()
-    await expect(page.getByText('You cancelled signing in.')).toBeVisible()
+    await notSignedIn(page, 'You cancelled signing in.')
     expect(new URL(page.url()).searchParams.get('referral')).toBe('kept-for-later')
+    // A browser that keeps no cookies has the link still, by the address.
+    await page.context().clearCookies()
+    await page.reload()
+    await page.getByRole('link', { name: 'Try Again' }).click()
+    await letIn(page, uniqueEmail('tries'))
+    await expect(page).toHaveURL('/?referral=kept-for-later')
+    await expect(page.getByText('That referral link has been used, or has expired.')).toBeVisible()
   })
 
   test('publishes its API, Kubernetes style', async ({ request }) => {
     expect(await (await request.get('/api')).json()).toMatchObject({ kind: 'APIVersions', versions: ['v1alpha1'] })
     const resources = await (await request.get('/api/v1alpha1')).json()
-    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews', 'policies/bundle', 'policydeliveries', 'keyrotations', 'roleassignments'])
+    expect(resources.resources.map((resource: { name: string }) => resource.name)).toEqual(['claimsreviews', 'policies/bundle', 'policydeliveries', 'keyrotations', 'committeeresults', 'meetingactions', 'meetingresults', 'rosterreviews', 'availabilityreviews'])
     expect(await (await request.get('/api/openapi/v3')).json()).toMatchObject({ openapi: '3.1.0' })
   })
 })
@@ -474,15 +445,9 @@ test.describe("an organization's documents on joining", () => {
   test.use({ baseURL: GARDEN })
 
   /** Somebody the garden has already, added the way an organization adds its first members. */
-  const cli = (...args: string[]) =>
-    execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), ...args], {
-      cwd: ROOT,
-      env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
-      stdio: 'ignore',
-    })
   const founder = (email: string, ...more: string[]) => {
-    cli('db', 'migrate')
-    cli('members', 'add', '--sub', email, '--email', email, ...more)
+    cli(['db', 'migrate'])
+    addWith(email, more)
   }
 
   /** Answer everything the application needs, as somebody who wants to join. */
@@ -503,9 +468,8 @@ test.describe("an organization's documents on joining", () => {
   const requirement = (page: Page, words: string) => page.getByRole('main').getByRole('listitem').filter({ hasText: words })
 
   test('ask the id service for no more than who somebody is, whatever they are about', async ({ page, request }) => {
-    await page.goto('/')
     const left = page.waitForRequest((sent) => sent.url().startsWith(`${MOCK_ID}/auth`))
-    await page.getByRole('link', { name: 'Sign In' }).click()
+    await page.goto('/')
     // Asked of the id service by members itself: the browser carries only a reference to it.
     expect([...new URL((await left).url()).searchParams.keys()].sort()).toEqual(['client_id', 'request_uri'])
     expect(await (await request.get(`${MOCK_ID}/test/asked/garden`)).text()).toBe('openid email profile email_shown phone_shown')

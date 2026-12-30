@@ -19,15 +19,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Everybody waiting to join, for whoever the organization's documents leave it to, or an officer. */
-export default async function ApplicantsPage({ params, searchParams }: PageProps & { searchParams: Promise<{ welcomed?: string; declined?: string; page?: string }> }) {
+export default async function ApplicantsPage({ params, searchParams }: PageProps & { searchParams: Promise<{ welcomed?: string; accepted?: string; declined?: string; page?: string }> }) {
   const { locale } = await params
-  const { site } = await confirmerOf(params, '/applicants')
+  const { site } = await confirmerOf({ params, searchParams }, '/applicants')
   const search = await searchParams
-  const [welcomed, declined, at] = [askedIn(search.welcomed), askedIn(search.declined), search.page]
+  const [welcomed, accepted, declined, at] = [askedIn(search.welcomed), askedIn(search.accepted), askedIn(search.declined), search.page]
   const page = at && /^[1-9]\d{0,3}$/.test(at) ? Number(at) : 1
   // By who they are, and not by what a link says they are called.
-  const [newcomer, turnedDown, all] = await Promise.all([
+  const [newcomer, already, turnedDown, all] = await Promise.all([
     welcomed ? findMember(site.tenant, welcomed) : undefined,
+    accepted ? findMember(site.tenant, accepted) : undefined,
     declined ? findApplication(site.tenant, declined) : undefined,
     countApplications(site.tenant),
   ])
@@ -38,6 +39,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
   return (
     <Page title={<Locale.Applicants />} lede={<LocaleApplicants.Lede />}>
       {newcomer ? <Alert status="success" statusLabel={<Locale.StatusSuccess />} title={<LocaleApplicants.Welcomed name={nameOf(newcomer) ?? newcomer.sub} />} /> : null}
+      {already ? <Alert status="info" statusLabel={<Locale.StatusInformation />} title={<LocaleApplicants.Accepted name={nameOf(already) ?? already.sub} />} /> : null}
       {turnedDown?.declinedAt ? <Alert status="success" statusLabel={<Locale.StatusSuccess />} title={<LocaleApplicants.Declined name={turnedDown.name ?? turnedDown.email} />} /> : null}
       {waiting.length > 0 ? (
         <IndexRows kind="article" render={<div />}>

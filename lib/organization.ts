@@ -1,14 +1,17 @@
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
 import { makeAdvisor, noLongerAdvises } from './advisors.ts'
 import { keepChange } from './changes.ts'
+import { takeMembers } from './committee-results.ts'
 import { db, type Executor, type Transaction } from './db.ts'
 import { sendInvitation } from './invitations.ts'
 import type { Person } from './member-list.ts'
 import { keepWithMember } from './meetings.ts'
 import type { Member } from './members.ts'
 import { newest, settle } from './people.ts'
-import { holding } from './revocations.ts'
-import { advisors, applications, members, organizations, roll } from './schema.ts'
+import { askAtOnce, handOver, wordsOfListed } from './positions.ts'
+import { holdingToSeat } from './revocations.ts'
+import { advisors, applications, members, organizations, roll, type ListedPosition } from './schema.ts'
+import { nameOf } from './seats.ts'
 import type { Session } from './session.ts'
 import type { Shared } from './shared.ts'
 import { signsInAgain } from './signals.ts'
@@ -61,6 +64,19 @@ export const rollOf = async (tenant: string): Promise<Listed[]> =>
 /** Those on the list who are not members here yet. */
 export const notHereYet = async (tenant: string): Promise<Listed[]> => (await rollOf(tenant)).filter(({ claimedBy }) => claimedBy === null)
 
+/** Those on the list who are members here by now, each with the positions that the id service could not be told of, and that nobody has given them there yet. */
+export const yetToGive = async (tenant: string): Promise<{ id: string; name: string; positions: string[] }[]> => {
+  const here = await (await db())
+    .select({ id: roll.id, name: roll.name, positions: roll.positions, roles: members.roles })
+    .from(roll)
+    .innerJoin(members, and(eq(members.tenant, roll.tenant), eq(members.sub, roll.claimedBy)))
+    .where(eq(roll.tenant, tenant))
+    .orderBy(asc(sql`lower(${roll.name})`), asc(roll.createdAt))
+  return here
+    .map(({ positions, roles, ...person }) => ({ ...person, positions: positions.flatMap(({ title, isUntold }) => (isUntold && !roles.some((role) => nameOf(role) === nameOf(title)) ? [title] : [])) }))
+    .filter(({ positions }) => positions.length > 0)
+}
+
 const one = (tenant: string, id: string) => and(eq(roll.tenant, tenant), eq(roll.id, id))
 
 export const findListed = async (tenant: string, id: string): Promise<Listed | undefined> => {
@@ -106,6 +122,9 @@ export const nowVerified = async (tenant: string, { sub, email, emailVerified }:
 
 const MOST_LISTED = 2000
 
+/** Somebody as they are put on the list. `positions` are those of their roles that the id service was not told of any more: see `listing`. */
+export type PutDown = Person & { positions?: ListedPosition[] }
+
 const alike = (name: string) => name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
 /**
@@ -114,25 +133,26 @@ const alike = (name: string) => name.normalize('NFKD').replace(/\p{M}/gu, '').to
  * already, by their address, or by their name where they have none, has what
  * is missing filled in.
  */
-export const putDown = async (tenant: string, people: readonly Person[]): Promise<{ added: number; shared: string[] }> =>
+export const putDown = async (tenant: string, people: readonly PutDown[]): Promise<{ added: number; shared: string[] }> =>
   (await db()).transaction(async (tx) => {
     // One list at a time, or two would add the same person.
     await tx.select().from(organizations).where(eq(organizations.tenant, tenant)).for('update')
     const listed = await tx.select().from(roll).where(eq(roll.tenant, tenant))
     const shared: string[] = []
     let added = 0
-    for (const { name, email, roles, since } of people) {
+    for (const { name, email, roles, positions = [], since } of people) {
       const byAddress = email ? listed.find((other) => other.email === email) : undefined
       const same = byAddress ? (alike(byAddress.name) === alike(name) || byAddress.name === byAddress.email ? byAddress : undefined) : listed.find((other) => alike(other.name) === alike(name) && (!other.email || !email))
       if (same) {
-        const filled = { name, email: same.email ?? email, roles: same.roles.length > 0 ? same.roles : roles, since: same.since ?? since }
+        const hasRoles = wordsOfListed(same).length > 0
+        const filled = { name, email: same.email ?? email, ...(hasRoles ? {} : { roles, positions }), since: same.since ?? since }
         await tx.update(roll).set(filled).where(one(tenant, same.id))
         Object.assign(same, filled)
         continue
       }
       if (listed.length >= MOST_LISTED) break
       if (byAddress) shared.push(name)
-      const [made] = await tx.insert(roll).values({ tenant, name, email: byAddress ? null : email, roles, since }).returning()
+      const [made] = await tx.insert(roll).values({ tenant, name, email: byAddress ? null : email, roles, positions, since }).returning()
       listed.push(made)
       added += 1
     }
@@ -143,9 +163,7 @@ export const putDown = async (tenant: string, people: readonly Person[]): Promis
 export const missingFrom = <T extends Pick<Person, 'name'>>(listed: readonly Pick<Listed, 'name'>[], people: readonly T[]): T[] =>
   people.filter(({ name }) => !listed.some((one) => alike(one.name) === alike(name)))
 
-export interface Correction extends Person {
-  status: Listed['status']
-}
+export type Correction = PutDown & { status: Listed['status'] }
 
 /**
  * Correct what is said of somebody. False where the address is somebody
@@ -162,9 +180,13 @@ export const correct = async (tenant: string, id: string, said: Correction): Pro
       const [other] = await tx.select({ id: roll.id }).from(roll).where(and(eq(roll.tenant, tenant), eq(roll.email, said.email), ne(roll.id, id)))
       if (other) return false
     }
-    const { name, email } = said
+    const { name, email, positions = [] } = said
     const settingUp = isBeingSetUp(await organizationOf(tenant, tx))
-    await tx.update(roll).set({ ...(settingUp ? said : { name, email }), ...(email === before.email ? {} : { invitedAt: null }) }).where(one(tenant, id))
+    // One that the id service was told of already is no news to it, unless it was by another address: there it waits for whoever has that.
+    const told = settingUp ? positions.map((one) => before.positions.find(({ title }) => title === one.title) ?? one) : before.positions
+    const isElsewhere = email !== before.email && before.claimedBy === null
+    const now = { positions: isElsewhere ? told.map(({ title }): ListedPosition => ({ title, isUntold: true })) : told }
+    await tx.update(roll).set({ ...(settingUp ? said : { name, email }), ...now, ...(email === before.email ? {} : { invitedAt: null }) }).where(one(tenant, id))
     return true
   })
 
@@ -215,6 +237,7 @@ const seat = async (tx: Transaction, { tenant, status, roles, since }: Listed, s
   }
   const member = made ? await now() : await already()
   await keepWithMember(tenant, sub, tx)
+  await takeMembers(tx, tenant, sub)
   await tx.delete(applications).where(and(eq(applications.tenant, tenant), eq(applications.sub, sub)))
   await noLongerAdvises(tenant, sub, tx)
   return member
@@ -222,9 +245,11 @@ const seat = async (tx: Transaction, { tenant, status, roles, since }: Listed, s
 
 /**
  * Somebody signed in takes the place on the list that has an address they
- * have proven is theirs, if there is one that nobody has taken.
+ * have proven is theirs, if there is one that nobody has taken. `hadPositions`
+ * is whether they hold any by that list: the id service, which was told, says
+ * which they have now.
  */
-export const takePlace = async (tenant: string, session: Placed): Promise<Member | undefined> => {
+export const takePlace = async (tenant: string, session: Placed): Promise<{ member: Member; hadPositions: boolean } | undefined> => {
   const { sub, email, emailVerified } = session
   if (!email || !emailVerified) return undefined
   const database = await db()
@@ -232,7 +257,7 @@ export const takePlace = async (tenant: string, session: Placed): Promise<Member
   // Most often there is none, and this is asked on the way to every page of somebody who is no member.
   const [waiting] = await database.select({ id: roll.id }).from(roll).where(free)
   if (!waiting) return undefined
-  return holding(tenant, sub, async (tx) => {
+  return holdingToSeat(tenant, sub, async (tx) => {
     // It is by the address that they share as they take it.
     const now = await newest(tx, tenant, sub, session)
     if (now.email?.toLowerCase() !== email.toLowerCase()) return undefined
@@ -242,7 +267,7 @@ export const takePlace = async (tenant: string, session: Placed): Promise<Member
     const [taken] = await tx.select({ id: roll.id }).from(roll).where(and(eq(roll.tenant, tenant), eq(roll.claimedBy, sub)))
     if (taken) return undefined
     const [listed] = await tx.update(roll).set({ claimedBy: sub }).where(free).returning()
-    return listed && seat(tx, listed, session)
+    return listed && { member: await seat(tx, listed, session), hadPositions: listed.positions.length > 0 }
   })
 }
 
@@ -253,8 +278,9 @@ const AT_ONCE = 5
 const ON_ITS_WAY_MS = 60_000
 
 /** The organization is set up: whoever did it is a member from now on, or its advisor, from the organization they say they are from. Once, however often it is said. */
-const nowSetUp = async (tenant: string, session: Session, from: string | null): Promise<void> => {
-  await holding(tenant, session.sub, async (tx) => {
+const nowSetUp = async (site: Site, session: Session, from: string | null): Promise<void> => {
+  const { tenant } = site
+  await holdingToSeat(tenant, session.sub, async (tx) => {
     const [done] = await tx.update(organizations).set({ setUpAt: sql`now()` }).where(and(eq(organizations.tenant, tenant), isNull(organizations.setUpAt))).returning()
     if (!done) return
     // They wrote its documents as an officer, and are a member from now on, or its advisor.
@@ -266,6 +292,7 @@ const nowSetUp = async (tenant: string, session: Session, from: string | null): 
     const [theirs] = await tx.select().from(roll).where(and(eq(roll.tenant, tenant), eq(roll.claimedBy, done.organizer)))
     if (theirs) await seat(tx, theirs, session)
   })
+  await askAtOnce(site, session.sub)
 }
 
 /**
@@ -274,6 +301,9 @@ const nowSetUp = async (tenant: string, session: Session, from: string | null): 
  * goes out the organization is set up: there and then, since whoever has it
  * may open it while the rest are on their way. How many could not be sent, and
  * can be again one at a time; and whether it is set up now.
+ *
+ * Before the first of them, the id service is told who holds which position,
+ * which it keeps from then on: where it can't be told, nobody is invited yet.
  *
  * Each is claimed before it is sent, so pressing twice sends none twice. One
  * that was cut off in the middle, with somebody invited and nothing said of
@@ -284,8 +314,9 @@ export const inviteEveryone = async (site: Site, session: Session, locale: strin
   const database = await db()
   const listed = (await rollOf(tenant)).filter(({ email }) => email !== null)
   const waiting = listed.filter(({ invitedAt }) => invitedAt === null)
+  if (waiting.length > 0 && (await handOver(site)) === 'away') return { sent: 0, failed: waiting.length, done: false }
   let done = listed.some(({ invitedAt }) => invitedAt !== null && Date.now() - invitedAt.getTime() > ON_ITS_WAY_MS)
-  if (done) await nowSetUp(tenant, session, from)
+  if (done) await nowSetUp(site, session, from)
   let [sent, failed] = [0, 0]
   const next = async (): Promise<void> => {
     const one = waiting.shift()
@@ -304,7 +335,7 @@ export const inviteEveryone = async (site: Site, session: Session, locale: strin
     sent += 1
     if (!done) {
       done = true
-      await nowSetUp(tenant, session, from)
+      await nowSetUp(site, session, from)
     }
     return next()
   }

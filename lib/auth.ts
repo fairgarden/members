@@ -2,6 +2,7 @@ import { importJWK } from 'jose'
 import * as client from 'openid-client'
 import { signingKey } from './client-keys.ts'
 import { getConfig } from './config.ts'
+import { stateFor } from './flow-state.ts'
 import { withoutValues } from './log.ts'
 import type { Flow } from './session.ts'
 import { hasShown, scopesFor, shownScopes, textIn, toldIn } from './shared.ts'
@@ -62,11 +63,11 @@ const signed = async (site: Site): Promise<client.Configuration> => {
 
 const callbackUrl = (site: Site) => `${site.url}/auth/callback`
 
-/** Where to send the browser for something of the id service's, and what to remember until it is back. */
-const begin = async (site: Site, { scope, prompt, ...going }: { scope: string[]; prompt?: 'consent' } & Pick<Flow, 'returnTo' | 'asks' | 'locale' | 'met'>): Promise<{ url: URL; flow: Omit<Flow, 'tenant'> }> => {
+/** Where to send the browser for something of the id service's, and what to remember until it is back, at `page`. */
+const begin = async (site: Site, page: string, { scope, prompt, ...going }: { scope: string[]; prompt?: 'consent' } & Pick<Flow, 'asks' | 'locale' | 'met'>): Promise<{ url: URL; flow: Omit<Flow, 'tenant'> }> => {
   const configuration = await signed(site)
   const verifier = client.randomPKCECodeVerifier()
-  const flow: Omit<Flow, 'tenant'> = { verifier, state: client.randomState(), nonce: client.randomNonce(), scope, ...going }
+  const flow: Omit<Flow, 'tenant'> = { verifier, state: stateFor(page, client.randomState()), nonce: client.randomNonce(), scope, ...going }
   const url = await client.buildAuthorizationUrlWithPAR(configuration, {
     redirect_uri: callbackUrl(site),
     scope: scope.join(' '),
@@ -116,26 +117,26 @@ export const canShow = async (site: Pick<Site, 'issuer'>): Promise<boolean> => {
 }
 
 /** The same for asking them that alone, in a request of its own; nothing where the id service does not know the question. It throws where that cannot be reached. */
-export const beginShowing = async (site: Site, going: Pick<Flow, 'returnTo' | 'locale'>) =>
+export const beginShowing = async (site: Site, page: string, { locale }: Pick<Flow, 'locale'>) =>
   within(
     LONGEST_WAIT_MS,
     (async () => {
       const { scopes_supported } = await serverMetadata(site)
-      return hasShown(scopes_supported) ? begin(site, { scope: shownScopes(scopes_supported), prompt: 'consent', asks: 'shown', ...going }) : undefined
+      return hasShown(scopes_supported) ? begin(site, page, { scope: shownScopes(scopes_supported), prompt: 'consent', asks: 'shown', locale }) : undefined
     })()
   )
 
 /**
- * Where to send the browser to sign in, and what to remember until it is
- * back. `consent` asks the person again what to share, for when they
+ * Where to send the browser to sign in for a page, and what to remember until
+ * it is back. `consent` asks the person again what to share, for when they
  * declined something joining needs. `met` is whom they say they met, by the
  * address on that member's tag. It throws where the id service cannot be
  * reached.
  */
-export const beginSignIn = async (site: Site, returnTo: string, { consent = false, met }: { consent?: boolean } & Pick<Flow, 'met'> = {}) =>
+export const beginSignIn = async (site: Site, page: string, { consent = false, met }: { consent?: boolean } & Pick<Flow, 'met'> = {}) =>
   within(
     LONGEST_WAIT_MS,
-    (async () => begin(site, { scope: scopesFor((await serverMetadata(site)).scopes_supported), prompt: consent ? 'consent' : undefined, returnTo, ...(met ? { met } : {}) }))()
+    (async () => begin(site, page, { scope: scopesFor((await serverMetadata(site)).scopes_supported), prompt: consent ? 'consent' : undefined, ...(met ? { met } : {}) }))()
   )
 
 /**
@@ -165,10 +166,8 @@ const complete = async (site: Site, search: string, flow: Flow) => {
   const claims = tokens.claims()!
   // Whoever runs this reads it in the log; whoever was signing in, that it did not work.
   if (claims.iat > Date.now() / 1000 + CLOCKS_APART_S) throw new Error(`The clock of the id service is more than ${CLOCKS_APART_S} seconds ahead of this one, so nobody can sign in: one of the two is wrong`)
-  const { scopes_supported: scopes, claims_supported: supported } = configuration.serverMetadata()
-  // One of the release before did not write down what it asked for.
-  const asked = flow.scope ?? (flow.asks === 'shown' ? shownScopes(scopes) : scopesFor(scopes))
-  return { claims, idToken: tokens.id_token!, came: { sub: claims.sub, sid: textIn(claims.sid), toldAt: claims.iat * 1000 }, told: toldIn(claims, { asked, supported }) }
+  const { claims_supported: supported } = configuration.serverMetadata()
+  return { claims, idToken: tokens.id_token!, came: { sub: claims.sub, sid: textIn(claims.sid), toldAt: claims.iat * 1000 }, told: toldIn(claims, { asked: flow.scope, supported }) }
 }
 
 /** Who it was that said what to show, and what: the way back from `beginShowing`, which is not a sign-in and says no more. */
@@ -200,14 +199,15 @@ export const completeSignIn = async (site: Site, search: string, flow: Flow) => 
   }
 }
 
-/** Where somebody is signed out of the id service as well; or undefined, where nobody knows where that is just now. */
+/**
+ * Where somebody is signed out of the id service as well, which is where they
+ * stay: it says so, and nothing sends them from there to sign in again.
+ * Undefined where nobody knows where that is just now.
+ */
 export const signOutUrl = async (site: Site, idToken: string | undefined): Promise<string | undefined> => {
   try {
     const configuration = await within(LONGEST_WAIT_MS, configurationFor(site))
-    return client.buildEndSessionUrl(configuration, {
-      post_logout_redirect_uri: site.url,
-      ...(idToken ? { id_token_hint: idToken } : {}),
-    }).href
+    return client.buildEndSessionUrl(configuration, idToken ? { id_token_hint: idToken } : {}).href
   } catch (error) {
     console.error('[members] somebody is signed out here, and not of the id service', withoutValues(error))
     return undefined

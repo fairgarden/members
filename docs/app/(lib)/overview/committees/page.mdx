@@ -1,0 +1,209 @@
+# Committees and positions
+
+What somebody is to the organization is two things. Which **committees** they are on is kept
+here. Which **positions** they hold, such as president, director or head of a committee, is kept
+by the id service, and nobody changes that here.
+
+Both are in `roles`, by the names the documents have for them. So whatever goes by those, as the
+[policy](/overview/policy), the [`membership` claim](/overview/membership#what-other-services-see) and the
+[rosters](/overview/availability#who-sits-on-what) do, goes by both.
+
+## Who is on a committee
+
+Every member in good standing finds the committees at `/committees`: what each does, who heads it,
+who is on it, when it meets, and how to be. Those they are on, or asked to join, come first.
+Which there are comes from the documents, and so does how somebody joins one, as `joining` in [`bodies`](/overview/policy#what-it-asks-of-the-organizations-documents):
+
+| `joining` | How somebody comes to be on it |
+| --- | --- |
+| `open` | They join by themselves |
+| `head` | They ask, and whoever heads it says yes or no |
+| `vote` | The committee votes on it at a meeting |
+| not said | Whoever keeps the list of members puts them on it, or a meeting does |
+
+Whoever could join reads that being on a committee means coming to its meetings, and just over it
+when those are, where the documents name a [regular day](#when-one-meets).
+
+For the first two the documents can want something of a member first, such as to have come to one
+of its meetings: `committee-membership`. What members can't tell is said to them, and taken as done
+where they go on.
+
+- **Whoever heads a committee** answers those who ask, on the same page. Where nobody heads it,
+  whoever may let people in does. Their first page says who asks, and for which committee.
+- **An ask** can be taken back. A no is told, with nothing more, and the member can ask again.
+  Either is forgotten after 60 days.
+- **Leaving** asks once more, on a page of its own. Whoever may let people in only by being on that
+  committee can't leave it while nobody else may.
+- **Whoever may let people in** changes the committees of anybody but themselves, from that member's
+  page in the list.
+
+A committee that a meeting only just created is in no document yet. It is known by its name until
+it is, and is the same one then. One that somebody is on, and that is known by nothing but that, is
+there too.
+
+- **A committee that the documents call something else now** is the same one, by its `id`. Everybody
+  on it stays, whichever way their role said it, and is on it by the new name.
+- **A committee that the documents no longer have** is over. It goes from the `roles` of everybody
+  who was on it, the other services are told, and the record says from when to when, and that the
+  documents ended it. If the documents have it again later, nobody is on it again by that alone.
+- **Only documents that were read say so.** While they can't be, or where there are none, everybody
+  stays on what they are on.
+- **Only the newest say so.** A deployment that is on its way out can go by older documents for a
+  while. With procedure it is the version delivered last that counts, and without it a process says
+  nothing of what is newer than itself.
+
+Each step is kept, with its day and how it came to be, in `members_committee_steps`, and changes
+`roles` with it. Whoever was on a committee before any of this was kept is on it still, with no day.
+`lib/committees.ts` does this.
+
+## What one can be called
+
+A role says what somebody may do, here and by the documents. On a committee called “President”,
+everybody would have what a president has. So nobody is put on a committee that has the name of an
+office: of a position, the board, the executive committee, the officers, or anybody else who meets.
+It is found by the same reading that gives the rights, in every language it knows, and by the names
+that the documents have, whatever the case and the spaces, and in “Member of the …” too.
+
+A meeting that decides on one is answered `422` with `NamedAsOffice`. On the page where a member's
+committees are changed, such a committee can't be picked, and in the list of committees it says that
+who is on it is set at the id service. `lib/committee-names.ts` says which they are.
+
+## When one meets
+
+The documents say that too, as `meets` in `bodies`:
+
+```json
+{
+  "id": "committee:tools",
+  "name": "Tool Committee",
+  "joining": "open",
+  "meets": { "often": "monthly", "week": "first", "day": "monday", "starts": "18:30", "ends": "19:30" }
+}
+```
+
+This reads “The first Monday of every month, 6:30 – 7:30 PM”, in the page's language.
+
+| | |
+| --- | --- |
+| `often` | `weekly`, `twice-a-month`, `monthly`; `every-two-months`, from January on; `quarterly`, in January, April, July and October; or `yearly`, in January |
+| `week` | `first` to `fourth`, or `last`. For `twice-a-month`, `first-and-third` or `second-and-fourth`; for `weekly`, nothing |
+| `day` | `monday` to `sunday` |
+| `starts`, `ends` | On a 24-hour clock, in the organization's own time zone. Either can be missing |
+
+A committee without `meets`, or with one that isn't known here, has nothing said of when it meets.
+A time that is no time is left out, and the day is said alone. `lib/meeting-days.ts` reads it, and
+each language's own `meets` message puts it into words.
+
+## What a meeting decides of a committee
+
+`POST /api/v1alpha1/committeeresults` takes it from `meetings`, and from
+[no other service](/overview/availability#which-services-may-ask). Its token is signed as theirs
+are, with the `typ` `fg-committee+jwt`.
+
+```json
+{
+  "apiVersion": "members.fairgarden.org/v1alpha1",
+  "kind": "CommitteeResult",
+  "spec": {
+    "uid": "0f0e…",
+    "revision": 1,
+    "meeting": {
+      "body": "membership",
+      "name": "January meeting",
+      "heldOn": "2027-01-12",
+      "url": "https://example.org/meetings/k7m2qp"
+    },
+    "committee": { "id": "tools", "name": "Tool Committee" },
+    "created": true,
+    "joined": ["9b1f…"],
+    "left": []
+  },
+  "status": { "revision": 1, "notMembers": [], "committee": { "id": "tools", "name": "Tool Committee" } }
+}
+```
+
+`id` is there where the documents have the committee, and `created` where this meeting made it.
+
+- **The same decision again** changes nothing, nor does an older `revision`. A higher one takes the
+  place of all that was said of it before, as if it had been so from the start.
+- **What was done since**, by a later meeting or by hand, goes on holding: each step has the day of
+  its meeting.
+- **Taken back**, with a higher `revision`, nobody in `joined` or `left`, and no `created`, a decision
+  leaves nothing behind: a committee that it created is gone, unless somebody is on it by now.
+- **An account that is no member here** is in `notMembers`, and is on nothing. Once they become one,
+  what was decided of them holds.
+- **Where nobody is left** who can let people in, as the last of them was taken off the committee
+  that they could by, `status` has a `reason`, `NobodyLeft`, and a `message` that says what to do. It
+  is done all the same.
+
+Whether whoever met can decide it is held against the documents that are in force:
+
+| `body` | What it can decide |
+| --- | --- |
+| `membership`, `board` | Which committees there are, and who is on each |
+| `committee:` and its id | Who is on that committee, where the documents have it vote on who joins |
+| `executive`, `officers` | Nothing here |
+
+What can't be done changes nothing, and is answered with a `reason`:
+
+| Status | `reason` | |
+| --- | --- | --- |
+| 422 | `NotTheirsToDecide` | Whoever met can't decide it |
+| 422 | `NamedAsOffice` | The committee has the [name of an office](#what-one-can-be-called) |
+| 422 | `CommitteeOver` | Somebody joins a committee that the documents no longer have. A later meeting can create it again |
+| 422 | `Invalid` | Something is missing, or makes no sense. The message says what |
+| 503 | `ServiceUnavailable` | The documents can't be read just now. Send it again |
+
+The member reads at `/status` which meeting it was, with a link to its minutes. The other services
+are told as soon as this is answered.
+
+## Who holds a position
+
+The id service says so, on every site. A meeting decides it, or somebody the documents let writes
+it down there. Members asks with `POST /api/v1alpha1/positionreviews`, signed with the key it signs
+in with, and the `typ` `fg-position+jwt`:
+
+- about one person, as they become a member, and as an event says that their
+  [`positions`](/overview/signing-in#being-told) changed;
+- about everybody, once a day, in case an event was lost.
+
+What it said last is in `members_members.positions`: each with its title, from when until when, and
+the meeting that decided it. That holds while the id service can't be asked. A member reads
+theirs at `/status`, and whoever may let people in reads anybody's on the page where they change the
+rest, with a link to where positions are set.
+
+- **The `id` of a position** is the documents' own, and becomes another where they say so. A position
+  with the same title from the same meeting is the one it was, and nothing is written in anybody's
+  history.
+- **Two positions can have one title**: the chair of the organization, and that of a committee. They
+  are two, each with its `id`, and what the member is to the organization says the title once.
+- **A term can be over and the position still theirs**, until somebody follows them. The page then
+  says when the term ended.
+- **`503`** says that the id service can't ask for the documents just now. What it said last holds. It
+  is asked again a minute later, then less and less often, and an event that it sent for this is
+  answered `503` too, so that it comes again.
+
+`lib/positions.ts` does this.
+
+## Handing them over
+
+Until the id service has them, positions are roles like any other here: as the list that an
+organization is [set up](/overview/setting-up) with has them, or as they were given in a release
+that kept them here. They are handed over once for a site, with
+`POST /api/v1alpha1/foundingpositions` (`fg-founding+jwt`):
+
+- **Setting up**, before the first invitation goes out. Where the id service can't be told just now, none does.
+- **For an organization that is here already**, by itself, behind a member's next page.
+
+Everybody is told of by their account, or by the address they are invited at. The documents say
+which roles are positions, and which are committees. Where they name neither, one that is called a
+committee is one, and anything else is a position. Somebody who heads a committee has the position
+and stays on the committee. A role without a letter or a digit in it is no position, and is dropped.
+
+An id service of a release before this one answers 404. Then nothing changes: the roles stay here,
+and it is asked again within the hour.
+
+After that, a position that somebody is put down with can only be given at the id service: to
+somebody on the list without an address, or whose address was changed, or who was added since. The
+list says so beside them, with a link there. Once they are here, whoever keeps the list finds them
+under *Positions to give*, until they have it.

@@ -67,7 +67,7 @@ function Lately({ entries, locale, isBack = false }: { entries: readonly Entry[]
  * what waits for their answer, the form, and what they logged. Theirs alone,
  * and those of whoever may let people in, who has a page of its own for it.
  */
-export async function HoursPage({ params, year: segment }: { params: PageProps['params']; year?: string }) {
+export async function HoursPage({ params, searchParams, year: segment }: PageProps & { year?: string }) {
   const { tenant, locale } = await params
   const place: Place = { tenant, locale }
   const thisYear = yearNow()
@@ -78,7 +78,7 @@ export async function HoursPage({ params, year: segment }: { params: PageProps['
   if (year === undefined) redirect(href('/hours', place))
   const isNow = year === thisYear
   const page = isNow ? '/hours' : `/hours/${year}`
-  const member = !session && isNow && isSent ? undefined : (await memberOf(params, page)).member
+  const member = !session && isNow && isSent ? undefined : (await memberOf({ params, searchParams }, page)).member
   const theirs = member && (await theirsIn(site, place, member, locale, year, thisYear))
   const [signIn, again] = [signInHref(place, page), href(page, place)]
   const isOnHold = member !== undefined && !inStanding(member)

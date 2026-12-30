@@ -8,6 +8,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** What a member is here, and what changed of it, for them. */
-export default async function StatusRoute({ params }: PageProps) {
-  return <StatusPage params={params} />
+export default async function StatusRoute({ params, searchParams }: PageProps) {
+  return <StatusPage params={params} searchParams={searchParams} />
 }

@@ -19,16 +19,16 @@ export const isKeeper = cache(async (segment: string): Promise<boolean> => {
 })
 
 /** The member a page about their own dues is for. Where the documents speak of none, there is no such page. */
-export const owingOf = async (params: PageProps['params'], page: string) => {
-  const found = await memberOf(params, page)
-  const said = await duesHere((await params).tenant)
+export const owingOf = async (props: PageProps, page: string) => {
+  const found = await memberOf(props, page)
+  const said = await duesHere((await props.params).tenant)
   if (!said) redirect(href('/', found.place))
   return { ...found, said }
 }
 
 /** The member a page about everybody's dues is for. Any other goes to their own. */
-export const keeperOf = async (params: PageProps['params'], page: string) => {
-  const found = await owingOf(params, page)
-  if (!(await isKeeper((await params).tenant))) redirect(href('/dues', found.place))
+export const keeperOf = async (props: PageProps, page: string) => {
+  const found = await owingOf(props, page)
+  if (!(await isKeeper((await props.params).tenant))) redirect(href('/dues', found.place))
   return found
 }

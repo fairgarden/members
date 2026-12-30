@@ -1,4 +1,5 @@
 import { and, eq, gt, or, sql, type SQL } from 'drizzle-orm'
+import { oneAtATime } from './changes.ts'
 import { db, type Executor, type Transaction } from './db.ts'
 import { applications, members, people, revocations } from './schema.ts'
 import type { Session } from './session.ts'
@@ -18,7 +19,12 @@ import type { Session } from './session.ts'
  *
  * 1. has their lock first (`holding`, or `hold` in one that is there already),
  *    before any row of theirs. With it, theirs can be taken in any order. It
- *    is the lock of one person, and nobody who has one asks for another's;
+ *    is the lock of one person, and nobody who has one asks for another's: but
+ *    for what a meeting decided, which can turn out to be about somebody else,
+ *    and has both before any row, one such at a time (`meeting-results.ts`).
+ *    Whatever makes somebody a member, or changes what one is, has the site's
+ *    lock before that (`oneAtATime`), as what a meeting decided of them can be
+ *    told in the same moment (`holdingToSeat`);
  * 2. takes the organization's own row before those of its list, and those
  *    before its advisors';
  * 3. takes the rows of several members by their `sub`, one after the other,
@@ -60,7 +66,15 @@ export const holding = async <Result>(tenant: string, sub: string, work: (tx: Tr
     return work(tx)
   })
 
-/** The same, for a transaction that is there already. */
+/** The same for whatever makes somebody a member: nobody else changes who is what on the site meanwhile. */
+export const holdingToSeat = async <Result>(tenant: string, sub: string, work: (tx: Transaction) => Promise<Result>): Promise<Result> =>
+  (await db()).transaction(async (tx) => {
+    await oneAtATime(tx, tenant)
+    await hold(tx, tenant, sub)
+    return work(tx)
+  })
+
+/** What `holding` has, for a transaction that is there already. */
 export const hold = async (tx: Executor, tenant: string, sub: string): Promise<void> => {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`members:person:${tenant}:${sub}`}, 0))`)
 }

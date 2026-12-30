@@ -32,17 +32,17 @@ your-services = Vos services
 
 ## Signing in
 
-welcome = Bienvenue
-welcome-lede = Connectez-vous pour voir votre adhésion et votre profil.
-welcome-referred-lede = Un membre vous invite à nous rejoindre. Connectez-vous pour voir ce qu’il faut pour devenir membre.
 sign-in = Se connecter
+not-signed-in = Vous n’êtes pas connecté
+try-again = Réessayer
 
 ## What went wrong, above the page
 
 error-title = Cela n’a pas marché.
 error-access-denied = Vous avez annulé la connexion.
-error-expired = Cela a pris trop de temps ou s’est terminé dans un autre onglet. Recommencez.
-error-sign-in-failed = La connexion a échoué. Réessayez.
+error-expired = La connexion a pris trop de temps.
+error-not-kept = Votre navigateur n’a pas gardé la connexion. Autorisez les cookies de ce site, ou ouvrez-le dans un autre navigateur.
+error-sign-in-failed = La connexion a échoué.
 error-ended-meanwhile = Votre session a été fermée pendant que vous vous connectiez. Reconnectez-vous.
 error-referral-unavailable = Ce lien de recommandation a déjà été utilisé, ou il a expiré. Demandez-en un autre.
 error-kept-for-later = Ce que vous avez écrit est conservé. Il n’est pas possible de devenir membre pour le moment : remettez votre demande plus tard.
@@ -92,6 +92,7 @@ ask-to-join-note = Une personne de l’organisation passe ensuite ces points en 
 asked-to-join = Vous avez demandé à devenir membre le { $day }.
 asked-to-join-note = Une personne de l’organisation indique au fur et à mesure ce qui est fait. Quand tout est fait, vous devenez membre.
 who-to-ask = À qui s’adresser : { $who }.
+nobody-can-note = Personne ici ne peut indiquer ce qui est fait pour l’instant. Une demande attend que quelqu’un le puisse.
 add-referral = Ajouter sa recommandation
 withdraw-request = Retirer ma demande
 turned-down = Votre demande n’a pas été acceptée. Cela a été décidé le { $day }.
@@ -294,7 +295,19 @@ people-not-here = { $waiting ->
     [one] Une personne invitée ne s’est pas encore connectée.
    *[other] { $waiting } personnes invitées ne se sont pas encore connectées.
 }
+people-without-position = { $people ->
+    [one] Une personne n’a pas encore reçu sa fonction.
+   *[other] { $people } personnes n’ont pas encore reçu leur fonction.
+}
+to-give = Fonctions à attribuer
 see-who = Voir qui
+when-free = Vos disponibilités
+when-free-lede = Dites une seule fois quand vous pouvez venir d’habitude, et les réunions et les journées de travail pourront se tenir quand le plus de personnes sont libres.
+when-free-seen = Personne ne voit ce que vous indiquez ici. Qui prépare une réunion ou une journée de travail apprend seulement combien de personnes sont libres à chaque moment, et seulement quand trois d’entre elles ont répondu.
+when-free-on-hold = Tant que votre adhésion est en suspens, on ne vous compte pas.
+when-free-old = Êtes-vous toujours libre aux moments indiqués ?
+look-it-over = Vérifier
+say-when-free = Indiquer vos disponibilités
 fill-in-application = Remplir la demande
 go-on-with-application = Continuer ma demande
 fill-in-application-note = C’est ainsi que l’on demande à devenir membre. Vous pouvez vous arrêter et reprendre plus tard.
@@ -433,25 +446,41 @@ name = Nom
 day-unread = Indiquez de nouveau le jour.
 day-long-ago = Indiquez un jour de { $year } ou d’après.
 day-future = Ce jour n’est pas encore arrivé. Indiquez aujourd’hui ou un jour précédent.
+address-unread = Indiquez l’adresse e-mail complète, comme ana@example.com.
 unchecked = Impossible de vérifier pour l’instant ce que demande votre organisation. Réessayez plus tard.
 no-reason = Les documents disent non. Ils ne disent pas pourquoi.
 not-kept = Également demandé, mais pas conservé ici
 so-far = { $done } sur { $needed }
 other-years = Autres années
-change-status = Changer le statut ou les rôles
-others-can = Personne ne change son propre statut ni ses propres rôles. { $names } peut changer les vôtres.
-nobody-else-can = Personne ne change son propre statut ni ses propres rôles, et vous êtes la seule personne ici qui puisse admettre de nouveaux membres. Pour laisser votre place, donnez d’abord à quelqu’un d’autre un rôle qui le permet.
+change-status = Changer le statut ou les comités
+others-can = Personne ne change son propre statut. { $names } peut changer le vôtre.
+nobody-else-can = Personne ne change son propre statut, et vous êtes la seule personne ici qui puisse admettre de nouveaux membres. Avant de laisser votre place, quelqu’un d’autre doit avoir une fonction, ou être dans un comité, qui le permet.
+positions = Fonctions
+position-since = Depuis le { $day }
+position-until = Le mandat prend fin le { $day }
+position-over = Le mandat a pris fin le { $day }
+no-positions = Aucune fonction pour le moment.
+positions-note = Les fonctions sont attribuées dans les comptes de votre organisation, ou décidées lors d’une réunion.
+see-positions = Voir les fonctions
+decided-at = Décidé lors de : { $meeting }
 good-standing = Membre en règle
 good-standing-note = Ce que les documents de votre organisation demandent à un membre en règle. Rien ne change tout seul.
 what-changed = Ce qui a changé
 no-changes-yet = Rien n’a encore changé.
 status-was = Statut avant :
 status-now = Statut maintenant :
+became-a-member = Devient membre
+until-day = Jusqu’au { $day }
+suspension-was = La suspension allait du { $from } au { $until }, et elle est terminée.
 roles-added = Nouveau rôle : { $roles }
 roles-taken = N’a plus : { $roles }
 changed-by = { $name }, le { $day }
 changed-by-operator = La personne qui gère ce service, le { $day }
 changed-by-list = D’après la liste de départ de l’organisation, le { $day }
+changed-in-accounts = Dans les comptes de votre organisation, le { $day }
+changed-by-documents = N’est plus dans les documents de votre organisation, le { $day }
+changed-by-you = Vous, le { $day }
+changed-by-member = Cette personne elle-même, le { $day }
 
 home = Accueil
 dues-asks = { $asking ->
@@ -522,3 +551,10 @@ on-computer = Ordinateur
 on-computer-how = Dans Chrome ou Edge, appuyez sur le bouton d’installation au bout de la barre d’adresse. Dans Safari sur un Mac, ouvrez le menu Fichier, puis choisissez « Ajouter au Dock ».
 install = Installer
 installed = C’est fait. Il est maintenant parmi vos applications.
+committees = Comités
+committees-lede = Ce que fait chaque comité, et qui en fait partie.
+committee-asks = { $asking ->
+    [one] Une personne demande à rejoindre un comité.
+   *[other] { $asking } personnes demandent à rejoindre un comité.
+}
+committee-asks-name = { $name } demande à rejoindre ce comité : { $committee }.

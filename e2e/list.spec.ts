@@ -1,37 +1,10 @@
-import { execFileSync } from 'node:child_process'
-import path from 'node:path'
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
-import pg from 'pg'
-import { arrived, join, MOCK_ID, share, signIn, test, uniqueEmail, untilNextSecond } from './people'
-
-const GARDEN = 'http://localhost:3122'
-const ROOT = path.resolve(import.meta.dirname, '..')
-const DATABASE = '30422'
-
-/** Somebody the garden has already, added the way an organization adds its first members. */
-const add = (email: string, ...more: string[]) =>
-  execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, ...more], {
-    cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: DATABASE },
-    stdio: 'ignore',
-  })
+import { add, addWith, GARDEN, nameOf, query, somebody } from './garden'
+import { arrived, join, MOCK_ID, notSignedIn, share, signIn, test, uniqueEmail, untilNextSecond } from './people'
 
 /** What only an organization says of a member, or what they said themselves before. */
-const set = async (email: string, columns: string) => {
-  const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${DATABASE}/postgres?sslmode=disable` })
-  await client.connect()
-  await client.query(`update members_members set ${columns} where sub = $1`, [email])
-  await client.end()
-}
+const set = (email: string, columns: string) => query(`update members_members set ${columns} where sub = $1`, [email])
 
-/** Somebody else, in a browser of their own. */
-const somebody = async (browser: Browser, email: string, options: BrowserContextOptions = {}) => {
-  const page = await (await browser.newContext({ baseURL: GARDEN, ...options })).newPage()
-  await signIn(page, email)
-  return page
-}
-
-const nameOf = (email: string) => `Member ${email.split('@')[0]}`
 const row = (page: Page, name: string) => page.locator('#members li').filter({ hasText: name })
 const find = (page: Page) => page.getByRole('searchbox', { name: 'Find a member' })
 
@@ -47,8 +20,8 @@ test.describe('the member list', () => {
 
   test('has every member in good standing, by the name they go by, and is narrowed by typing', async ({ page }) => {
     const [ana, bo] = [uniqueEmail('ana'), uniqueEmail('bo')]
-    add(ana, '--name', nameOf(ana))
-    add(bo, '--name', nameOf(bo), '--role', 'Treasurer')
+    add(ana)
+    add(bo, 'Treasurer')
     const skill = `Beekeeping ${bo.split('@')[0]}`
     await set(bo, `skills = '["${skill}"]', shows_roles = true, shows_since = true`)
     await signIn(page, ana)
@@ -81,9 +54,9 @@ test.describe('the member list', () => {
     const [quiet, other, officer] = [uniqueEmail('quiet'), uniqueEmail('other'), uniqueEmail('officer')]
     // Nobody else's, to look for in everything the browser is sent.
     const role = `Keeper of ${quiet.split('@')[0].replace('quiet', 'keys')}`
-    add(quiet, '--name', nameOf(quiet), '--role', role, '--status', 'probationary')
-    add(other, '--name', nameOf(other))
-    add(officer, '--name', nameOf(officer), '--role', 'officer')
+    addWith(quiet, ['--name', nameOf(quiet), '--role', role, '--status', 'probationary'])
+    add(other)
+    add(officer, 'officer')
     await set(quiet, "joined_at = '2003-02-01'")
     const isSecret = async (html: string) => {
       for (const secret of [role, quiet, '2003-02-01', 'February 1, 2003']) expect(html).not.toContain(secret)
@@ -140,8 +113,8 @@ test.describe('the member list', () => {
 
   test('shows one thing of a membership for each box somebody turns on', async ({ page, browser }) => {
     const [ana, bo] = [uniqueEmail('shows'), uniqueEmail('looks')]
-    add(ana, '--name', nameOf(ana), '--role', 'Secretary')
-    add(bo, '--name', nameOf(bo))
+    add(ana, 'Secretary')
+    add(bo)
     await set(ana, "joined_at = '2011-06-05'")
     await signIn(page, ana)
     const other = await somebody(browser, bo)
@@ -163,8 +136,8 @@ test.describe('the member list', () => {
 
   test('is whole without JavaScript, and each member has a page', async ({ browser }) => {
     const [ana, bo] = [uniqueEmail('plain'), uniqueEmail('other')]
-    add(ana)
-    add(bo, '--name', nameOf(bo))
+    addWith(ana, [])
+    add(bo)
     await set(bo, `bio = 'Grows tomatoes.', skills = '["Carpentry"]', notice = 'day', ways = '["paper", "talking"]'`)
     const page = await somebody(browser, ana, { javaScriptEnabled: false })
     await page.goto('/list')
@@ -188,8 +161,8 @@ test.describe('the member list', () => {
 
   test('turns away a member whose membership is on hold, whom only those who let people in are told of', async ({ page, browser }) => {
     const [lapsed, suspended, member, officer] = [uniqueEmail('lapsed'), uniqueEmail('suspended'), uniqueEmail('member'), uniqueEmail('officer')]
-    for (const email of [lapsed, suspended, member]) add(email, '--name', nameOf(email))
-    add(officer, '--name', nameOf(officer), '--role', 'officer')
+    for (const email of [lapsed, suspended, member]) add(email)
+    add(officer, 'officer')
     await set(lapsed, "status = 'lapsed'")
     await set(suspended, "status = 'suspended'")
     await signIn(page, lapsed)
@@ -222,9 +195,9 @@ test.describe('the member list', () => {
 
   test('is closed to whom the organization’s documents do not let see it, who is told why, and nothing of anybody', async ({ page, browser }) => {
     const [ana, bo, officer] = [uniqueEmail('newer'), uniqueEmail('older'), uniqueEmail('officer')]
-    add(ana, '--name', nameOf(ana), '--status', 'probationary')
-    add(bo, '--name', nameOf(bo))
-    add(officer, '--name', nameOf(officer), '--role', 'officer', '--status', 'probationary')
+    addWith(ana, ['--name', nameOf(ana), '--status', 'probationary'])
+    add(bo)
+    addWith(officer, ['--name', nameOf(officer), '--role', 'officer', '--status', 'probationary'])
     const other = await somebody(browser, bo)
     await other.goto('/list')
     const [theirs, own] = await Promise.all([bo, ana].map((email) => row(other, nameOf(email)).getByRole('link').getAttribute('href')))
@@ -278,12 +251,10 @@ test.describe('the member list', () => {
   test('goes on to its next page, however long somebody has looked at the first', async ({ page }) => {
     // After everybody else's, so that the other tests' members are on the first page all the while.
     const ana = uniqueEmail('many')
-    add(ana, '--name', nameOf(ana))
-    const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${DATABASE}/postgres?sslmode=disable` })
-    await client.connect()
+    add(ana)
     const most = "insert into members_members (tenant, sub, name) select 'localhost', 'crowd-' || n, 'Zz crowd ' || n from generate_series(1, 1100) n"
     try {
-      await client.query(most)
+      await query(most)
       await signIn(page, ana)
       const ahead: string[] = []
       page.on('request', (request) => {
@@ -307,8 +278,7 @@ test.describe('the member list', () => {
       await expect(page).toHaveURL('/list?page=2')
       await expect(page.locator('#members li').last()).toContainText('Zz crowd 1100')
     } finally {
-      await client.query("delete from members_members where sub like 'crowd-%'")
-      await client.end()
+      await query("delete from members_members where sub like 'crowd-%'")
     }
   })
 
@@ -325,8 +295,8 @@ test.describe('the member list', () => {
       const [ana, bo] = [uniqueEmail(`near-${width}`), uniqueEmail(`far-${width}`)]
       // As short as most are: how many lines a name takes is not known before it is.
       const name = `Bo ${Date.now().toString(36).slice(-4)}`
-      add(ana, '--name', nameOf(ana))
-      add(bo, '--name', name)
+      add(ana)
+      addWith(bo, ['--name', name])
       await page.setViewportSize({ width, height: 900 })
       await signIn(page, ana)
       await page.goto('/list')
@@ -354,8 +324,8 @@ test.describe('the member list', () => {
 
   test('has the same margin at both sides, and nothing past them, at every width', async ({ page }) => {
     const [ana, bo] = [uniqueEmail('wide'), uniqueEmail('longest')]
-    add(ana, '--name', nameOf(ana))
-    add(bo, '--name', `Maximiliana ${'von-und-zu-'.repeat(6)}${bo.split('@')[0]}`, '--role', 'Chair of the committee on everything else', '--status', 'probationary')
+    add(ana)
+    addWith(bo, ['--name', `Maximiliana ${'von-und-zu-'.repeat(6)}${bo.split('@')[0]}`, '--role', 'Chair of the committee on everything else', '--status', 'probationary'])
     await set(bo, `shows_roles = true, shows_since = true, shown_email = '${'long'.repeat(20)}@example.com', shown_phone = '+1 612 555 0142', skills = '["${'grafting'.repeat(12)}", "Carpentry"]'`)
     await set(ana, "roles = '[\"officer\"]'")
     await signIn(page, ana)
@@ -795,16 +765,13 @@ test.describe('a member’s profile', () => {
 
   test('changes nothing else of a member by asking what to show, nor of the session, nor the language', async ({ browser }) => {
     const email = uniqueEmail('steady')
-    add(email, '--name', 'Before', '--role', 'Treasurer')
+    addWith(email, ['--name', 'Before', '--role', 'Treasurer'])
     const context = await browser.newContext({ baseURL: GARDEN })
     const page = await context.newPage()
     await share(page, email, { nickname: 'Nick' })
     await signIn(page, email)
     const all = async () => {
-      const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${DATABASE}/postgres?sslmode=disable` })
-      await client.connect()
-      const { updated_at: _when, ...row } = (await client.query('select * from members_members where sub = $1', [email])).rows[0]
-      await client.end()
+      const [{ updated_at: _when, ...row }] = await query('select * from members_members where sub = $1', [email])
       return row as Record<string, unknown>
     }
     const kept = async () => (await context.cookies()).filter(({ name }) => ['fg_members_session', 'locale', 'gender', 'theme'].includes(name)).map(({ name, value }) => `${name}=${value}`).sort()
@@ -848,9 +815,11 @@ test.describe('a member’s profile', () => {
     await signIn(page, email)
     await join(page)
     await page.goto('/profile')
-    // Refused there, before anything was asked.
+    // Refused there, before anything was asked: as calling it off comes back, with another reason.
     await toAsk(page)
-    await page.goto('/auth/callback?error=server_error')
+    let back = (await page.getByRole('link', { name: /cancel/i }).getAttribute('href'))!
+    while (!back.includes('/auth/callback?')) back = (await page.request.get(new URL(back, MOCK_ID).href, { maxRedirects: 0 })).headers().location
+    await page.goto(back.replace('access_denied', 'server_error'))
     await expect(page).toHaveURL('/profile#from-account')
     await expect(fromAccount(page)).toContainText("Nothing was changed. Your account didn't answer as it should.")
     await toAsk(page)
@@ -862,14 +831,13 @@ test.describe('a member’s profile', () => {
     await toAsk(page, 'Change What Is Shown')
     await context.clearCookies({ name: 'fg_members_session' })
     await page.getByRole('button', { name: 'Continue' }).click()
-    await expect(page.getByRole('main').getByRole('status')).toContainText("You're signed out. What you chose is saved in your account. It takes effect here soon, or at the latest when you next sign in.")
-    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+    await notSignedIn(page, "You're signed out. What you chose is saved in your account. It takes effect here soon, or at the latest when you next sign in.")
     expect((await context.cookies()).some(({ name }) => name === 'fg_members_session')).toBe(false)
     await page.goto('/auth/login?returnTo=/profile')
     await expect(fromAccount(page).getByText('Not shown on your page')).toHaveCount(2)
   })
 
-  test('says of the second of two tabs what is true of it, and brings what was chosen as they sign in again', async ({ page, context }) => {
+  test('takes what was chosen in each of two tabs, and says what is true of one whose question is gone, until they sign in again', async ({ page, context }) => {
     const email = uniqueEmail('tabs')
     await share(page, email, { email_shown: email })
     await signIn(page, email)
@@ -878,18 +846,19 @@ test.describe('a member’s profile', () => {
     const beside = await context.newPage()
     await beside.goto('/profile')
     for (const tab of [page, beside]) await toAsk(tab)
+    await answer(beside)
+    await expect(fromAccount(beside)).toContainText(`${email}, shown on your page`)
+    // They choose something else, and by the time it comes back this browser has no question any more that it could be the answer to.
+    await share(page, email, { phone_number_shown: '555 0142' })
+    await context.clearCookies({ name: /^fg_members_flow_/ })
     await answer(page)
-    // They chose, and what came back is not what this browser goes by any more.
     await expect(fromAccount(page)).toContainText("Your page hasn't changed yet. What you chose is saved in your account. It takes effect here soon, or at the latest when you next sign in.")
-    await expect(fromAccount(page).getByText('Not shown on your page')).toHaveCount(2)
-    await beside.getByRole('button', { name: 'Continue' }).click()
-    await expect(beside).toHaveURL('/?error=expired')
-    await expect(beside.getByText('That took too long, or was finished in another tab. Start again.')).toBeVisible()
+    await expect(fromAccount(page)).toContainText(`${email}, shown on your page`)
     // Nor can what comes back say what kind it was.
     await beside.goto('/auth/callback?code=made-up&state=made-up&asks=shown')
-    await expect(beside).toHaveURL('/?error=expired')
+    await expect(beside).toHaveURL('/')
     await fromAccount(page).getByRole('link', { name: 'Sign In Again' }).click()
-    await expect(fromAccount(page)).toContainText(`${email}, shown on your page`)
+    await expect(fromAccount(page)).toContainText('555 0142, shown on your page')
     // Which is not so any more.
     await expect(page.getByText("Your page hasn't changed yet.")).toHaveCount(0)
   })
@@ -903,8 +872,7 @@ test.describe('a member’s profile', () => {
     await expect(fromAccount(page)).toContainText("Nothing was changed. Your account can't be reached right now. Try again in a little while.")
     await context.clearCookies()
     await page.goto('/?error=unreachable')
-    await expect(page.getByText("Your account can't be reached right now. Try again in a little while.")).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Sign In' })).toBeVisible()
+    await notSignedIn(page, "Your account can't be reached right now. Try again in a little while.")
   })
 
   test('comes back in the language of the page they left, with no other to go by', async ({ page, context }) => {
@@ -922,7 +890,7 @@ test.describe('a member’s profile', () => {
   test('says of somebody whose membership is on hold that others see it once it is not', async ({ page }) => {
     await page.goto(GARDEN)
     const email = uniqueEmail('paused')
-    add(email, '--name', nameOf(email))
+    add(email)
     await set(email, "status = 'lapsed'")
     await share(page, email, { email_shown: email })
     await signIn(page, email, GARDEN, `${GARDEN}/`)
@@ -950,7 +918,7 @@ test.describe('a member’s profile', () => {
     await page.getByRole('button', { name: 'Sign Out' }).click()
     await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
     await page.getByRole('button', { name: /sign me out/i }).click()
-    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/session/end`))
   })
 
   for (const width of [1280, 390]) {

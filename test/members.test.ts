@@ -105,6 +105,15 @@ describe('members', () => {
   it('roll back to nothing and forward again', async () => {
     const migrations = declaredMigrations(ROOT)!
     expect(await rollback(database.pool, migrations.directory, migrations, { to: '0' })).toEqual([
+      '0028_kept_documents',
+      '0027_documents_asked',
+      '0026_meeting_results',
+      '0025_ended_committees',
+      '0024_counted',
+      '0023_positions',
+      '0022_committees',
+      '0021_times_for_volunteering',
+      '0020_availability',
       '0019_signals',
       '0018_worked_together',
       '0017_home',
@@ -147,6 +156,15 @@ describe('members', () => {
       '0017_home',
       '0018_worked_together',
       '0019_signals',
+      '0020_availability',
+      '0021_times_for_volunteering',
+      '0022_committees',
+      '0023_positions',
+      '0024_counted',
+      '0025_ended_committees',
+      '0026_meeting_results',
+      '0027_documents_asked',
+      '0028_kept_documents',
     ])
   })
 })

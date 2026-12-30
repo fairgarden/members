@@ -3,14 +3,14 @@ import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { MemberDuesPage } from '../../../_ui/MemberDuesPage'
 
-type Params = PageProps['params'] & Promise<{ id: string; year: string }>
+type Props = PageProps<{ id: string; year: string }>
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: await Locale.Dues.text() }
 }
 
 /** A member's dues in an earlier year. */
-export default async function DuesMemberIdYearRoute({ params }: { params: Params }) {
+export default async function DuesMemberIdYearRoute({ params, searchParams }: Props) {
   const { id, year } = await params
-  return <MemberDuesPage params={params} id={id} year={year} />
+  return <MemberDuesPage params={params} searchParams={searchParams} id={id} year={year} />
 }

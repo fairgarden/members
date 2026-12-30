@@ -51,7 +51,7 @@ export function WayForm({ action, name, year, locale, whose, way, drawn, instead
     >
       <input type="hidden" name="whose" value={(isFirst && came.whose) || whose || ''} autoComplete="off" />
       <input type="hidden" name="drawn" value={state.saved && state.year === year ? state.drawn : drawn} autoComplete="off" />
-      <Choices id="dues-way" name="way" kind="one" asks={asks} needs={missing} chosen={picked} choices={choices} />
+      <Choices id="dues-way" name="way" kind="one" asks={asks} needs={missing} opens={isFirst && missing !== undefined} chosen={picked} choices={choices} />
       <FormActions>
         <Button type="submit">
           <LocaleDues.ChooseWay />

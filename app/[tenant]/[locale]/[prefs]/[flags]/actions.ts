@@ -3,13 +3,13 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
-import { applicantOf, factsIn, standingOf } from '@fairgarden/members/lib/admission'
+import { applicantOf, boxOfFact, factsIn, standingOf, unreadIn } from '@fairgarden/members/lib/admission'
 import { noLongerAdvises } from '@fairgarden/members/lib/advisors'
 import { answersIn, forgetAnswers, keepAnswers, valuesOf } from '@fairgarden/members/lib/answers'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import { href, type Place } from '@fairgarden/members/lib/href'
 import { tellOfJoining } from '@fairgarden/members/lib/joining'
-import type { Kept } from '@fairgarden/members/lib/kept-form'
+import { sentBack, type Kept } from '@fairgarden/members/lib/kept-form'
 import {
   AddressUnprovenError,
   admitMember,
@@ -172,13 +172,15 @@ export async function confirm(place: Place, applicant: string, _before: Kept, fo
   const member = await findMember(site.tenant, session.sub)
   if (!member || !inStanding(member) || !(await mayConfirm(site, member, 'Confirm'))) redirect(href('/', place))
   const found = await findApplication(site.tenant, String(applicant))
-  if (!found || found.declinedAt) redirect(href('/applicants', place))
+  if (!found || found.declinedAt) redirect(href(await backFrom(site, String(applicant)), place))
 
   const { admission: asked, changing } = await applicantOf(site, found, 'Preview')
   // What they had handed in is not what they stand by now.
   if (changing) redirect(href(applicantPage(found.sub), place))
+  const unread = asked ? unreadIn(form, asked.facts) : []
+  if (unread.length > 0) return sentBack(form, { wrong: Object.fromEntries(unread.map((id) => [boxOfFact(id), 'unread'])) })
   const application = asked && (await confirmFacts(site.tenant, found.sub, member.sub, factsIn(form, asked.facts)))
-  if (!application) redirect(href('/applicants', place))
+  if (!application) redirect(href(await backFrom(site, found.sub), place))
   const { admission, email } = await applicantOf(site, application, 'Confirm')
   // Their page says what is left, or that it is their address.
   let to = applicantPage(application.sub)
@@ -188,13 +190,16 @@ export async function confirm(place: Place, applicant: string, _before: Kept, fo
       to = withParam('/applicants', 'welcomed', application.sub)
     } catch (error) {
       // They took it back just now; or it was just now that their address was no longer proven.
-      if (error instanceof NoLongerAskingError) to = '/applicants'
+      if (error instanceof NoLongerAskingError) to = await backFrom(site, application.sub)
       else if (!(error instanceof AddressUnprovenError)) throw error
     }
   }
   revalidatePath(href('/applicants', place), 'layout')
   redirect(href(to, place))
 }
+
+/** Back to the list from somebody who no longer asks to join. It says so where a meeting, or somebody else, made them a member meanwhile. */
+const backFrom = async ({ tenant }: Site, applicant: string): Promise<string> => ((await findMember(tenant, applicant)) ? withParam('/applicants', 'accepted', applicant) : '/applicants')
 
 /** Turn an applicant down, as whoever may let them in. They are told so, and can ask again. */
 export async function decline(place: Place, applicant: string): Promise<void> {
@@ -205,7 +210,7 @@ export async function decline(place: Place, applicant: string): Promise<void> {
   if (!member || !inStanding(member) || !(await mayConfirm(site, member, 'Confirm'))) redirect(href('/', place))
   const declined = await declineApplication(site.tenant, String(applicant))
   revalidatePath(href('/applicants', place), 'layout')
-  redirect(href(declined ? withParam('/applicants', 'declined', String(applicant)) : '/applicants', place))
+  redirect(href(declined ? withParam('/applicants', 'declined', String(applicant)) : await backFrom(site, String(applicant)), place))
 }
 
 /** A new referral link, for a member to give someone they vouch for. */

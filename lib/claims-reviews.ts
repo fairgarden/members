@@ -1,11 +1,13 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { findAdvisor } from './advisors.ts'
 import { getConfig } from './config.ts'
+import { asToday } from './holds.ts'
 import { findMember, membershipClaim } from './members.ts'
 import { organizationOf, setsUp } from './organization.ts'
 import { serverMetadata } from './auth.ts'
 import { decideRelease } from './policy.ts'
 import { resolveSite, type Site } from './site.ts'
+import { unwritableIn } from './writable.ts'
 
 /**
  * `POST /api/v1alpha1/claimsreviews`: the id service asking for the claims
@@ -87,12 +89,14 @@ export const reviewClaims = async (request: Request, tenant: unknown): Promise<R
   if (review.apiVersion !== REVIEW_VERSION || review.kind !== 'ClaimsReview' || !asked) {
     return status(422, 'Invalid', `Send a ${REVIEW_VERSION} ClaimsReview with a request.`)
   }
+  const unwritable = unwritableIn(asked, 'request')
+  if (unwritable) return status(422, 'Invalid', `${unwritable} has a character that no text has.`)
   // The body says nothing the signed token does not.
   if (asked.uid !== payload.jti || asked.subject !== payload.sub) {
     return status(403, 'Forbidden', 'The review does not match its token.')
   }
 
-  const [member, advisor] = await Promise.all([findMember(site.tenant, asked.subject), findAdvisor(site.tenant, asked.subject)])
+  const [member, advisor] = await Promise.all([findMember(site.tenant, asked.subject).then((found) => found && asToday(found)), findAdvisor(site.tenant, asked.subject)])
   const everything: Record<string, unknown> = {}
   if (asked.claims.includes('membership')) {
     if (member) everything.membership = membershipClaim(member)

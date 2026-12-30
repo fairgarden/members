@@ -31,6 +31,29 @@ export interface Messages {
    */
   NoAddress: Message<Record<never, never>>
   /**
+   * Of a position that somebody on the list has, and that could not be told where the accounts are kept: it goes by an address, and there was none. With the link “See Positions” after it.
+   * Variables:
+   *   $positions (String) - One or more, in the organization's own words: “Treasurer”.
+   *
+   * ```ftl
+   * position-by-hand = Your organization's accounts don't know of this yet: { $positions }. Once this person has signed in, give it to them there.
+   * ```
+   */
+  PositionByHand: Message<{
+    /**
+     * One or more, in the organization's own words: “Treasurer”.
+     */
+    positions: string
+  }>
+  /**
+   * Under people who have signed in, and the position each has by the list. With the link “See Positions” after it.
+   *
+   * ```ftl
+   * to-give-note = These people have signed in, and your organization's accounts don't know of their positions yet. Give them there.
+   * ```
+   */
+  ToGiveNote: Message<Record<never, never>>
+  /**
    * Variables:
    *   $day (String) - When.
    *

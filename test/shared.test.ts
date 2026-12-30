@@ -78,7 +78,7 @@ describe('what somebody shares through the id service', () => {
     const database = await db()
     await database.insert(organizations).values({ tenant: 'two.test', organizer: 'ada', setUpAt: new Date() })
     await database.insert(roll).values({ tenant: 'two.test', name: 'Bo', email: 'bo@example.com' })
-    expect(await takePlace('two.test', { sub: 'bo', email: 'bo@example.com', emailVerified: true, name: 'Bo Berg', ...shared })).toMatchObject(shared)
+    expect(await takePlace('two.test', { sub: 'bo', email: 'bo@example.com', emailVerified: true, name: 'Bo Berg', ...shared })).toMatchObject({ member: shared, hadPositions: false })
   })
 
   it('is on their page, the same for whoever looks, and nothing of it in the list', async () => {
