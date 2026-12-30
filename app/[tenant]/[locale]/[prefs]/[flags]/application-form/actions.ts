@@ -22,7 +22,7 @@ import {
   startFormDraft,
 } from '@fairgarden/members/lib/form-drafts'
 import { href, type Place } from '@fairgarden/members/lib/href'
-import type { Kept } from '@fairgarden/members/lib/kept-form'
+import { sentBack, type Kept } from '@fairgarden/members/lib/kept-form'
 import { unkept } from '@fairgarden/members/lib/opened'
 
 /*
@@ -105,7 +105,7 @@ export async function send(place: Place, seen: number, _before: Kept, form: Form
   const draft = await findFormDraft(site.tenant, member.sub)
   if (!draft || draft.updatedAt.getTime() !== Number(seen) || draft.parts.some(isUnfinished)) return back(place)
   const there = await formAtProcedure(site, member.sub)
-  if (!there) return back(place, 'unavailable')
+  if (!there) return sentBack(form, { said: 'unavailable' })
   // The page says so, and what can be done.
   if (there.status.granted && !isCurrent(draft, there)) return back(place)
   try {
@@ -114,7 +114,9 @@ export async function send(place: Place, seen: number, _before: Kept, form: Form
     if (!(error instanceof DraftRefusedError)) console.error('[members] procedure did not take the application', error)
     // Changed between then and now: the page finds that out by itself.
     if (error instanceof DraftRefusedError && error.reason === 'Conflict') return back(place)
-    return back(place, (error instanceof DraftRefusedError ? ERRORS[error.reason] : undefined) ?? 'unavailable')
+    const why = (error instanceof DraftRefusedError ? ERRORS[error.reason] : undefined) ?? 'unavailable'
+    // Nothing can be sent from here any more: the page says what to do.
+    return ['not_granted', 'kept_elsewhere'].includes(why) ? back(place, why) : sentBack(form, { said: why })
   }
   await dropFormDraft(site.tenant, member.sub)
   return back(place)

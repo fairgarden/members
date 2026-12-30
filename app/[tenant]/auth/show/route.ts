@@ -19,7 +19,7 @@ export const GET = async (request: Request, { params }: Params) => {
   const profile = profileAt(site, { tenant, locale })
   try {
     if (!(await currentSession(site))) return Response.redirect(profile, 303)
-    const begun = await beginShowing(site, { returnTo: SHOWING, locale })
+    const begun = await beginShowing(site, SHOWING, { locale })
     if (!begun) return Response.redirect(profile, 303)
     await saveFlow(site, begun.flow)
     return Response.redirect(begun.url, 303)

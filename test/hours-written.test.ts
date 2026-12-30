@@ -108,6 +108,8 @@ describe('what hours come to', () => {
 
   it('is said in each language', () => {
     expect(['en', 'es', 'de', 'ht'].map((locale) => lengthIn(locale, 90))).toEqual(['1 hour, 30 minutes', '1 hora y 30 minutos', '1 Stunde, 30 Minuten', '1 èdtan 30 minit'])
+    // 12 in Arabic, in Safari as everywhere else, which writes ١٢ where the page doesn't say.
+    expect([lengthIn('ar', 750), dayIn('ar', '2026-12-25')]).toEqual(['12 ساعة و30 دقيقة', '25 ديسمبر 2026'])
     expect([0, 45, 60, 1505].map((minutes) => lengthIn('en', minutes))).toEqual(['0 hours', '45 minutes', '1 hour', '25 hours, 5 minutes'])
     for (const locale of LANGUAGE_TAGS) for (const room of ['long', 'narrow'] as const) expect(lengthIn(locale, 210, room), `${locale} ${room}`).toMatch(/[3৩].*(?:30|৩০)/)
   })

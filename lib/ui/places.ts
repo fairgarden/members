@@ -23,3 +23,9 @@ export const listedFor = (path: string, listed: readonly string[]): string => {
   if (!isPersons(path)) return '/'
   return listed.includes('/list') ? '/list' : path.startsWith('/list/') ? '/profile' : '/'
 }
+
+/** What a committee's part of the page about them goes by. */
+export const placeOf = (committee: string): string => `committee-${committee}`
+
+/** Where whoever asks to be on a committee is answered: at the one that was asked first. */
+export const asksAt = ({ first }: { first: string | null }): string => (first ? `/committees#${placeOf(first)}` : '/committees')

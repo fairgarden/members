@@ -41,9 +41,9 @@ const withShares = async (site: Site, people: readonly Tallied[]): Promise<{ per
 }
 
 /** Everybody's volunteer hours, for whoever may let people in: a table to take to a meeting, and the way to each member's record. */
-export async function EveryonePage({ params, year: segment }: { params: PageProps['params']; year?: string }) {
+export async function EveryonePage({ params, searchParams, year: segment }: PageProps & { year?: string }) {
   const { locale } = await params
-  const { site, place, member } = await confirmerOf(params, segment === undefined ? '/hours/everyone' : `/hours/everyone/${encodeURIComponent(segment)}`)
+  const { site, place, member } = await confirmerOf({ params, searchParams }, segment === undefined ? '/hours/everyone' : `/hours/everyone/${encodeURIComponent(segment)}`)
   const today = dayNow()
   const thisYear = yearNow()
   const years = await yearsOf(site.tenant)

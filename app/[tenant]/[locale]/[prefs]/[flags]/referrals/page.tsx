@@ -16,8 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** A member's referral links: each one lets one person join with them as referrer. */
-export default async function ReferralsPage({ params }: PageProps) {
-  const { site, place, member } = await memberOf(params, '/referrals')
+export default async function ReferralsPage({ params, searchParams }: PageProps) {
+  const { site, place, member } = await memberOf({ params, searchParams }, '/referrals')
   const links = (await referralsOf(site.tenant, member.sub)).filter(
     (referral) => !referral.usedBy && referral.expiresAt > new Date()
   )

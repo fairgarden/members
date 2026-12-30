@@ -1,11 +1,10 @@
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
 import { expect, type APIRequestContext, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
-import pg from 'pg'
 import { dayNow, yearNow } from '../lib/hours-written.ts'
-import { atHome, join, MOCK_ID, share, signIn as signInOn, test as base, uniqueEmail, untilNextSecond } from './people'
+import { addWith, GARDEN, PLAIN, query } from './garden'
+import { aMinuteLater, atHome, isGuest, join, letIn, MOCK_ID, notSignedIn, share, signIn as signInOn, test as base, uniqueEmail, untilNextSecond } from './people'
 
 /**
  * What ends a session before its time, and what becomes of what somebody
@@ -14,7 +13,6 @@ import { atHome, join, MOCK_ID, share, signIn as signInOn, test as base, uniqueE
  * one.
  */
 
-const GARDEN = 'http://localhost:3122'
 const ROOT = path.resolve(import.meta.dirname, '..')
 
 /** With what a page threw while anybody was on it. */
@@ -55,28 +53,176 @@ const tell = async (request: APIRequestContext, event: { sub: string; kind: stri
 const account = (page: Page) => page.getByRole('button', { name: 'Account', exact: true })
 const SIGNED_OUT = "You're signed out. Sign in again in a new tab, then come back here and save. What you wrote is still here."
 const saved = (page: Page) => page.getByRole('region', { name: 'Notifications' }).getByText('Saved.')
-const isGuest = async (page: Page) => {
-  await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Sign In' })).toBeVisible()
-  await expect(account(page)).toHaveCount(0)
-}
 /** To the sign-in that opened beside the page, and back to it. */
 const signInBeside = async (page: Page, email: string) => {
   const [tab] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('link', { name: 'Sign In in a New Tab' }).click()])
-  await tab.getByPlaceholder('Enter any login').fill(email)
-  await tab.getByPlaceholder('and password').fill('anything')
-  await tab.getByRole('button', { name: 'Sign-in' }).click()
-  await tab.getByRole('button', { name: 'Continue' }).click()
-  await expect(tab).not.toHaveURL(new RegExp(`^${MOCK_ID}/`))
+  await letIn(tab, email)
   await tab.close()
+  await aMinuteLater(page)
 }
-const queryAt = (port: string) => async (text: string, values: unknown[] = []) => {
-  const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${port}/postgres?sslmode=disable` })
-  await client.connect()
-  const { rows } = await client.query(text, values)
-  await client.end()
-  return rows
-}
+
+test.describe('somebody who is not signed in', () => {
+  const title = (page: Page, name: string) => expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+  /** Somebody who has joined, and nobody in that browser any more. */
+  const member = async (page: Page, label: string): Promise<string> => {
+    const email = uniqueEmail(label)
+    await signInOn(page, email)
+    await join(page)
+    await page.context().clearCookies()
+    return email
+  }
+
+  test('is with the id service at once, whichever page they open, and comes back to it', async ({ request }) => {
+    for (const path of ['/', '/?referral=abc', '/join?referral=abc', '/list', '/list?from=3', '/profile', '/hours', '/hours/2026', '/dues', '/availability', '/committees', '/tag', '/roll', '/roll/one', '/applicants', '/reminders/hours', '/status/member/one']) {
+      const answer = await request.get(path, { maxRedirects: 0 })
+      const to = new URL(answer.headers().location ?? '', 'http://localhost:3120')
+      expect([answer.status(), to.pathname, to.searchParams.get('returnTo')], path).toEqual([307, '/auth/login', path])
+    }
+    const on = await request.get('/auth/login?returnTo=/list', { maxRedirects: 0 })
+    expect([on.status(), on.headers().location.startsWith(`${MOCK_ID}/auth?`)]).toEqual([303, true])
+    // In the language they read it in.
+    expect((await request.get('/fr/list?from=3', { maxRedirects: 0 })).headers().location).toContain(encodeURIComponent('/list?from=3'))
+    // Nothing else begins one: not a script, nor a page the browser has ready in case, nor a form.
+    for (const [name, value] of [['sec-fetch-mode', 'cors'], ['sec-purpose', 'prefetch']]) {
+      const answer = await request.get('/auth/login?returnTo=/list', { maxRedirects: 0, headers: { [name]: value } })
+      expect([answer.status(), answer.headers()['set-cookie']]).toEqual([204, undefined])
+    }
+    expect((await request.post('/auth/login?returnTo=/list', { maxRedirects: 0 })).status()).toBe(405)
+  })
+
+  test('reads what is for anybody all the same', async ({ page, request }) => {
+    for (const path of ['/auth/jwks', '/api/openapi/v3', '/policy']) expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200)
+    await page.goto('/policy')
+    await title(page, 'Terms of membership')
+    await page.goto('/nobody-at-all')
+    await title(page, 'Nobody goes by this here')
+  })
+
+  test('is back at the page they came for, without JavaScript too', async ({ browser }) => {
+    for (const javaScriptEnabled of [true, false]) {
+      const page = await (await browser.newContext({ javaScriptEnabled })).newPage()
+      const email = await member(page, 'back')
+      await page.goto('/list?from=3')
+      await letIn(page, email)
+      await expect(page).toHaveURL('/list?from=3')
+      await title(page, 'Member list')
+    }
+  })
+
+  for (const javaScriptEnabled of [true, false]) {
+    test(`is told that it did not work, and can try again ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, async ({ browser }) => {
+      const page = await (await browser.newContext({ javaScriptEnabled, viewport: { width: 320, height: 640 } })).newPage()
+      const email = await member(page, 'cancels')
+      await page.goto('/list')
+      await page.getByRole('link', { name: /Cancel/ }).click()
+      await notSignedIn(page, 'You cancelled signing in.')
+      await expect(page).toHaveURL('/?error=access_denied')
+      // Nothing of anybody's to somebody who has not signed in, and nothing that sends them on by itself.
+      await expect(page.getByRole('navigation', { name: 'Members' })).toHaveCount(0)
+      await expect(account(page)).toHaveCount(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+      await page.reload()
+      await notSignedIn(page, 'You cancelled signing in.')
+      await page.getByRole('link', { name: 'Try Again' }).click()
+      await letIn(page, email)
+      await expect(page).toHaveURL('/list')
+      await title(page, 'Member list')
+    })
+  }
+
+  test('does not go round in circles where the browser keeps no session', async ({ page }) => {
+    const email = await member(page, 'rounds')
+    await page.goto('/hours')
+    await letIn(page, email)
+    await title(page, 'Volunteer hours')
+    await page.context().clearCookies({ name: 'fg_members_session' })
+    await page.goto('/hours')
+    await notSignedIn(page, "Your browser didn't keep the sign-in.")
+    // The id service still knows them, so they are in at once.
+    await page.getByRole('link', { name: 'Try Again' }).click()
+    await title(page, 'Volunteer hours')
+    // And a browser that keeps nothing at all comes back to be told the same.
+    await page.context().clearCookies()
+    await page.goto('/hours')
+    await page.context().clearCookies({ name: /^fg_members_/ })
+    await letIn(page, email)
+    await notSignedIn(page, "Your browser didn't keep the sign-in.")
+  })
+
+  test('is told so where the id service cannot be reached, or it took too long', async ({ page }) => {
+    await page.goto('/list?away')
+    await expect(page).toHaveURL('/?error=unreachable')
+    await notSignedIn(page, "Your account can't be reached right now.")
+    await expect(page.getByRole('link', { name: 'Try Again' })).toHaveAttribute('href', /returnTo=%2Flist%3Faway/)
+    await page.goto(`/auth/callback?code=any&state=00000000long-ago.${Buffer.from('/?referral=abc').toString('base64url')}`)
+    await notSignedIn(page, 'Signing in took too long.')
+    await page.getByRole('link', { name: 'Try Again' }).click()
+    await letIn(page, uniqueEmail('late'))
+    await expect(page).toHaveURL('/?referral=abc')
+  })
+
+  test('signs in from several tabs at once, each to its own page', async ({ page, context }) => {
+    const email = await member(page, 'tabs')
+    const [list, hours, dues] = await Promise.all(
+      ['/list', '/hours', '/availability'].map(async (path) => {
+        const tab = await context.newPage()
+        await tab.goto(path)
+        return tab
+      })
+    )
+    await letIn(hours, email)
+    await title(hours, 'Volunteer hours')
+    // One whose own sign-in is not here any more goes to its page as well, and shows no error.
+    const flows = (await context.cookies()).filter(({ name }) => name.startsWith('fg_members_flow_'))
+    expect(flows).toHaveLength(2)
+    await context.clearCookies({ name: flows[0].name })
+    for (const [tab, path] of [
+      [list, '/list'],
+      [dues, '/availability'],
+    ] as const) {
+      await letIn(tab, email, { isAsked: false })
+      await expect(tab).toHaveURL(path)
+      await expect(account(tab)).toBeVisible()
+    }
+  })
+
+  test('is so in every tab once they sign out, which ends at the id service', async ({ page, context }) => {
+    const email = uniqueEmail('leaves')
+    await signInOn(page, email)
+    await join(page)
+    const other = await context.newPage()
+    await other.goto('/hours')
+    await account(page).click()
+    await page.getByRole('button', { name: 'Sign Out' }).click()
+    await page.getByRole('button', { name: /sign me out/i }).click()
+    await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/session/end`))
+    // In a tab that is open still, going to another page is opening one.
+    await other.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Your profile', exact: true }).click()
+    await letIn(other, email)
+    await expect(other).toHaveURL('/profile')
+  })
+
+  test('is told that they are signed out here alone, where their account could not be', async ({ page }) => {
+    await page.goto('/?error=signed_out_here')
+    await notSignedIn(page, "You're signed out.")
+    await page.getByRole('link', { name: 'Sign In', exact: true }).click()
+    await letIn(page, uniqueEmail('here'))
+    await expect(page).toHaveURL('/')
+  })
+
+  test('is told so where the session was over as it began, by a link in the middle of things as well', async ({ page, request }) => {
+    const email = await member(page, 'over')
+    await page.goto('/')
+    await letIn(page, email)
+    await atHome(page)
+    await tell(request, { sub: email, kind: 'sessions-ended' })
+    await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: 'Your profile', exact: true }).click()
+    await notSignedIn(page, 'You were signed out while you were signing in.')
+    await untilNextSecond()
+    await page.getByRole('link', { name: 'Try Again' }).click()
+    await expect(page).toHaveURL('/profile')
+  })
+})
 
 test('signing out ends every copy of the session, and what was being typed elsewhere is saved once they are in again', async ({ browser }) => {
   const email = uniqueEmail('out')
@@ -131,7 +277,7 @@ test('an application stays as it was written where the session ends meanwhile, a
   await handIn(page)
   await expect(page.getByText('This page was opened by somebody else, so nothing was saved.')).toBeVisible()
   await expect(page.getByLabel('Why do you want to be a member?')).toHaveValue('To grow food with my neighbors.')
-  const rows = await queryAt('30422')('select sub from members_answers where sub = any($1)', [[email, other]])
+  const rows = await query('select sub from members_answers where sub = any($1)', [[email, other]])
   expect(rows).toEqual([])
   await page.context().clearCookies()
   await handIn(page)
@@ -197,15 +343,9 @@ test('what was written to join is still there after a look at something else', a
 })
 
 /** Somebody the garden has already. */
-const add = (sub: string, name: string, ...roles: string[]) =>
-  execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', sub, '--email', sub, '--name', name, ...roles.flatMap((role) => ['--role', role])], {
-    cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: '30422' },
-    stdio: 'ignore',
-  })
+const add = (email: string, name: string, ...roles: string[]) => addWith(email, ['--name', name, ...roles.flatMap((role) => ['--role', role])])
 
 test('what whoever lets people in is writing stays, on each of their forms, as their session ends', async ({ browser, request }) => {
-  const query = queryAt('30422')
   const [officer, asks, listed] = [uniqueEmail('keeper'), uniqueEmail('asks'), uniqueEmail('listed')]
   add(officer, 'Olive', 'officer')
   await query("insert into members_applications (tenant, sub, email, name) values ('localhost', $1, $1, 'Kim Reed')", [asks])
@@ -253,7 +393,6 @@ test('what whoever lets people in is writing stays, on each of their forms, as t
 })
 
 test('nobody is let in with an address that is not proven to be theirs any more, and whoever would reads why', async ({ browser, request }) => {
-  const query = queryAt('30422')
   const [officer, asks] = [uniqueEmail('keeper'), uniqueEmail('asks')]
   add(officer, 'Olive', 'officer')
   await query("insert into members_applications (tenant, sub, email, name, referred_by) values ('localhost', $1, $1, 'Lou Reed', $2)", [asks, officer])
@@ -297,6 +436,7 @@ test('a button leads back to its page once they have signed in again', async ({ 
     await page.getByRole('link', { name: 'Sign In', exact: true }).click()
     await expect(page).toHaveURL('/referrals')
     await expect(page.locator('#referrals')).toHaveCount(0)
+    await aMinuteLater(page)
     // Back on that page, it says nothing any more that isn't so.
     await page.goto('/?error=signed_out')
     await expect(page.getByRole('link', { name: 'See Your Status' }).last()).toBeVisible()
@@ -344,7 +484,7 @@ test('what somebody shares no more is gone from the others’ pages at once, and
   await join(theirs)
   const others = await signIn(browser, bo)
   await join(others)
-  const [{ id }] = await queryAt('30420')('select id from members_members where sub = $1', [ana])
+  const [{ id }] = await query('select id from members_members where sub = $1', [ana], PLAIN)
 
   await tell(request, { sub: ana, kind: 'claims-changed', claims: { phone_number_shown: '555 0142', email_shown: 'quince@example.com' } })
   await others.goto(`/list/${id}`)
@@ -378,8 +518,8 @@ test('what somebody shares no more is gone from the others’ pages at once, and
 
 /** What is known of somebody, so that looking up their session fails: theirs alone, since everybody else's tests are on the same site. */
 const cannotBeRead = (sub: string) =>
-  queryAt('30420')(`insert into members_people (tenant, sub, told) values ('localhost', $1, '{"name": null}') on conflict (tenant, sub) do update set told = excluded.told`, [sub])
-const canBeRead = (sub: string) => queryAt('30420')(`update members_people set told = '{}' where sub = $1`, [sub])
+  query(`insert into members_people (tenant, sub, told) values ('localhost', $1, '{"name": null}') on conflict (tenant, sub) do update set told = excluded.told`, [sub], PLAIN)
+const canBeRead = (sub: string) => query(`update members_people set told = '{}' where sub = $1`, [sub], PLAIN)
 
 test('somebody is taken for nobody where it cannot be looked up whether their session is over, and told that something is wrong', async ({ browser }) => {
   const sub = uniqueEmail('kim')
@@ -448,7 +588,6 @@ const addressesWith = (stands: Record<string, string>): string[] => {
 
 test('nobody is told a word of a member’s who is not signed in as one', async ({ browser, playwright }) => {
   test.setTimeout(180_000)
-  const query = queryAt('30422')
   const [email, officer] = [uniqueEmail('quince'), uniqueEmail('keeps')]
   const name = `Quentin Medlar ${randomUUID().replace(/[^a-f]/g, '')}`
   add(email, name)
@@ -472,7 +611,7 @@ test('nobody is told a word of a member’s who is not signed in as one', async 
   const reader = await signIn(browser, email, { baseURL: GARDEN })
   const keeper = await signIn(browser, officer, { baseURL: GARDEN })
 
-  const stands = { id, 'entry/id': entry, name: 'current', part: '1', year: String(yearNow()), day, about: 'dues', username: id, locale: 'en' }
+  const stands = { id, 'entry/id': entry, name: 'current', part: '1', year: String(yearNow()), day, about: 'dues', username: id, locale: 'en', committee: 'tools' }
   const said = async (request: APIRequestContext, address: string) => {
     const answer = await request.get(address, { maxRedirects: 0 })
     const whole = `${JSON.stringify(answer.headers())}${await answer.text()}`

@@ -25,14 +25,14 @@ import { NothingDue, Parts } from './Ways'
 import styles from './dues.module.css'
 
 /** A member's dues in a year, for whoever keeps the record: what is recorded, what they ask for, and the form to record it. */
-export async function MemberDuesPage({ params, id, year: segment }: { params: PageProps['params']; id: string; year?: string }) {
+export async function MemberDuesPage({ params, searchParams, id, year: segment }: PageProps & { id: string; year?: string }) {
   const { tenant, locale } = await params
   const place: Place = { tenant, locale }
   const under = `/dues/member/${encodeURIComponent(id)}`
   const path = segment === undefined ? under : `${under}/${encodeURIComponent(segment)}`
   // Their session ended while they wrote: every word of it is still there, and nothing of the member's.
   const [{ session }, isSent] = await Promise.all([viewerOf(tenant), isAnswer()])
-  const found = !session && isSent ? undefined : await keeperOf(params, path)
+  const found = !session && isSent ? undefined : await keeperOf({ params, searchParams }, path)
   const theirs = found && (await memberById(found.site.tenant, id))
   if (found && !theirs) redirect(href('/dues/everyone', place))
   const thisYear = yearNow()

@@ -9,6 +9,12 @@ list-lede = Everyone who is a member, and the email address to invite each at.
 # Beside the name of whoever is reading.
 you = You
 no-address = No email address
+# Of a position that somebody on the list has, and that could not be told where the accounts are kept: it goes by an address, and there was none. With the link “See Positions” after it.
+# Variables:
+#   $positions (String) - One or more, in the organization's own words: “Treasurer”.
+position-by-hand = Your organization's accounts don't know of this yet: { $positions }. Once this person has signed in, give it to them there.
+# Under people who have signed in, and the position each has by the list. With the link “See Positions” after it.
+to-give-note = These people have signed in, and your organization's accounts don't know of their positions yet. Give them there.
 # Variables:
 #   $day (String) - When.
 invited-on = Invited on { $day }

@@ -1,0 +1,1 @@
+ALTER TABLE "members_meeting_results" ADD COLUMN "documents" text;

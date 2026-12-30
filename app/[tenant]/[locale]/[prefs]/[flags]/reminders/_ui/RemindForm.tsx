@@ -20,6 +20,9 @@ import { useSending } from '@fairgarden/members/lib/ui/sending'
 import type { RemindState } from '../actions'
 import { LocaleReminders } from '../_locales'
 
+/** The first box to look at again. */
+const firstIn = ({ wrong }: RemindState) => (wrong?.to ? 'to' : wrong?.line ? 'line' : undefined)
+
 /** Whom to remind, in which words, and a line of one's own. Nobody is picked to begin with. */
 export function RemindForm({ action, about, whose, notes, people, signIn, again }: { action: (state: RemindState, form: FormData) => Promise<RemindState>; about: ReminderAbout; whose: string; /** What there is to know before picking any. */ notes: readonly ReactNode[]; people: readonly { id: string; name: string | null; /** When, where that was within the month. */ reminded: string | null }[]; signIn: string; again: string }) {
   const { state, came, isFirst, submit, onSubmit, pending } = useSending<RemindState>(action)
@@ -34,8 +37,10 @@ export function RemindForm({ action, about, whose, notes, people, signIn, again 
   useEffect(() => {
     if (state.at === undefined || told.current === state.at) return undefined
     told.current = state.at
-    return state.wrong?.line ? goToBox(form.current, 'line') : undefined
+    return goToBox(form.current, firstIn(state))
   }, [state, form])
+  // Without JavaScript the page is drawn anew, and opens there.
+  const opensAt = isFirst ? firstIn(state) : undefined
   const { error } = state
   const [open, had] = [people.filter(({ reminded }) => reminded === null), people.filter(({ reminded }) => reminded !== null)]
   const named = (name: string | null) => (name === null ? <Locale.NoName /> : <bdi>{name}</bdi>)
@@ -57,7 +62,7 @@ export function RemindForm({ action, about, whose, notes, people, signIn, again 
       {state.sent === undefined ? null : <Alert key={state.at ?? drawnAt} status="success" statusLabel={<Locale.StatusSuccess />} title={<LocaleReminders.RemindersSent count={state.sent} />} />}
       <input type="hidden" name="whose" value={(isFirst && came.whose) || whose} autoComplete="off" />
       {open.length > 0 ? (
-        <Choices id="remind-to" name="to" kind="several" laid="paired" asks={<LocaleReminders.Whom />} note={notes.length > 0 ? notes.map((one, at) => <Fragment key={at}>{at > 0 ? ' ' : null}{one}</Fragment>) : undefined} needs={missing} chosen={first.to} choices={open.map(({ id, name }) => ({ value: id, label: named(name) }))} />
+        <Choices id="remind-to" name="to" kind="several" laid="paired" asks={<LocaleReminders.Whom />} note={notes.length > 0 ? notes.map((one, at) => <Fragment key={at}>{at > 0 ? ' ' : null}{one}</Fragment>) : undefined} needs={missing} opens={opensAt === 'to'} chosen={first.to} choices={open.map(({ id, name }) => ({ value: id, label: named(name) }))} />
       ) : (
         <Note>
           <LocaleReminders.NobodyToRemind />
@@ -79,7 +84,7 @@ export function RemindForm({ action, about, whose, notes, people, signIn, again 
           <Choices id="remind-words" name="words" kind="one" asks={<LocaleReminders.WhichWords />} chosen={[first.words[0]]} choices={REMINDER_WORDS.map((one) => ({ value: one, label: REMINDERS[about][one].none }))} />
           <Field name="line">
             <FieldLabel>{line}</FieldLabel>
-            <Input defaultValue={first.line[0] ?? ''} />
+            <Input defaultValue={first.line[0] ?? ''} autoFocus={opensAt === 'line'} />
             <FieldDescription>
               <LocaleReminders.YourLineNote />
             </FieldDescription>
@@ -92,7 +97,7 @@ export function RemindForm({ action, about, whose, notes, people, signIn, again 
           </FormActions>
         </>
       ) : null}
-      {error ? <Refused key={state.at} error={error} isRead={isFirst || !wrong} says={missing ?? wrong} signIn={signIn} again={again} /> : null}
+      {error ? <Refused key={state.at} error={error} isRead={isFirst || firstIn(state) === undefined} says={missing ?? wrong} signIn={signIn} again={again} /> : null}
     </Form>
   )
 }

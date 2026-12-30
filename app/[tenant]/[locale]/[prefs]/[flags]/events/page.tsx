@@ -11,8 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** What a member's first page has the first of, whole: what waits for them, and what they and the others did. */
-export default async function EventsPage({ params }: PageProps) {
-  const { site, place, member } = await memberInStanding(params, '/events')
+export default async function EventsPage({ params, searchParams }: PageProps) {
+  const { site, place, member } = await memberInStanding({ params, searchParams }, '/events')
   return (
     <Page title={<Locale.Events />}>
       <EventsPages at="all" />

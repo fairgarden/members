@@ -1,8 +1,9 @@
-import { generateKeyPairSync, randomUUID } from 'node:crypto'
+import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto'
 import http from 'node:http'
-import { createRemoteJWKSet, decodeJwt, importJWK, jwtVerify, SignJWT, type JWK } from 'jose'
+import { createRemoteJWKSet, decodeJwt, importJWK, jwtVerify, SignJWT, type JWK, type JWTPayload } from 'jose'
 import Provider from 'oidc-provider'
 import { sendEvent, type SecurityEvent } from '@fairgarden/policy/signals'
+import { keepsPositions, type Held } from '../test/helpers/positions.ts'
 import { mockProcedure } from './mock-procedure.ts'
 
 /**
@@ -22,7 +23,19 @@ import { mockProcedure } from './mock-procedure.ts'
  * `POST /test/event` has it say what happened to somebody since, as the id
  * service does: `{ sub, kind, to }`, with the `claims` that are others now. A
  * sign-in that ended is the last of theirs.
- * Procedure is under `/procedure`: see `mock-procedure.ts`.
+ * It cannot be reached by whoever signs in for a page with `away` in its query.
+ * Procedure is under `/procedure`: see `mock-procedure.ts`. The service that
+ * holds the meetings is under `/meetings`, as far as its keys go, and takes
+ * whatever event it is told; `POST
+ * /test/decided` has it tell the garden what one of them decided about a
+ * committee, or, with an `action`, what else one did; and `POST /test/actions`
+ * has it ask what a meeting of a `body` can have the garden do. Both return
+ * what it was answered.
+ *
+ * It keeps who holds which position for the sites that are being set up, and
+ * `POST /test/positions` has it say that somebody holds others: `{ to, account,
+ * held }`. To the other sites it is of a release before there were any, so
+ * whatever a test makes a member there stays that.
  *
  * Whatever login is typed is the account and its email address, and it says
  * what the id service would vouch for: a verified email, unless it has
@@ -158,6 +171,13 @@ provider.on('grant.success', ({ oidc }) => {
   if (accountId && sid) lastSignIn.set(accountId, sid)
 })
 
+// That it cannot be reached, for one test and none of those beside it: by the page somebody signs in for, which their `state` has.
+provider.use(async (ctx, next) => {
+  await next()
+  const { state = '' } = (ctx.oidc?.params ?? {}) as { state?: string }
+  if (ctx.path === '/request' && Buffer.from(state.split('.')[1] ?? '', 'base64url').toString().includes('away')) Object.assign(ctx, { status: 503, body: {} })
+})
+
 // What they tick on that page is what `POST /test/shares` said they would. Calling it off changes nothing.
 provider.on('authorization.success', (ctx) => {
   const { accountId } = ctx.oidc.session ?? {}
@@ -181,11 +201,10 @@ const bodyOf = async (req: http.IncomingMessage) => {
   return JSON.parse(body)
 }
 
-/** Take an invitation from a service of one of the sites being set up, as the id service would. */
+/** Take an invitation from a service of one of the sites, as the id service would. */
 const takeInvitation = async (req: http.IncomingMessage, res: http.ServerResponse) => {
   const { spec } = await bodyOf(req)
-  const id = spec.url === SERVERS.helped ? 'helped' : 'starting'
-  const url = SERVERS[id]
+  const [id, url] = Object.entries(SERVERS).find(([, server]) => server === spec.url)!
   await jwtVerify(String(req.headers.authorization).replace('Bearer ', ''), createRemoteJWKSet(new URL(`${url}/auth/jwks`)), {
     issuer: id,
     audience: ISSUER,
@@ -214,6 +233,31 @@ const takeJoining = async (req: http.IncomingMessage, res: http.ServerResponse) 
   }
   joining.push({ client, subject: spec.subject })
   res.end(JSON.stringify({ kind, spec, status: { username: usernameOf(spec.subject) ?? null } }))
+}
+
+/** Who holds which position, on the sites that it keeps that for. Whoever has an address is the account that is called so. */
+const positions = { starting: keepsPositions(), helped: keepsPositions() }
+for (const kept of Object.values(positions)) kept.accountOf = (email) => email
+
+/** Take, or say, who holds which position, once it is known which service that is. */
+const takePositions = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  const token = String(req.headers.authorization).replace('Bearer ', '')
+  const client = String(decodeJwt(token).iss)
+  const typ = req.url!.endsWith('positionreviews') ? 'fg-position+jwt' : 'fg-founding+jwt'
+  await jwtVerify(token, createRemoteJWKSet(new URL(`${SERVERS[client as keyof typeof SERVERS]}/auth/jwks`)), { issuer: client, audience: ISSUER, typ, subject: client })
+  const body = JSON.stringify(await bodyOf(req))
+  const answer = await positions[client as keyof typeof positions]?.answer(req.url!, { body })
+  res.setHeader('content-type', 'application/json')
+  res.statusCode = answer?.status ?? 404
+  res.end(answer ? await answer.text() : '{}')
+}
+
+/** Have somebody hold these positions and no others, and say so. */
+const givePositions = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  const { to, account, held } = (await bodyOf(req)) as { to: keyof typeof positions; account: string; held: Omit<Held, 'account'>[] }
+  positions[to].held = [...positions[to].held.filter((one) => one.account !== account), ...held.map((one) => ({ ...one, account }))]
+  await sendEvent({ issuer: ISSUER, key: jwk, to: SERVERS[to] }, { sub: account, at: new Date(), jti: randomUUID(), kind: 'claims-changed', claims: { positions: held.length } })
+  res.end(JSON.stringify(positions[to].founded))
 }
 
 /** Sign and send a ClaimsReview to members, as the id service would. */
@@ -254,6 +298,34 @@ const say = async (req: http.IncomingMessage, res: http.ServerResponse) => {
   res.end('said')
 }
 
+const { privateKey: meetingsKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+const meetingsJwk = { ...(meetingsKey.export({ format: 'jwk' }) as JWK), kid: 'meetings', alg: 'ES256', use: 'sig' }
+const MEETINGS = `${ISSUER}/meetings`
+
+/** Send the garden something as the service that holds the meetings does, signed by it, and hand on what it answers. */
+const askGarden = async (res: http.ServerResponse, path: string, typ: string, claims: JWTPayload, text?: string) => {
+  const token = await new SignJWT({ ...claims, digest: createHash('sha256').update(text ?? path).digest('base64url') })
+    .setProtectedHeader({ alg: 'ES256', kid: meetingsJwk.kid, typ })
+    .setIssuer(MEETINGS)
+    .setAudience(SERVERS.garden)
+    .setIssuedAt()
+    .setExpirationTime('60s')
+    .sign(meetingsKey)
+  const answer = await fetch(`${SERVERS.garden}/api/v1alpha1/${path}`, { headers: { authorization: `Bearer ${token}`, ...(text === undefined ? {} : { 'content-type': 'application/json' }) }, ...(text === undefined ? {} : { method: 'POST', body: text }) })
+  res.setHeader('content-type', 'application/json')
+  res.statusCode = answer.status
+  res.end(await answer.text())
+}
+
+/** Tell the garden what a meeting decided. */
+const tellDecided = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+  const spec = await bodyOf(req)
+  const isAction = 'action' in spec
+  const text = JSON.stringify({ apiVersion: 'members.fairgarden.org/v1alpha1', kind: isAction ? 'MeetingResult' : 'CommitteeResult', spec: { ...spec, meeting: { ...spec.meeting, url: `${MEETINGS}/meetings/k7m2qp` } } })
+  await askGarden(res, isAction ? 'meetingresults' : 'committeeresults', isAction ? 'fg-action+jwt' : 'fg-committee+jwt', isAction ? { sub: spec.uid } : {}, text)
+}
+const askActions = async (req: http.IncomingMessage, res: http.ServerResponse) => askGarden(res, 'meetingactions', 'fg-action+jwt', { body: (await bodyOf(req)).body })
+
 /** Who procedure was told to have sign in again. That it checks who says so is procedure's own to test. */
 const told: string[] = []
 const takeEvent = async (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -270,7 +342,7 @@ const procedure = mockProcedure(`${ISSUER}/procedure`, SERVERS.garden)
 http
   // A connection that is let go just as a test asks again is an error there.
   .createServer({ keepAliveTimeout: 30 * 60_000 }, (req, res) => {
-    const taking = req.method === 'POST' ? ({ '/test/event': say, '/test/claimsreviews': sendReview, '/api/v1alpha1/invitations': takeInvitation, '/api/v1alpha1/usernames': takeJoining } as const)[req.url as '/test/claimsreviews'] : undefined
+    const taking = req.method === 'POST' ? ({ '/test/event': say, '/test/decided': tellDecided, '/test/actions': askActions, '/test/claimsreviews': sendReview, '/api/v1alpha1/invitations': takeInvitation, '/api/v1alpha1/usernames': takeJoining, '/api/v1alpha1/positionreviews': takePositions, '/api/v1alpha1/foundingpositions': takePositions, '/test/positions': givePositions } as const)[req.url as '/test/claimsreviews'] : undefined
     if (taking) {
       taking(req, res).catch((error: unknown) => {
         res.statusCode = 500
@@ -289,8 +361,16 @@ http
       takeEvent(req, res)
       return
     }
+    if (req.method === 'POST' && req.url === '/meetings/api/v1alpha1/securityevents') {
+      res.statusCode = 202
+      return res.end()
+    }
     if (procedure(req, res)) return
     if (req.url === '/health') return res.end('ok')
+    if (req.url === '/meetings/auth/jwks') {
+      res.setHeader('content-type', 'application/json')
+      return res.end(JSON.stringify({ keys: [{ ...meetingsJwk, d: undefined }] }))
+    }
     if (req.url === '/test/invited') return res.end(JSON.stringify(invited))
     if (req.url === '/test/joining') return res.end(JSON.stringify(joining))
     if (req.url === '/test/told') return res.end(JSON.stringify(told))

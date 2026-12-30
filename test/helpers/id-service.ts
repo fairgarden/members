@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { SignJWT, type JWK } from 'jose'
 import { afterAll, beforeAll } from 'vitest'
 import { sendEvent, type SecurityEvent } from '@fairgarden/policy/signals'
+import { keepsPositions } from './positions'
 
 /** What an ID token says of somebody, besides who made it and for whom. */
 export interface Says {
@@ -34,6 +35,8 @@ export const useIdService = () => {
     /** And what can be asked for. */
     scopes: ['openid', 'profile', 'email', 'email_shown', 'phone_shown'],
     down: false,
+    /** Who holds which position there. */
+    positions: keepsPositions(),
     /** What happens once it has made an ID token, and before anybody has that: nobody gets it where this throws. */
     meanwhile: undefined as (() => Promise<unknown>) | undefined,
     /** How often it was asked what it says of itself. */
@@ -106,6 +109,8 @@ export const useIdService = () => {
       const [, tenant, path] = /^\/([a-z0-9.-]+)\/([^?]*)/.exec(req.url ?? '') ?? []
       let body = ''
       for await (const chunk of req) body += chunk
+      const kept = service.down ? undefined : await service.positions.answer(`http://id/${path}`, { body })
+      if (kept) return void res.writeHead(kept.status, { 'content-type': 'application/json' }).end(await kept.text())
       const [status, said] = service.down ? [503, {}] : await answer(tenant ?? '', path ?? '', new URLSearchParams(body))
       res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(said))
     })

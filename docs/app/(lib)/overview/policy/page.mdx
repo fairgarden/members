@@ -16,7 +16,7 @@ called:
 | --- | --- | --- |
 | `joining` | May this person join, by what is known of them? | Yes |
 | `applicants` | Who looks over somebody who wants to join? | Not said |
-| `confirming` | May somebody with these roles confirm what an applicant has done? | An `officer` may |
+| `confirming` | May somebody with these roles confirm what an applicant has done? | An officer may |
 | `starting-status` | Is a newcomer `active` or `probationary`? | `active` |
 | `application` | What is somebody [asked before they join](/overview/application), and which of it still needs an answer? | Nothing is asked |
 | `member-list` | May this member see the [list of members](/overview/membership#the-member-list)? | Every member may |
@@ -26,15 +26,42 @@ called:
 | `dues-payment` | Which [ways are there to pay](#ways-to-pay)? | The year is one whole |
 | `dues-timing`, `dues-collection`, `dues-proration`, `dues-relief` | When are they due, what is asked of somebody who joins during the year, and what is worked out with somebody who can't pay? | Nothing is said |
 | `dues-keeping` | May somebody with these roles keep the record of dues? | An officer may |
-| `good-standing` | Is this member [in good standing](/overview/membership#status-and-roles)? | Nothing is asked |
+| `good-standing` | Is this member [in good standing](/overview/membership#status-committees-and-positions)? | Nothing is asked |
 | `renewal` | When is a membership renewed? | Nothing is said |
+| `committee-membership` | May this member be on a [committee](/overview/committees)? What it asks that members doesn't know is told to them, and taken as done where they go on | Every member may |
 | `founding-members` | Who are the first members, where the organization is [only starting](/overview/setting-up)? | Not said |
+
+Two say what there is, and are asked of `authorities.fairgarden.org/policies/`:
+
+| Standard | Asked | Where nothing answers |
+| --- | --- | --- |
+| `bodies` | Which [committees](/overview/committees) are there, how does somebody join each, and when does it meet? Its term is `bodies`, a list of `id` (`committee:tools`), `name`, `joining`, which is `open`, `head` or `vote`, and `meets`, the [regular day](/overview/committees#when-one-meets) it meets on. Those that have a document of their own are there without it | Those that a meeting created, and those that somebody is on |
+| `positions` | Which positions are there? Its term is `positions`, a list of `id` and `title` | What isn't called a committee is one |
+
+Two more are asked for another service, to say [who sits on
+what](/overview/availability#who-sits-on-what), and nothing here goes by them:
+
+| Standard | Asked | Where nothing answers |
+| --- | --- | --- |
+| `authorities.fairgarden.org/policies/seats` | What does somebody with these roles sit on, what of that do they chair, and of what do they keep the minutes? Its terms are `bodies`, `chairs` and `keeps-minutes`, each a list such as `["board", "committee:tools"]` | It is read off what the roles are called |
+| `membership.fairgarden.org/policies/voting` | May this member vote, by what is known of them? | Everybody may |
+
+And six say what a [meeting may decide](/overview/meetings#whose-it-is) that members then does:
+
+| Standard | Asked | Where nothing answers |
+| --- | --- | --- |
+| `membership.fairgarden.org/policies/sanctions` | Can the members suspend this one? | It isn't for the members |
+| `…/emergency-suspension` | Can the executive, at once? | It isn't for the executive |
+| `…/expulsion` | Can the members end this one's membership? | It isn't for the members |
+| `…/tier` | Which kind of member is somebody? Members only looks whether it asks for a vote | It isn't for the members |
+| `meetings.fairgarden.org/policies/quorum`, `…/deciding` | Were enough of them there, and did enough of them vote for it? | More for it than against it |
 
 Procedure answers `confirming` by itself, from who the documents say looks applicants over,
 and who holds which position. It answers
 `procedure.fairgarden.org/policies/administering` too, from who they say looks after
 Members: whether somebody may [change the application](/overview/application#changing-what-is-asked) from here.
-Where nothing does, an `officer` may.
+Where nothing does, an officer may, by what their roles are called: the president or chair, the vice
+president, the secretary, the treasurer, or somebody called an officer.
 
 ### `joining`
 
@@ -226,7 +253,9 @@ An organization's rules change between deployments, on the dashboard of
 procedure, where its documents are kept. Procedure tells members when something
 is adopted, at `/api/v1alpha1/policydeliveries`, and members fetches its part of
 the policy and keeps it in `members_delivered_policies`. It decides by that from then
-on, with procedure down too.
+on, with procedure down too. What a meeting decided is
+[put right](/overview/meetings#putting-it-right) by the version it was decided under, which is kept
+for that.
 
 Mounted beside procedure in a monolith, it works out where that is. Elsewhere,
 `FG_MEMBERS_PROCEDURE_URL` says, and it takes a delivery from nobody else: each

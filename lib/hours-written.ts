@@ -1,3 +1,4 @@
+import { formattingLocale } from '@fairgarden/localization/locale'
 import { chosenIn } from './chosen.ts'
 import { isSeen } from './names.ts'
 
@@ -164,8 +165,8 @@ export const lengthIn = (locale: string, minutes: number, room: 'long' | 'narrow
     { unit: 'minute', many: Math.round(minutes % 60) },
   ].filter(({ unit, many }) => many > 0 || (unit === 'hour' && minutes < 1))
   const own = room === 'long' ? OWN[locale] : undefined
-  if (own) return parts.map(({ unit, many }) => `${many.toLocaleString(locale)} ${unit === 'hour' ? own.hours : own.minutes}`).join(' ')
-  return new Intl.ListFormat(locale, { type: 'unit', style: room }).format(parts.map(({ unit, many }) => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: room }).format(many)))
+  if (own) return parts.map(({ unit, many }) => `${many.toLocaleString(formattingLocale(locale))} ${unit === 'hour' ? own.hours : own.minutes}`).join(' ')
+  return new Intl.ListFormat(locale, { type: 'unit', style: room }).format(parts.map(({ unit, many }) => new Intl.NumberFormat(formattingLocale(locale), { style: 'unit', unit, unitDisplay: room }).format(many)))
 }
 
 /** For a `time` element: `PT12H30M`. */
@@ -175,7 +176,7 @@ const formats = new Map<string, Intl.DateTimeFormat>()
 /** Made once: a list has a day for each member in it. */
 const formatOf = (locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
   const key = JSON.stringify([locale, options])
-  const format = formats.get(key) ?? new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })
+  const format = formats.get(key) ?? new Intl.DateTimeFormat(formattingLocale(locale), { ...options, timeZone: 'UTC' })
   formats.set(key, format)
   return format
 }
@@ -193,7 +194,10 @@ export const dayShort = (locale: string, day: string, year: number): string => {
   const own = OWN[locale]
   return own ? `${own.day(date.getUTCDate())} ${own.months[date.getUTCMonth()]}${isOther ? ` ${date.getUTCFullYear()}` : ''}` : formatOf(locale, { month: 'short', day: 'numeric', ...(isOther ? { year: 'numeric' as const } : {}) }).format(date)
 }
-export const clockIn = (locale: string, clock: string): string => formatOf(locale, { timeStyle: 'short' }).format(new Date(`2000-01-01T${clock}:00Z`))
+const clockAt = (clock: string) => new Date(`2000-01-01T${clock}:00Z`)
+export const clockIn = (locale: string, clock: string): string => formatOf(locale, { timeStyle: 'short' }).format(clockAt(clock))
+/** From when to when on one day: “6:30 – 7:30 PM”. */
+export const clocksIn = (locale: string, from: string, to: string): string => formatOf(locale, { timeStyle: 'short' }).formatRange(clockAt(from), clockAt(to))
 /** `2026-12`, or the month something was in: “December 2026”. */
 export const monthIn = (locale: string, month: string | Date): string => {
   const date = new Date(month)

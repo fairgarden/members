@@ -1,4 +1,4 @@
-import { hkdfSync } from 'node:crypto'
+import { createHmac, hkdfSync } from 'node:crypto'
 import { compactDecrypt, CompactEncrypt, decodeProtectedHeader } from 'jose'
 import type { Secrets } from '@fairgarden/distribution/secrets'
 
@@ -60,3 +60,16 @@ export const unseal = async (
   })
   return new TextDecoder().decode(plaintext)
 }
+
+/**
+ * A mark of something, to know it by when it comes again, and to read nothing
+ * from. Of what there is little enough of to try all of it out, whoever has
+ * the database could make every mark there is, if it were not made with a
+ * secret that is elsewhere. The one in use makes it: the first of these. The
+ * others are what it can have been before, or is about to be.
+ */
+export const marksOf = ({ current, retired, upcoming }: SealingSecrets, purpose: string, tenant: string, text: string): string[] =>
+  [current, ...retired, ...upcoming].map((secret) => `${secretId(secret)}.${createHmac('sha256', wrappingKey(secret, purpose, tenant)).update(text).digest('base64url')}`)
+
+/** Whether a mark is one of those. One that a secret made which is gone is known by nothing any more. */
+export const isKnownMark = ({ current, retired, upcoming }: SealingSecrets, mark: string): boolean => [current, ...retired, ...upcoming].some((secret) => mark.startsWith(`${secretId(secret)}.`))

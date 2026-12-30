@@ -6,6 +6,16 @@
   max-inline-size: var(--fgd-container-text);
 }
 
+/*
+ * A page that is drawn anew opens at the box that was not taken, and what is
+ * wrong with it is said under that. Safari brings a box only just into the
+ * window, and goes by no scroll margin of the box's own: so there is room for
+ * those words at the window's foot.
+ */
+html:has(.page [autofocus][aria-invalid='true']) {
+  scroll-padding-block-end: var(--size-px-11);
+}
+
 .titled {
   display: flex;
   align-items: flex-start;

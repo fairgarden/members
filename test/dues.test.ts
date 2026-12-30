@@ -7,7 +7,6 @@ import { amountsOf, firstDue, keptAs, monthsNamed, nextDue, paidOf, partsOf, spa
 import { amountIn, asWords, currencyIn, duesIn, moneyIn, readAs, readingsIn, sumsOf, type WrittenDues } from '@fairgarden/members/lib/dues-written'
 import { yearNow } from '@fairgarden/members/lib/hours-written'
 import { isClear } from '@fairgarden/members/lib/names'
-import { rolesFrom, rolesWritten, rolesWrong } from '@fairgarden/members/lib/roles'
 import { ROOT, useDatabase } from './helpers/database'
 import { hasOpa, organization } from './helpers/organization'
 
@@ -67,7 +66,7 @@ const saying = (documents: string, folder: string, from: string, to: string) => 
  */
 const landTrust = (parent: string) => {
   writeFileSync(path.join(parent, '.manifest'), JSON.stringify({ metadata: { organization: 'Example Land Trust' }, roots: ['handbook/land-trust'] }))
-  for (const folder of readdirSync(path.join(ROOT, 'e2e/documents')).filter((name) => !['member-list', 'a-members-share', 'this-months-share'].includes(name))) {
+  for (const folder of readdirSync(path.join(ROOT, 'e2e/documents')).filter((name) => !['member-list', 'a-members-share', 'this-months-share', 'committees', 'confirming'].includes(name))) {
     mkdirSync(path.join(parent, `the-${folder}`))
     const [file] = readdirSync(path.join(ROOT, 'e2e/documents', folder))
     const words = readFileSync(path.join(ROOT, 'e2e/documents', folder, file), 'utf8')
@@ -331,17 +330,10 @@ describe('how somebody stands', () => {
   })
 })
 
-describe('roles as somebody writes them', () => {
-  it('are each there once, however they are written', () => {
-    expect(rolesWritten(' Chair,  Head of  Compost; chair ，Caf\u0065\u0301 host')).toEqual(['Chair', 'Head of Compost', 'Café host'])
-    expect(rolesFrom(['Treasurer', ' treasurer', ''])).toEqual(['Treasurer'])
-  })
-
-  it('are refused where there are too many, where one is too long, and where a letter can’t be told', () => {
-    const many = Array.from({ length: 13 }, (_, at) => `Role ${at}`)
-    expect([rolesWrong(many, ['Role 12'], many.slice(0, 12)), rolesWrong(many, [], many), rolesWrong(['x'.repeat(121)], ['x'.repeat(121)], []), rolesWrong(['Chair'], ['Chair'], [])]).toEqual(['too-many', undefined, 'too-long', undefined])
+describe('the letters of a name', () => {
+  it('can each be seen, and are of one alphabet', () => {
     // One with a Cyrillic “о”, with a space of no width, and with a letter that is only blank.
-    for (const role of ['оfficer', 'offi\u200bcer', 'offi\u200ccer', 'officer\u3164', 'chаir', '\u202eofficer', 'Head of Cοmpost']) expect([role, isClear(role), rolesWrong([role], [role], [])]).toEqual([role, false, 'unclear'])
+    for (const role of ['оfficer', 'offi\u200bcer', 'offi\u200ccer', 'officer\u3164', 'chаir', '\u202eofficer', 'Head of Cοmpost']) expect([role, isClear(role)]).toEqual([role, false])
     for (const role of ['Head of Compost', 'Trésorière', 'Казначей', 'أمين الصندوق', 'می\u200cنویسد', 'কোষাধ্যক্ষ', '총무', 'IT部長', '会計係のリーダー', 'Skarbnik/Skarbniczka', '🌻 Gardener', '👩\u200d🌾 Gardener', 'Chair 2', 'O’Neill’s aide']) expect([role, isClear(role)]).toEqual([role, true])
   })
 })
@@ -606,7 +598,7 @@ describe('dues, status and reminders', () => {
     const everything = async () => {
       const ana = await add('ana')
       const [longAgo, justNow] = [await app.policy.duesSaid(app.site, ana.joinedAt), await app.policy.duesSaid(app.site, new Date())]
-      return { longAgo, justNow, renewal: await app.policy.renewalSaid(app.site), roles: await app.policy.rolesSaid(app.site), standing: await app.membership.goodStandingOf(app.site, ana, true) }
+      return { longAgo, justNow, renewal: await app.policy.renewalSaid(app.site), positions: await app.policy.positionsSaid(app.site), standing: await app.membership.goodStandingOf(app.site, ana, true) }
     }
 
     it('is told what its own documents say, and nothing of what it owes for the license', async () => {
@@ -663,62 +655,50 @@ describe('dues, status and reminders', () => {
       signsInAgain.mockClear()
       await start()
     })
-    const to = (roles: string[], status: 'active' | 'lapsed' = 'active') => ({ roles, status, because: 'As agreed in May' })
+    const [tools, compost] = [{ id: 'tools', name: 'Tool Committee' }, { id: 'compost', name: 'Compost Committee' }]
+    const to = (on: string[], status: 'active' | 'lapsed' = 'active') => ({ status, all: [tools, compost], on, because: 'As agreed in May' })
 
     it('is changed by whoever may let people in, with who, from what and why kept, and never by themselves', async () => {
       const { changeMembership, changesOf, standingKey } = app.membership
-      const [ana, bo] = [await add('ana', ['Gardener']), await add('bo', ['Officer'])]
-      expect(await changeMembership(app.site, 'bo', 'bo', to(['Officer', 'President']), standingKey(bo))).toBe('own')
+      const [ana, bo] = [await add('ana', ['Gardener', 'Tool Committee']), await add('bo', ['Officer'])]
+      expect(await changeMembership(app.site, 'bo', 'bo', to(['tools']), standingKey(bo))).toBe('own')
       expect(await changeMembership(app.site, 'ana', 'bo', to([]), standingKey(bo))).toBe('not-yours')
-      expect(await changeMembership(app.site, 'bo', 'ana', to(['Treasurer', ' treasurer', '']), standingKey(ana))).toBe('done')
+      expect(await changeMembership(app.site, 'bo', 'ana', to(['compost']), standingKey(ana))).toBe('done')
       // Sent again: it is so already.
-      expect(await changeMembership(app.site, 'bo', 'ana', to(['treasurer']), standingKey(ana))).toMatchObject({ changed: { roles: ['Treasurer'] } })
-      expect(await changeMembership(app.site, 'bo', 'ana', to(['Treasurer']), standingKey(ana))).toBe('done')
-      expect(await changesOf(TENANT, 'ana')).toMatchObject([{ added: ['Treasurer'], taken: ['Gardener'], statusBefore: 'active', status: 'active', because: 'As agreed in May', by: { name: 'bo' } }])
+      expect(await changeMembership(app.site, 'bo', 'ana', to(['compost']), standingKey(ana))).toBe('done')
+      expect(await changeMembership(app.site, 'bo', 'ana', to([]), standingKey(ana))).toMatchObject({ changed: { roles: ['Gardener', 'Compost Committee'] } })
+      expect(await changesOf(TENANT, 'ana')).toMatchObject([{ added: ['Compost Committee'], taken: ['Tool Committee'], statusBefore: 'active', status: 'active', because: 'As agreed in May', by: { name: 'bo' } }])
       expect(await changesOf(TENANT, 'bo')).toEqual([])
       // Once, for the one change there was.
       expect(signsInAgain.mock.calls.map(([, , sub]) => sub)).toEqual(['ana'])
-      expect((await app.membership.rolesHere(app.site, 'en'))).toEqual(['Gardener', 'Officer', 'Treasurer'])
     })
 
-    it('is changed by whoever runs the service as well, and the member reads that it was them', async () => {
-      const token = randomBytes(32).toString('base64url')
-      vi.stubEnv('FG_OPERATOR_TOKEN', token)
-      vi.spyOn(console, 'info').mockImplementation(() => undefined)
-      await start()
-      await add('ana', ['Gardener'])
-      await app.database.update(app.schema.members).set({ email: 'ana@example.com' })
-      const { assignRoles } = await import('@fairgarden/members/lib/role-assignments')
-      const { status } = await assignRoles(new Request(`https://${TENANT}/api/v1alpha1/roleassignments`, { method: 'POST', headers: { host: TENANT, 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ spec: { email: 'ana@example.com', roles: ['President'] } }) }), `host~${TENANT}`)
-      vi.unstubAllEnvs()
-      expect(status).toBe(201)
-      expect(await app.membership.changesOf(TENANT, 'ana')).toMatchObject([{ added: ['President'], taken: ['Gardener'], through: 'operator', because: null, by: { name: null } }])
+    it('stays as it is in all that no form has: what they are besides, and a committee that it did not show', async () => {
+      const { changeMembership, standingKey } = app.membership
+      const [ana] = [await add('ana', ['Treasurer', 'Seed Committee', 'Tool Committee']), await add('bo', ['Officer'])]
+      expect(await changeMembership(app.site, 'bo', 'ana', to(['president', 'compost']), standingKey(ana))).toBe('done')
+      expect((await app.members.findMember(TENANT, 'ana'))!.roles).toEqual(['Treasurer', 'Seed Committee', 'Compost Committee'])
     })
 
     it('leaves somebody who may let people in, though two take it from each other at once', async () => {
       const { changeMembership, othersWhoConfirm, standingKey } = app.membership
       const [ana, bo] = [await add('ana', ['Officer']), await add('bo', ['Officer'])]
       expect(await othersWhoConfirm(app.site, 'ana')).toEqual([{ name: 'bo' }])
-      const both = await Promise.all([changeMembership(app.site, 'ana', 'bo', to([]), standingKey(bo)), changeMembership(app.site, 'bo', 'ana', to(['Officer'], 'lapsed'), standingKey(ana))])
+      const both = await Promise.all([changeMembership(app.site, 'ana', 'bo', to([], 'lapsed'), standingKey(bo)), changeMembership(app.site, 'bo', 'ana', to([], 'lapsed'), standingKey(ana))])
       expect(both.sort()).toEqual(['done', 'not-yours'])
-      const left = (await app.database.select().from(app.schema.members)).filter(({ roles, status }) => roles.includes('Officer') && status === 'active')
+      const left = (await app.database.select().from(app.schema.members)).filter(({ status }) => status === 'active')
       expect(left).toHaveLength(1)
       expect(await othersWhoConfirm(app.site, left[0].sub)).toEqual([])
     })
   })
 
-  describe.runIf(hasOpa)('what a role brings', () => {
-    beforeAll(async () => start(garden()))
+  describe.runIf(hasOpa)('what being on a committee brings', () => {
+    beforeAll(async () => start(garden((documents) => saying(documents, 'dues-keeping', 'Treasurer', 'Tool Committee'))))
     beforeEach(async () => void (await app.database.delete(app.schema.members)))
 
-    it('is asked of the documents, of each role that they name', async () => {
-      expect(await app.policy.rolesSaid(app.site)).toEqual(['Membership Secretary', 'Treasurer'])
-      expect(await app.membership.broughtByEach(app.site, ['Treasurer', 'Officer', 'officer', 'Gardener'])).toEqual([
-        { role: 'Treasurer', rights: ['keeps-dues'] },
-        { role: 'Officer', rights: ['confirms', 'administers'] },
-        { role: 'officer', rights: ['confirms', 'administers'] },
-        { role: 'Gardener', rights: [] },
-      ])
+    it('is asked of the documents, of each committee there is', async () => {
+      const ana = await add('ana', ['Membership Secretary', 'Tool Committee'])
+      expect((await app.membership.committeesOffered(app.site, ana, 'en')).map(({ name, isOn, rights }) => [name, isOn, rights])).toEqual([['Compost Committee', false, []], ['Seed Swap Committee', false, []], ['Tool Committee', true, ['keeps-dues']]])
     })
   })
 

@@ -1,4 +1,4 @@
-import { and, isNull, lt, sql } from 'drizzle-orm'
+import { and, eq, isNull, lt, sql } from 'drizzle-orm'
 import {
   asksIn,
   bundleForAnyone,
@@ -10,6 +10,7 @@ import {
   type AskedFact,
   type AskedRequirement,
   type DecisionLogger,
+  type DisclosedPackage,
   type Disclosure,
   type DocumentPage,
   type EngineName,
@@ -19,18 +20,22 @@ import {
 } from '@fairgarden/policy'
 import type { FormPart as WrittenPart, FormQuestion } from '@fairgarden/policy/drafting'
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
-import { getConfig } from './config.ts'
+import { env, getConfig } from './config.ts'
+import { forgetOldQuestions } from './availability.ts'
 import { db } from './db.ts'
 import { thousandthsOf, waysIn, type Way, type YearsAmount } from './dues-ways.ts'
 import { currencyIn } from './dues-written.ts'
 import { ASKED_DAYS, type Minutes } from './hours-written.ts'
+import { meetingDayIn, type MeetingDay } from './meeting-days.ts'
 import { forgetMeetingsOf, forgetOldMeetings } from './meetings.ts'
 import type { Member } from './members.ts'
-import { policies, procedureUrl, receivingAt } from './policy-deliveries.ts'
+import { deliveredLast, forgetDocuments, olderSource, policies, procedureUrl, receivingAt, type Documents } from './policy-deliveries.ts'
 import { forgetOver } from './revocations.ts'
-import { answers, applications, duesAsked, formDrafts, friends, hoursAsked, hoursDeleted, policyDecisions, policyRevisions, reminders } from './schema.ts'
+import { answers, applications, committeeAsks, duesAsked, formDrafts, friends, hoursAsked, hoursDeleted, meetingResults, policyDecisions, policyRevisions, reminders } from './schema.ts'
+import { isOfficeByName, type Named } from './seats.ts'
 import { sharesOf, type Answer, type Asking, type ShareAsk } from './shares.ts'
 import type { Site } from './site.ts'
+import { PACKAGES, STANDARDS } from './standards.ts'
 import { inStanding } from './standing.ts'
 
 /** What pages are made of, for one that a monolith mounts, which has no `@fairgarden/policy` of its own. */
@@ -87,7 +92,7 @@ export interface Release {
 export type Facts = Record<string, boolean | number | string>
 
 /** Asked to show a page, or because somebody asked to join, or because somebody confirmed something of them. */
-type Purpose = 'Preview' | 'Join' | 'Confirm'
+export type Purpose = 'Preview' | 'Join' | 'Confirm'
 
 /** What a standard of the organization's documents is asked with. */
 interface Asked<Told> {
@@ -96,13 +101,16 @@ interface Asked<Told> {
 }
 
 type Permission = { allow?: boolean; reasons?: Record<string, string>; missing?: string[] }
-type Choice = { outcome?: string | null; label?: string | null }
+type Choice = { outcome?: string | null; label?: string | null; /** Whose it is, by the name the documents have for them: `membership`, `position:treasurer`. */ authority?: string | null }
 type Statement = { statement?: string; terms?: Record<string, unknown> }
 /** A form: its parts in order, each question by its name among `terms`; and those that still need an answer, given the ones there are. */
 type Form = Statement & { form?: ({ heading: string } | { words: string } | { question: string })[]; unanswered?: string[] }
 
 /** What somebody answered, by each question's name, as the documents read it. */
 export type Values = Record<string, string | string[]>
+
+/** What is asked of something that a meeting decided. `user` is whom it is about, where something comes of it. */
+type OfMeeting = Asked<Facts> & { user?: { name: string }; purpose: Purpose }
 
 type MembersDecisions = {
   release: { input: ReleaseInput; result: Partial<Release> }
@@ -137,31 +145,28 @@ type MembersDecisions = {
   goodStanding: { input: Asked<Facts>; result: Permission }
   /** Is a membership renewed? */
   renewal: { input: Asked<Facts>; result: Permission }
+  /** Which bodies somebody with these roles sits on, which of those they chair, and which they keep the minutes of. */
+  seats: { input: Asked<{ roles: string[] }>; result: Statement }
+  /** Every body there is, with how somebody comes to be on a committee, and when each meets by itself. */
+  bodies: { input: Asked<Record<never, never>>; result: Statement }
+  /** Every position there is, and what it is called. */
+  positions: { input: Asked<Record<never, never>>; result: Statement }
+  /** May this member be on a committee? `confirmed` is who said each thing of them that this service cannot tell, for the record. */
+  onCommittee: { input: Asked<Facts> & { user: { name: string }; purpose: Purpose; confirmed?: Record<string, string> }; result: Permission }
+  /** May a member vote? Whose vote it is is not said: see `erase` below. */
+  voting: { input: Asked<Facts>; result: Permission }
+  /** May a meeting suspend a member's rights, and may the executive do it at once in an emergency? May it expel somebody? By what each of these asks, and by how the vote went. */
+  suspending: { input: OfMeeting; result: Permission }
+  suspendingAtOnce: { input: OfMeeting; result: Permission }
+  expelling: { input: OfMeeting; result: Permission }
+  /** Which kind of member somebody is, and so whether that turns on a vote. */
+  kindOfMember: { input: OfMeeting; result: Choice }
+  /** Were enough people there, and were enough of them for it? */
+  quorum: { input: OfMeeting; result: Permission }
+  deciding: { input: OfMeeting; result: Permission }
   /** May somebody with these roles change what this service goes by, as that is? */
   administer: { input: Asked<{ roles: string[]; 'which-app': 'members' }> & { user: { name: string }; purpose: Purpose }; result: Permission }
 }
-
-const STANDARDS = {
-  admit: 'membership.fairgarden.org/policies/joining',
-  confirm: 'membership.fairgarden.org/policies/confirming',
-  applicants: 'membership.fairgarden.org/policies/applicants',
-  start: 'membership.fairgarden.org/policies/starting-status',
-  founders: 'membership.fairgarden.org/policies/founding-members',
-  application: 'membership.fairgarden.org/policies/application',
-  list: 'membership.fairgarden.org/policies/member-list',
-  share: 'membership.fairgarden.org/policies/contribution',
-  monthlyShare: 'membership.fairgarden.org/policies/monthly-contribution',
-  dues: 'membership.fairgarden.org/policies/dues',
-  duesPayment: 'membership.fairgarden.org/policies/dues-payment',
-  duesTiming: 'membership.fairgarden.org/policies/dues-timing',
-  duesCollection: 'membership.fairgarden.org/policies/dues-collection',
-  duesProration: 'membership.fairgarden.org/policies/dues-proration',
-  duesRelief: 'membership.fairgarden.org/policies/dues-relief',
-  keepDues: 'membership.fairgarden.org/policies/dues-keeping',
-  goodStanding: 'membership.fairgarden.org/policies/good-standing',
-  renewal: 'membership.fairgarden.org/policies/renewal',
-  administer: 'procedure.fairgarden.org/policies/administering',
-} as const
 
 /** What a new member's status may be. */
 const ADMITTED_STATUSES = ['probationary', 'active'] as const
@@ -169,6 +174,9 @@ export type AdmittedStatus = (typeof ADMITTED_STATUSES)[number]
 
 /** How long somebody's asking to join is kept after anybody last touched it. */
 const APPLICATION_DAYS = 365
+
+/** How long what a meeting decided can be put right where nobody says that its minutes are approved. Those of an annual meeting are approved at the next one, often more than a year later: about 15 months. */
+const MINUTES_DAYS = 456
 
 const DAY_MS = 24 * 60 * 60 * 1000
 let sweptAt = 0
@@ -191,6 +199,12 @@ const sweeping: DecisionLogger = async () => {
   await database.delete(reminders).where(lt(reminders.sentAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
   await database.delete(friends).where(and(isNull(friends.since), lt(friends.createdAt, sql`now() - ${ASKED_DAYS} * interval '1 day'`)))
   await database.delete(formDrafts).where(lt(formDrafts.updatedAt, sql`now() - ${APPLICATION_DAYS} * interval '1 day'`))
+  // Nobody answered it, or it was a no they have long read.
+  await database.delete(committeeAsks).where(lt(sql`coalesce(${committeeAsks.declinedAt}, ${committeeAsks.askedAt})`, sql`now() - ${ASKED_DAYS} * interval '1 day'`))
+  await forgetOldQuestions(database, retentionDays)
+  // The minutes were never approved: what was done by them stays by now, and what it takes to undo it is not kept any longer.
+  await database.update(meetingResults).set({ done: { is: 'for-good' } }).where(and(lt(meetingResults.toldAt, sql`now() - ${MINUTES_DAYS} * interval '1 day'`), sql`${meetingResults.done} ->> 'is' in ('accepted', 'changed')`))
+  await forgetDocuments(database)
   await forgetOver(database)
 }
 
@@ -214,8 +228,8 @@ const decisionLog: DecisionLogger = async (entry) => {
   await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
 
-/** Whether they are an officer, whom nothing has to be said of. */
-const isOfficer = ({ facts: { roles } }: { facts: { roles: string[] } }) => ({ allow: roles.some((role) => /^officers?$/i.test(role.trim())), reasons: {} })
+/** Whether they are an officer, by any of the names there are for one. The id service offers those where the documents have no positions of their own. */
+const isOfficer = ({ facts: { roles } }: { facts: { roles: string[] } }) => ({ allow: roles.some(isOfficeByName), reasons: {} })
 
 /** What this service does where the documents say nothing. */
 const builtIn: PolicyOptions<MembersDecisions>['builtIn'] = {
@@ -238,6 +252,17 @@ const builtIn: PolicyOptions<MembersDecisions>['builtIn'] = {
   keepDues: isOfficer,
   goodStanding: () => ({ allow: true, reasons: {} }),
   renewal: () => ({ allow: true, reasons: {} }),
+  seats: () => ({}),
+  bodies: () => ({}),
+  positions: () => ({}),
+  onCommittee: () => ({ allow: true, reasons: {} }),
+  voting: () => ({ allow: true, reasons: {} }),
+  suspending: () => ({}),
+  suspendingAtOnce: () => ({}),
+  expelling: () => ({}),
+  kindOfMember: () => ({ outcome: null }),
+  quorum: () => ({ allow: true, reasons: {} }),
+  deciding: () => ({ allow: true, reasons: {} }),
   administer: isOfficer,
 }
 
@@ -253,8 +278,8 @@ const policyFrom = (source: PolicySource | undefined): Policy<MembersDecisions> 
     loggers: [decisionLog, sweeping, ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
     labels: { service: 'members' },
     onRevision: revisions.record,
-    // What was on offer need not be kept: the result records what left. Nor is what somebody answered, nor how long they worked, wherever it is written that it could not be read.
-    erase: { release: ['/input/claims'], application: ['/input/facts'], share: ['/input/facts'], monthlyShare: ['/input/facts'], duesTiming: ['/input/facts'], goodStanding: ['/input/facts'] },
+    // What was on offer need not be kept: the result records what left. Nor is what somebody answered, nor how long they worked, nor what a meeting was told they did, wherever it is written that it could not be read.
+    erase: { release: ['/input/claims'], application: ['/input/facts'], share: ['/input/facts'], monthlyShare: ['/input/facts'], duesTiming: ['/input/facts'], goodStanding: ['/input/facts'], voting: ['/input/facts'], suspending: ['/input/facts'], suspendingAtOnce: ['/input/facts'], expelling: ['/input/facts'] },
   })
 }
 
@@ -265,12 +290,47 @@ const asDeployed = (): Policy<MembersDecisions> => (deployed ??= policyFrom(getC
 const delivered = new WeakMap<PolicySource, Policy<MembersDecisions>>()
 
 /** What a site goes by: the organization's documents as they are now, where procedure has delivered them since this service was deployed. */
-const policyAt = async (site: Site): Promise<Policy<MembersDecisions>> => {
+const inForceAt = async (site: Site): Promise<Policy<MembersDecisions>> => {
   const source = await policies.sourceFor(receivingAt(site))
   if (!source) return asDeployed()
   const policy = delivered.get(source) ?? policyFrom(source)
   delivered.set(source, policy)
   return policy
+}
+
+/** Undefined where there are no documents here, or they can't be read. */
+const revisionOf = async (policy: Policy<MembersDecisions>): Promise<string | undefined> => (await policy.disclose().catch(() => undefined))?.revision
+
+/** Those that something was held against before, by the tenant and the revision: few are ever asked for again. */
+const older = new Map<string, Policy<MembersDecisions>>()
+const MOST_OLDER = 20
+
+/** A version of the documents that isn't in force: what this service was deployed with, or what is kept. */
+const olderAt = async ({ tenant }: Site, revision: string): Promise<Policy<MembersDecisions> | undefined> => {
+  const key = JSON.stringify([tenant, revision])
+  const known = older.get(key)
+  if (known) return known
+  if ((await revisionOf(asDeployed())) === revision) return asDeployed()
+  const source = await olderSource(tenant, revision)
+  if (!source) return undefined
+  if (older.size >= MOST_OLDER) older.clear()
+  const policy = policyFrom(source)
+  older.set(key, policy)
+  return policy
+}
+
+/** What something on a site is decided by: what is in force there, but where it is to be held against another version that can still be had. */
+const policyAt = async (site: Site): Promise<Policy<MembersDecisions>> => {
+  const inForce = await inForceAt(site)
+  if (site.documents === undefined || (await revisionOf(inForce)) === site.documents) return inForce
+  return (await olderAt(site, site.documents)) ?? inForce
+}
+
+/** Which version of the documents a site goes by, for something to be held against the same one later. Undefined where there are none here, or they can't be read. */
+export const documentsAt = async (site: Site): Promise<Documents | undefined> => {
+  const policy = await policyAt(site)
+  const revision = await revisionOf(policy)
+  return revision === undefined ? undefined : { revision, whole: () => policy.bundle() }
 }
 
 /** Undefined where the policy could not be evaluated, which is logged here and told to nobody: it is taken as no. */
@@ -309,6 +369,9 @@ export interface Admission {
 
 /** What a fact might be, to see what else stands in the way before it is known. */
 const anything = ({ type, choices = [] }: AskedFact): Facts[string] => (type === 'yes-no' ? false : type === 'choice' ? (choices[0]?.id ?? '') : 0)
+
+/** The same of one that somebody has done: a yes, and as many as anybody asks for. */
+const asDone = (fact: AskedFact | undefined): Facts[string] => (!fact || fact.type === 'yes-no' ? true : fact.type === 'choice' ? '' : Number.MAX_SAFE_INTEGER)
 
 const once = <T extends { id: string }>(items: readonly T[]): T[] => [...new Map(items.map((item) => [item.id, item])).values()]
 
@@ -360,13 +423,19 @@ export const decideAdmission = async (
 
 const NOTHING: Disclosure = { revision: '', organization: {}, layers: [], data: {}, packages: [] }
 
-/** Whether somebody with these roles may say what an applicant has done, and so make them a member. */
-export const mayConfirm = async (site: Site, { sub, roles }: { sub: string; roles: string[] }, purpose: Purpose): Promise<boolean> => {
+/** Whether somebody with these roles may say what an applicant has done, and so make them a member. Undefined where that can't be told now. */
+const confirms = async (site: Site, { sub, roles }: { sub: string; roles: string[] }, purpose: Purpose): Promise<boolean | undefined> => {
   // It is by what somebody is to the organization, so nobody without a role may, whatever it says.
   if (roles.length === 0) return false
   const result = await deciding(async () => (await policyAt(site)).decide('confirm', { tenant: site.tenant, user: { name: sub }, purpose, facts: { roles } }))
-  return result?.allow === true
+  return result && result.allow === true
 }
+
+/** The same, and no where it can't be told. */
+export const mayConfirm = async (site: Site, somebody: { sub: string; roles: string[] }, purpose: Purpose): Promise<boolean> => (await confirms(site, somebody, purpose)) === true
+
+/** Whether nobody can let people in as it is, by what those in good standing are here. Not where that can't be told. */
+export const isNobodyLeft = async (site: Site, held: readonly string[][]): Promise<boolean> => (await Promise.all(held.map((roles) => confirms(site, { sub: 'listed', roles }, 'Preview')))).every((may) => may === false)
 
 /** Which of the two standards on a member's share is asked, and what each calls the hours it is told. */
 const SHARES = {
@@ -617,9 +686,6 @@ export const renewalSaid = async (site: Site): Promise<string[]> =>
     return [...new Set(ownAsks(disclosed, isParents, STANDARDS.renewal, site.tenant).own.flatMap(({ requirements }) => requirements).flatMap(({ reason }) => reason ?? []))]
   })) ?? []
 
-/** A position or a committee as the documents have one: `handbook.elm-street.positions.treasurer`, called by its title. */
-const HELD = /\.(?:positions|committees)\.[^.]+$/
-
 /** Whether a package is for one tenant, where the documents have several organizations' side by side, each under a name of its own. */
 const isFor = ({ organization: { tenants } }: Disclosure, tenant: string) => {
   const roots = typeof tenants === 'object' && tenants !== null ? Object.entries(tenants as Record<string, string[]>).map(([root, whose]) => ({ root: root.replaceAll('/', '.'), whose })) : []
@@ -629,15 +695,236 @@ const isFor = ({ organization: { tenants } }: Disclosure, tenant: string) => {
   }
 }
 
-/** The roles that the organization's own documents name: each position and committee they have, and any that a rule offers to choose from. */
-export const rolesSaid = async (site: Site): Promise<string[]> =>
-  (await deciding(async () => {
-    const disclosed = (await (await policyAt(site)).disclose().catch(() => undefined)) ?? NOTHING
-    const [isParents, isOurs] = [parentsIn(disclosed), isFor(disclosed, site.tenant)]
-    const held = disclosed.packages.flatMap(({ name, title }) => (title && HELD.test(oneWay(name)) && isOurs(oneWay(name)) && !isParents(name) ? [title.trim()] : []))
-    const offered = [STANDARDS.confirm, STANDARDS.keepDues, STANDARDS.administer, STANDARDS.list].flatMap((standard) => asksIn(disclosed, standard, site.tenant)).flatMap(({ facts }) => facts).flatMap(({ id, choices = [] }) => (id === 'roles' ? choices.map(({ label }) => label) : []))
-    return [...new Set([...held, ...offered])]
-  })) ?? []
+/** How somebody comes to be on a committee: by themselves, by asking whoever heads it, or by a vote of the committee. */
+const WAYS_ON = ['open', 'head', 'vote'] as const
+export type WayOn = (typeof WAYS_ON)[number]
+
+/** A committee, as the organization's own documents have it. */
+export interface SaidCommittee {
+  id: string
+  name: string
+  /** What it does. */
+  does: string | null
+  /** Null where they don't say. */
+  joining: WayOn | null
+  /** Null where they name no regular day. */
+  meets: MeetingDay | null
+}
+
+/** A value that METADATA has under a key, as YAML has it on one line, or in quotes over several. */
+const valueIn = (text: string, key: string): string | undefined => {
+  const [, quoted, plain] = new RegExp(`^#.*?[\\s{]${key}: *(?:"((?:[^"\\\\]|\\\\[^])*)"|([^\\s"'>|{[][^\\n]*))`, 'm').exec(text) ?? []
+  if (quoted === undefined) return plain?.trim() || undefined
+  try {
+    // In quotes a line folds into a space, and escapes are JSON's.
+    return (JSON.parse(`"${quoted.replace(/\s*\n#\s*/g, ' ')}"`) as string).trim() || undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** What a committee does, as its record says, or the page beside that where it has one of its own. */
+const doesIn = ({ sources, page }: DisclosedPackage): string | null => {
+  const kept = sources.map(({ text }) => valueIn(text, 'purpose')).find(Boolean)
+  if (!kept?.startsWith('file:')) return kept ?? null
+  return /^#+ Purpose[ \t]*\n+([^]*?)(?=\n#+ |\n-{3,}[ \t]*(?:\n|$)|$(?![^]))/m.exec(page?.text ?? '')?.[1].trim() || null
+}
+
+/** Whoever meets, as the organization's own documents have it. */
+export interface SaidBodies {
+  committees: SaidCommittee[]
+  /** Everybody else who does, by what this service calls them: the members, the board. */
+  others: Named[]
+  /** The titles of whoever runs a meeting of any of them, or keeps its minutes. */
+  titles: string[]
+  /** Whether that is all there is: not where there are no documents, or where not all of them could be read. */
+  isAll: boolean
+  /** Which version of the documents that is, where they were read here. */
+  revision?: string
+}
+const NOBODY_SAID: SaidBodies = { committees: [], others: [], titles: [], isAll: false }
+
+/** The committees that the organization's own documents have, each by its id, what it is called, what it does, how somebody comes to be on it, and when it meets; and who else meets. Undefined where they can't be asked. */
+export const bodiesSaid = async (site: Site): Promise<SaidBodies | undefined> =>
+  deciding(async () => {
+    const policy = await policyAt(site)
+    if (policy.engine === 'builtin') return NOBODY_SAID
+    const { tenant } = site
+    const read = await policy.disclose().catch(() => 'unread' as const)
+    const disclosed = read === 'unread' || !read ? NOTHING : read
+    const [isParents, isOurs] = [parentsIn(disclosed), isFor(disclosed, tenant)]
+    const answers = ownAnswers(await policy.decide('bodies', { tenant, facts: {} }), isParents, ownAsks(disclosed, isParents, STANDARDS.bodies, tenant).isTheirs).flatMap(({ terms }) => (Array.isArray(terms?.bodies) ? [terms.bodies as unknown[]] : []))
+    const met = answers.flat().flatMap((body) => {
+      const { id, name, joining, meets, chair, 'keeps-minutes': keeps } = (body ?? {}) as Record<string, unknown>
+      return typeof id === 'string' && typeof name === 'string' ? [{ id, name: name.trim(), joining: WAYS_ON.find((way) => way === joining) ?? null, meets: meetingDayIn(meets), titles: [chair, keeps].flatMap((titles) => (typeof titles === 'string' ? titles.split(', ') : [])) }] : []
+    })
+    const bodies = met.flatMap(({ id, name, joining, meets }): SaidCommittee[] => {
+      const [, committee] = /^committee:(.+)$/.exec(id) ?? []
+      return committee ? [{ id: committee, name, does: null, joining, meets }] : []
+    })
+    const written = disclosed.packages.flatMap((one): SaidCommittee[] => {
+      const id = /\.committees\.([^.]+)$/.exec(oneWay(one.name))?.[1]
+      const { joining = null, meets = null } = bodies.find((body) => body.id === id) ?? {}
+      return id && one.title && isOurs(oneWay(one.name)) && !isParents(one.name) ? [{ id, name: one.title.trim(), does: doesIn(one), joining, meets }] : []
+    })
+    return {
+      // What an OPA server of the organization's own goes by is not to be read, and its answer is all there is.
+      committees: [...written, ...bodies.filter(({ id }) => !written.some((one) => one.id === id))],
+      others: met.flatMap(({ id, name }) => (id.startsWith('committee:') ? [] : [{ id, name }])),
+      titles: met.flatMap(({ titles }) => titles),
+      isAll: read !== 'unread' && (read !== undefined || answers.length > 0),
+      ...(disclosed === NOTHING ? {} : { revision: disclosed.revision }),
+    }
+  })
+
+/** What a version of the documents can say of what was written down before, by when that was. */
+export interface Word {
+  /** That what was there is over. */
+  ends: (at: Date) => boolean
+  /** That what was over is there again. */
+  bringsBack: (at: Date) => boolean
+}
+
+/**
+ * Whether a version of the documents is the one to say what there is. A
+ * deployment that is on its way out goes by older ones for a while, beside the
+ * one that took its place, and the site would change its mind with each page.
+ *
+ * Where procedure delivers them, that is the version it delivered last, and no
+ * other says anything. Otherwise it is by when each was gone by first, and a
+ * process that stays up says nothing of what is newer than itself: with that,
+ * documents that go back to an earlier version, and on again, are heard each
+ * time. On Vercel one of any deployment can start at any time: there the first
+ * is all there is to go by.
+ */
+export const wordOf = async (site: Site, revision: string): Promise<Word | undefined> => {
+  const last = await deliveredLast(site)
+  if (last !== undefined) return last === revision ? { ends: () => true, bringsBack: () => true } : undefined
+  // Both by the clock of what was written down. None, where the version was not.
+  const began = sql<Date>`now() - make_interval(secs => ${process.uptime()})`.mapWith(policyRevisions.firstUsedAt)
+  const [found] = await (await db()).select({ at: policyRevisions.firstUsedAt, began }).from(policyRevisions).where(eq(policyRevisions.revision, revision))
+  const starts = env('VERCEL') !== undefined
+  const since = found && (starts || found.at > found.began ? found.at : found.began)
+  return { ends: (at) => since !== undefined && at < since, bringsBack: (at) => starts || (since !== undefined && at < since) }
+}
+
+/** A position that the organization's documents have. */
+export interface SaidPosition {
+  id: string
+  title: string
+}
+
+/** Every position there is, by the documents: none where they say nothing of any, and undefined where they can't be asked. */
+export const positionsSaid = async (site: Site): Promise<SaidPosition[] | undefined> =>
+  deciding(async () => {
+    const { terms } = await (await policyAt(site)).decide('positions', { tenant: site.tenant, facts: {} })
+    return (Array.isArray(terms?.positions) ? (terms.positions as unknown[]) : []).flatMap((one) => {
+      const { id, title } = (one ?? {}) as Record<string, unknown>
+      return typeof id === 'string' && typeof title === 'string' ? [{ id, title: title.trim() }] : []
+    })
+  })
+
+/** Whether somebody may be on a committee, and what the documents want of them first. */
+export interface OnCommittee {
+  isAllowed: boolean
+  /** Why not, in the documents' words. */
+  reasons: string[]
+  /** What nobody can tell here, and so is for them to have done: "Come to one of its meetings." */
+  first: string[]
+}
+
+/** May a member be on a committee, by what is known of them? What the documents ask that is not known here is told them, and taken as done where they go on. Undefined where it could not be decided: then they may not. */
+export const mayBeOnCommittee = async (site: Site, { sub }: { sub: string }, known: Facts, purpose: Purpose): Promise<OnCommittee | undefined> =>
+  deciding(async () => {
+    const policy = await policyAt(site)
+    const { tenant } = site
+    const disclosed = (await policy.disclose().catch(() => undefined)) ?? NOTHING
+    const isParents = parentsIn(disclosed)
+    const { own: asks, isTheirs } = ownAsks(disclosed, isParents, STANDARDS.onCommittee, tenant)
+    if (isTheirs) return { isAllowed: true, reasons: [], first: [] }
+    const ask = async (facts: Facts, why: Purpose) => togetherIn(ownAnswers(await policy.decide('onCommittee', { tenant, user: { name: sub }, purpose: why, facts, ...(why === 'Preview' ? {} : { confirmed: Object.fromEntries(missing.map((id) => [id, sub])) }) }), isParents, false))
+    let missing: readonly string[] = []
+    ;({ missing = [] } = await ask(known, 'Preview'))
+    const [facts, requirements] = [once(asks.flatMap((one) => one.facts)), once(asks.flatMap((one) => one.requirements))]
+    const done = Object.fromEntries(missing.map((id) => [id, asDone(facts.find((fact) => fact.id === id))]))
+    const { allow, reasons = {} } = await ask({ ...known, ...done }, purpose)
+    return {
+      isAllowed: allow === true,
+      reasons: [...new Set(Object.values(reasons))],
+      first: [...new Set(requirements.filter((one) => one.facts.some((id) => missing.includes(id)) && !(one.id in reasons)).map((one) => wordsOf(one, facts)))],
+    }
+  })
+
+/** What somebody is on, by the names the documents have for it: `board`, `committee:tools`. */
+export interface Seats {
+  bodies: string[]
+  /** Those of them that they chair, and those that they keep the minutes of. */
+  chairs: string[]
+  keepsMinutes: string[]
+}
+
+const listIn = (term: unknown): string[] => (Array.isArray(term) ? term.filter((one): one is string => typeof one === 'string') : [])
+
+/** Where somebody sits by their roles, as the organization's own documents have it: each time undefined where they don't say, or it can't be told. */
+export const seatsSaid = async (site: Site): Promise<(roles: readonly string[]) => Promise<Seats | undefined>> => {
+  const policy = await policyAt(site)
+  const { tenant } = site
+  const disclosed = (await policy.disclose().catch(() => undefined)) ?? NOTHING
+  const isParents = parentsIn(disclosed)
+  const { isTheirs } = ownAsks(disclosed, isParents, STANDARDS.seats, tenant)
+  return (roles) =>
+    deciding(async () => {
+      const said = ownAnswers(await policy.decide('seats', { tenant, facts: { roles: [...roles] } }), isParents, isTheirs).flatMap(({ terms }) => (Array.isArray(terms?.bodies) ? [terms] : []))
+      const all = (term: string) => [...new Set(said.flatMap((terms) => listIn(terms[term])))]
+      return said.length > 0 ? { bodies: all('bodies'), chairs: all('chairs'), keepsMinutes: all('keeps-minutes') } : undefined
+    })
+}
+
+/** What an answer is, by what is known of somebody. What the answer asks for besides, and can't be told here, is taken as one thing and as the other: with nothing left to tell there is one answer, and otherwise there can be both. */
+const eitherWay = async (ask: (facts: Facts) => Promise<Answer>, facts: readonly AskedFact[], known: Facts): Promise<Set<boolean>> => {
+  const { allow, missing = [] } = await ask(known)
+  if (allow === true || missing.length === 0) return new Set([allow === true])
+  const typeOf = (id: string) => facts.find((fact) => fact.id === id)?.type ?? 'yes-no'
+  const as = (is: boolean, many: number) => ask({ ...known, ...Object.fromEntries(missing.map((id) => [id, typeOf(id) === 'yes-no' ? is : typeOf(id) === 'choice' ? '' : many])) })
+  const answers = await Promise.all([true, false].flatMap((is) => [0, Number.MAX_SAFE_INTEGER].map((many) => as(is, many))))
+  return new Set(answers.map((one) => one.allow === true))
+}
+
+/** What the organization's own documents ask of a member before they say yes or no, and what they answer. Undefined where they don't say. */
+const askedOfMember = async (site: Site, decision: 'voting' | 'goodStanding') => {
+  const policy = await policyAt(site)
+  if (policy.engine === 'builtin') return undefined
+  const { tenant } = site
+  const disclosed = (await policy.disclose().catch(() => undefined)) ?? NOTHING
+  const isParents = parentsIn(disclosed)
+  const { own: asks, isTheirs } = ownAsks(disclosed, isParents, STANDARDS[decision], tenant)
+  if (isTheirs) return undefined
+  const facts = once(asks.flatMap((one) => one.facts))
+  return { facts, answer: (known: Facts) => deciding(() => eitherWay(async (told) => togetherIn(ownAnswers(await policy.decide(decision, { tenant, facts: told }), isParents, isTheirs)), facts, known)) }
+}
+
+/** What the documents ask of a member who is to vote. */
+export interface VotingAsk {
+  /** What it turns on, by a fact's id. */
+  facts: AskedFact[]
+  /** Whether somebody of whom so much is known has a vote: only no where that is so whatever else is. Nobody loses theirs as something here is out of order. */
+  decide: (known: Facts) => Promise<boolean>
+}
+
+/** Who may vote, as the organization's own documents have it. Undefined where they don't say. */
+export const votingSaid = async (site: Site): Promise<VotingAsk | undefined> => {
+  const asked = await askedOfMember(site, 'voting')
+  return asked && { facts: asked.facts, decide: async (known) => (await asked.answer(known))?.has(true) ?? true }
+}
+
+/** Whether a member is in good standing, by what is known of them: everybody, where the documents ask nothing of one. Undefined where that turns on what is not known. */
+export const inGoodStanding = async (site: Site): Promise<(known: Facts) => Promise<boolean | undefined>> => {
+  const asked = await askedOfMember(site, 'goodStanding')
+  return async (known) => {
+    const answers = asked ? await asked.answer(known) : new Set([true])
+    return answers?.size === 1 ? answers.has(true) : undefined
+  }
+}
 
 /** What a role can let somebody do in this service, as `broughtBy` asks it. */
 export const RIGHTS = ['confirms', 'keeps-dues', 'administers', 'sees-list'] as const
@@ -739,6 +1026,61 @@ export const applicationForm = async (site: Site): Promise<ApplicationForm | 'un
 export const unansweredIn = async (site: Site, values: Values): Promise<string[] | undefined> =>
   (await deciding(async () => (await policyAt(site)).decide('application', { tenant: site.tenant, facts: values })))?.unanswered
 
+/** A rule that the organization's own documents have for something a meeting decides. */
+export interface MeetingRule {
+  /** What it asks, each once. */
+  facts: AskedFact[]
+  /** Whether it lets them, by what is known: not where something is missing that it asks for, which it says. Undefined where it can't be asked now. */
+  decide: (facts: Facts, about?: { sub: string }) => Promise<{ isAllowed: boolean; /** Why not, in its words. */ reasons: string[]; missing: string[]; /** Those that say no. */ by: { policy: string; title: string }[] } | undefined>
+}
+export type RuleOf = 'suspending' | 'suspendingAtOnce' | 'expelling' | 'kindOfMember' | 'quorum' | 'deciding'
+
+/** What the organization's own documents say of whatever a meeting has this service do. */
+export interface MeetingRules {
+  /** The rule there is for something; undefined where they have none, or a parent alone has. */
+  ruleOf: (what: RuleOf) => MeetingRule | undefined
+  /** What joining asks, each once; and which policy asks each thing that has to be so, by its id. */
+  joining: AskedFact[]
+  joiningBy: (requirements: readonly string[]) => { policy: string; title: string }[]
+  /** Who looks over whoever asks to join, by the name the documents have for them. Null where they don't say. */
+  looksOver: string | null
+}
+
+/** None where there are no documents here to go by, or an OPA server of the organization's own has them, which says nothing of what it asks. Undefined where they can't be read now. */
+export const meetingRules = async (site: Site): Promise<MeetingRules | null | undefined> =>
+  deciding(async () => {
+    const policy = await policyAt(site)
+    if (policy.engine === 'builtin') return null
+    const { tenant } = site
+    const disclosed = await policy.disclose().catch((error: unknown) => {
+      throw new PolicyUnavailableError('disclose', error)
+    })
+    if (!disclosed) return null
+    const isParents = parentsIn(disclosed)
+    const { authority = null } = await policy.decide('applicants', { tenant, facts: {} })
+    const titled = ({ package: name, title }: OwnAsks['own'][number]) => ({ policy: oneWay(name), title: title ?? oneWay(name) })
+    const joining = asksIn(disclosed, STANDARDS.admit, tenant)
+    return {
+      joining: once(joining.flatMap(({ facts }) => facts)),
+      joiningBy: (requirements) => joining.filter((one) => one.requirements.some(({ id }) => requirements.includes(id))).map(titled),
+      looksOver: authority,
+      ruleOf: (what) => {
+        const { own, isTheirs } = ownAsks(disclosed, isParents, STANDARDS[what], tenant)
+        if (own.length === 0 || isTheirs) return undefined
+        return {
+          facts: once(own.flatMap(({ facts }) => facts)),
+          decide: (facts, about) =>
+            deciding(async () => {
+              const answer = await policy.decide(what, { tenant, facts, purpose: about ? 'Confirm' : 'Preview', ...(about ? { user: { name: about.sub } } : {}) })
+              const { allow, reasons = {}, missing = [] } = togetherIn(ownAnswers(answer as Permission, isParents, isTheirs))
+              const saysNo = own.filter(({ requirements }) => requirements.some(({ id }) => id in reasons))
+              return { isAllowed: allow === true, reasons: [...new Set(Object.values(reasons))], missing: [...missing], by: (saysNo.length > 0 ? saysNo : own).map(titled) }
+            }),
+        }
+      },
+    }
+  })
+
 /** Who the documents say looks applicants over, in their words. Undefined where they do not say. */
 export const whoConfirms = async (site: Site): Promise<string | undefined> => {
   const result = await deciding(async () => (await policyAt(site)).decide('applicants', { tenant: site.tenant, facts: {} }))
@@ -779,7 +1121,7 @@ export const foundersIn = async (site: Site): Promise<string | undefined> => {
 }
 
 /** What it asks of the organization's policy, and the name a policy says it is shown by. */
-const OURS = ['fairgarden/members', ...Object.values(STANDARDS).map((standard) => `org/fairgarden/${standard.split('.')[0]}/policies/${standard.split('/').pop()}`)]
+const OURS = ['fairgarden/members', ...PACKAGES]
 
 /**
  * What the organization's own policies say of joining and of being a member:

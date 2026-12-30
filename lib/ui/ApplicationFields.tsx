@@ -2,7 +2,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/des
 import { Input } from '@fairgarden/design/forms/input'
 import type from '@fairgarden/design/utils/type.module.css'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
-import { LONGEST } from '@fairgarden/members/lib/answers'
+import { boxOfQuestion, LONGEST } from '@fairgarden/members/lib/answers'
 import type { ApplicationForm, FormPart, Question, Values } from '@fairgarden/members/lib/policy'
 import { Choices } from './Choices'
 import { Words } from './Words'
@@ -18,15 +18,17 @@ interface Asking {
   values: Values
   /** Those that need an answer and have none, once it was handed in. */
   left: readonly string[]
+  /** The first of those, which the page opens at. */
+  first?: string
 }
 
 const LINES = { paragraph: { rows: 4 }, address: { rows: 3, autoComplete: 'street-address' } } as const
 const PHONE = { type: 'tel', inputMode: 'tel', autoComplete: 'tel' } as const
 
 /** One question, by how it is answered. `answersIn` in `answers.ts` reads it back. */
-function OneQuestion({ question, values, left }: Asking & { question: Question }) {
+function OneQuestion({ question, values, left, first }: Asking & { question: Question }) {
   const { id, asks, answer, required, help, options = [] } = question
-  const name = `answer.${id}`
+  const name = boxOfQuestion(id)
   const value = values[id]
   const needs = left.includes(id)
   if (answer === 'agree') {
@@ -36,6 +38,7 @@ function OneQuestion({ question, values, left }: Asking & { question: Question }
         name={name}
         kind="several"
         needs={needs ? <Locale.NeedsAgreement /> : undefined}
+        opens={id === first}
         chosen={value === 'yes' ? ['yes'] : []}
         choices={[{ value: 'yes', label: <span dir="auto">{asks}</span>, note: help ? <span dir="auto">{help}</span> : undefined }]}
       />
@@ -61,13 +64,14 @@ function OneQuestion({ question, values, left }: Asking & { question: Question }
         }
         note={help ? <span dir="auto">{help}</span> : undefined}
         needs={needs ? <Locale.NeedsAnswer /> : undefined}
+        opens={id === first}
         chosen={Array.isArray(value) ? value : typeof value === 'string' ? [value] : []}
         choices={choices}
         laid={answer === 'yes-no' ? 'beside' : answer === 'several' ? 'paired' : 'stacked'}
       />
     )
   }
-  const typed = { maxLength: LONGEST[answer], defaultValue: typeof value === 'string' ? value : '' }
+  const typed = { maxLength: LONGEST[answer], defaultValue: typeof value === 'string' ? value : '', autoFocus: id === first }
   return (
     <div className={styles.group}>
       <Field name={name} invalid={needs || undefined}>
@@ -104,13 +108,17 @@ const laidOut = (parts: readonly FormPart[]): Laid[] => {
   return laid
 }
 
+/** The first question on the page that needs an answer and has none. */
+export const firstLeft = ({ parts }: Pick<ApplicationForm, 'parts'>, left: readonly string[]): string | undefined => parts.flatMap((part) => ('question' in part && left.includes(part.question.id) ? part.question.id : []))[0]
+
 /**
  * The organization's application, as its documents have it: its headings, its
  * words, and its questions. One that is only for whoever answered another so
  * is under that one, and shown once they do; without JavaScript, or further
  * down the page, it is always there, and says whom it is for.
  */
-export async function ApplicationFields({ form, ...asking }: Asking & { form: Pick<ApplicationForm, 'parts' | 'questions'> }) {
+export async function ApplicationFields({ form, ...given }: Omit<Asking, 'first'> & { form: Pick<ApplicationForm, 'parts' | 'questions'> }) {
+  const asking = { ...given, first: firstLeft(form, given.left) }
   const questionBy = (id: string) => form.questions.find((question) => question.id === id)
   const [yes, no] = await Promise.all([Locale.Yes.text(), Locale.No.text()])
   const wordsOf = (question: Question, answer: string) => (question.answer === 'yes-no' ? (answer === 'yes' ? yes : no) : (question.options?.find(({ id }) => id === answer)?.label ?? answer))

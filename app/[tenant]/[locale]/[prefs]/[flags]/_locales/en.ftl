@@ -51,19 +51,21 @@ your-services = Your services
 
 ## Signing in
 
-# Variables:
-#   $gender (String) - Who is welcomed.
-welcome = Welcome
-welcome-lede = Sign in to see your membership and profile.
-welcome-referred-lede = A member has invited you to join. Sign in to see what joining takes.
+# The page somebody sees who could not be signed in. Under it is one of the lines below, with a button to try again: nobody else sees a page of this service's before they sign in.
+not-signed-in = You're not signed in
+try-again = Try Again
+# The same button for somebody who was signed out.
 sign-in = Sign In
 
-## What went wrong, above the page
+## What went wrong
 
+# Over one of these lines, for somebody who is signed in all the same.
 error-title = That didn't work.
 error-access-denied = You cancelled signing in.
-error-expired = That took too long, or was finished in another tab. Start again.
-error-sign-in-failed = Signing in did not work. Try again.
+error-expired = Signing in took too long.
+# They came back signed in, and their browser kept nothing of it.
+error-not-kept = Your browser didn't keep the sign-in. Allow cookies for this site, or open it in another browser.
+error-sign-in-failed = Signing in did not work.
 error-ended-meanwhile = You were signed out while you were signing in. Sign in again.
 error-referral-unavailable = That referral link has been used, or has expired. Ask for another.
 # For somebody who handed in the organization's application at such a moment.
@@ -215,6 +217,8 @@ asked-to-join-note = Somebody here marks each of these done as you go. Once they
 # Variables:
 #   $who (String) - As the organization's documents call them: “the membership committee”.
 who-to-ask = Who to ask: { $who }.
+# In place of either of the two notes, where nobody is left who can.
+nobody-can-note = Nobody here can mark these done just now. A request waits until somebody can.
 # For somebody who asked before, and has come back by a member's referral link.
 add-referral = Add Their Referral
 withdraw-request = Take Back My Request
@@ -451,7 +455,30 @@ people-not-here = { $waiting ->
     [one] One person who was invited hasn't signed in yet.
    *[other] { $waiting } people who were invited haven't signed in yet.
 }
+# The same people once they have signed in: what the list says that they are, such as Treasurer, is given where the accounts are kept.
+# Variables:
+#   $people (Number) - How many.
+people-without-position = { $people ->
+    [one] One person hasn't been given their position yet.
+   *[other] { $people } people haven't been given their positions yet.
+}
 see-who = See Who
+# Over those people.
+to-give = Positions to give
+
+## When a member is usually free
+
+# The page's title, in the sidebar too.
+when-free = When you're free
+when-free-lede = Say once when you can usually come, and meetings and work days can be held when the most people are free.
+# Under it: who sees it.
+when-free-seen = Nobody sees what you say here. Whoever plans a meeting or a work day is told only how many people are free at each time, and only once three of them have answered.
+when-free-on-hold = While your membership is on hold, you're not counted.
+# On a member's first page, once what they said is six months old, with the link “Look It Over” after it.
+when-free-old = Are you still free at the times you said?
+look-it-over = Look It Over
+# On their profile: the way there.
+say-when-free = Say When You're Free
 
 ## Those who help the organization from outside it
 
@@ -522,6 +549,24 @@ take-back = Take Back
 taken-back = Taken back. { $name } isn't asked any more.
 # On a member's first page, with the link “Answer Them” after it.
 friend-asks = Somebody asks to be friends.
+
+## Committees: what the sidebar and a member's first page say of them
+
+# In the sidebar, and over the page.
+committees = Committees
+committees-lede = What each committee does, and who is on it.
+# On the first page of whoever heads a committee, with the link “Answer Them” after it.
+# Variables:
+#   $asking (Number) - How many.
+committee-asks = { $asking ->
+    [one] Somebody asks to join a committee.
+   *[other] { $asking } people ask to join a committee.
+}
+# The same, of one person who gave a name.
+# Variables:
+#   $name (String) - What they go by.
+#   $committee (String) - The committee's name, in the organization's own words, without a “the” before it: “Compost Committee”.
+committee-asks-name = { $name } asks to join the { $committee }.
 
 ## Two members
 
@@ -620,7 +665,7 @@ dues-settled = Partly settled
 #   $done (Number) - How many parts are settled.
 #   $all (Number) - How many there are.
 parts-of = { $done } of { $all } parts
-# The page about a member's status and roles, and what changed of them.
+# The page about what a member is here, and what changed of it.
 your-status = Your status
 your-status-lede = What you are in the organization, and each time that changed.
 see-your-status = See Your Status
@@ -660,6 +705,7 @@ day-unread = Enter the day again.
 #   $year (String) - The first year there is.
 day-long-ago = Enter a day in { $year } or later.
 day-future = That day hasn't come yet. Enter today or an earlier day.
+address-unread = Enter the whole email address, such as ana@example.com.
 unchecked = What your organization asks can't be checked right now. Try again later.
 # In place of their words, where they say no and give none.
 no-reason = The documents say no. They don't say why.
@@ -672,11 +718,32 @@ not-kept = Also asked, but not kept here
 so-far = { $done } of { $needed }
 # Over links to them.
 other-years = Other years
-change-status = Change Status or Roles
+change-status = Change Status or Committees
 # Variables:
 #   $names (String) - Who can, joined as a list with “or”.
-others-can = Nobody changes their own status or roles. { $names } can change yours.
-nobody-else-can = Nobody changes their own status or roles, and you are the only one here who can let new members in. To step down, first give somebody else a role that can.
+others-can = Nobody changes their own status. { $names } can change yours.
+nobody-else-can = Nobody changes their own status, and you're the only one here who can let new members in. Before you step down, someone else needs a position, or to be on a committee, that can.
+# The positions somebody holds, as “Treasurer”: who holds which is kept with the accounts, and not here.
+positions = Positions
+# Variables:
+#   $day (String) - A day, in the page's language: “January 12, 2027”.
+position-since = Since { $day }
+# Variables:
+#   $day (String) - A day, in the page's language.
+position-until = Term ends { $day }
+# In its place once that day is past: they go on until somebody follows them.
+# Variables:
+#   $day (String) - A day, in the page's language.
+position-over = Term ended { $day }
+# In place of any, to whoever could let somebody have one.
+no-positions = No position yet.
+# With the link after it to where they are.
+positions-note = Positions are set in your organization's accounts, or decided at a meeting.
+see-positions = See Positions
+# A link to the minutes of the meeting that decided something.
+# Variables:
+#   $meeting (String) - What the meeting was called: “Annual meeting”.
+decided-at = Decided at: { $meeting }
 good-standing = Good standing
 good-standing-note = What your organization's documents ask of a member in good standing. Nothing changes by itself.
 what-changed = What changed
@@ -684,6 +751,17 @@ no-changes-yet = Nothing has changed yet.
 # Each has a status after it: “Status before: Probationary”, “Status now: Active”.
 status-was = Status before:
 status-now = Status now:
+# In place of the status before, for somebody whom a meeting accepted.
+became-a-member = Became a member
+# After “Status now: Suspended”: the day it ends by itself.
+# Variables:
+#   $day (String) - “January 12, 2027”.
+until-day = Until { $day }
+# Under what changed, where a meeting was heard of only once the suspension it decided on was over.
+# Variables:
+#   $from (String) - The day of the meeting: “January 12, 2027”.
+#   $until (String) - The day it ended.
+suspension-was = The suspension was from { $from } to { $until }, and is over.
 # Variables:
 #   $roles (String) - One or more, in the organization's own words.
 roles-added = New role: { $roles }
@@ -701,6 +779,22 @@ changed-by-operator = Whoever runs this service, { $day }
 # Variables:
 #   $day (String) - When.
 changed-by-list = From the list the organization started with, { $day }
+# Of a position that was given or ended where the accounts are kept.
+# Variables:
+#   $day (String) - When.
+changed-in-accounts = In your organization's accounts, { $day }
+# Of a committee that is over, and so nobody is on it any more.
+# Variables:
+#   $day (String) - When.
+changed-by-documents = It's no longer in your organization's documents, { $day }
+# Of a committee that whoever is reading joined or left.
+# Variables:
+#   $day (String) - When.
+changed-by-you = By you, { $day }
+# The same of somebody else.
+# Variables:
+#   $day (String) - When.
+changed-by-member = By the member, { $day }
 
 ## A member's first page, and the pages of what is new: what waits for them, and what was done
 

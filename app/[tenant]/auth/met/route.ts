@@ -3,7 +3,7 @@ import { beginSignIn } from '@fairgarden/members/lib/auth'
 import { homeSaying, href } from '@fairgarden/members/lib/href'
 import { withoutValues } from '@fairgarden/members/lib/log'
 import { sayMet } from '@fairgarden/members/lib/meetings'
-import { currentSession, saveFlow } from '@fairgarden/members/lib/session'
+import { currentSession, keepForAgain, saveFlow } from '@fairgarden/members/lib/session'
 import { tellAfter } from '@fairgarden/members/lib/signals'
 import { resolveSite } from '@fairgarden/members/lib/site'
 import { pathOf, usernameIn } from '@fairgarden/members/lib/username'
@@ -44,11 +44,12 @@ export const POST = async (request: Request, { params }: Params) => {
     return to(pathOf(met))
   }
   try {
-    const { url, flow } = await beginSignIn(site, '/', { met })
+    const { url, flow } = await beginSignIn(site, pathOf(met), { met })
     await saveFlow(site, flow)
     return Response.redirect(url, 303)
   } catch (error) {
-    console.error('[members] the id service could not be asked to sign somebody in', error)
+    console.error('[members] the id service could not be asked to sign somebody in', withoutValues(error))
+    await keepForAgain(site, pathOf(met))
     return Response.redirect(homeSaying(site, 'unreachable', '/'), 303)
   }
 }

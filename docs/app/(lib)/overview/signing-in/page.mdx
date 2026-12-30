@@ -4,21 +4,30 @@ Members is an OpenID Connect client of the id service, to the
 [FAPI 2.0 Security Profile](https://openid.net/specs/fapi-security-profile-2_0-final.html),
 through [openid-client](https://github.com/panva/openid-client).
 
+## Straight to the id service
+
+There is no sign-in page here. Whoever is not signed in and opens a page that is for somebody is
+sent to the id service at once, and comes back to that page, with whatever was in its address: a
+referral link says who referred them once they are back. That begins only as somebody opens a page.
+A script, a page that the browser fetches ahead, a form and the API never begin one.
+
+What is for anybody is there without: the [terms of membership](/overview/policy#the-terms-of-membership-for-anyone-to-read), and what the address
+on a [name tag](/overview/membership#name-tags) says to a stranger.
+
 - `/auth/login` tells the id service what it asks for, with a PKCE challenge, a
   state and a nonce, and sends the browser after it with a reference to that
-  and nothing else. The flow is remembered for ten minutes in an encrypted
-  cookie.
-  `?returnTo=` is where to come back to — a referral link, say — and
+  and nothing else. Each tab has its own under way, in an encrypted cookie of its own for ten
+  minutes, five at most. `?returnTo=` is the page to come back to, and
   `?consent` asks the person again what to share.
 - `/auth/callback` checks what came back, fetches nothing it was not given,
   takes what is newer of [what they share](#being-told), and starts a session. Signing in does
   not make anyone a member: [joining](/overview/membership#joining) does.
   Nor does it take an email address: one they did not share, or have not
-  verified yet, is what joining asks for. When
-  something goes wrong, it goes back to where they started, saying what.
+  verified yet, is what joining asks for. The page to go on to is in the `state` that comes back.
+  So a tab whose own cookie is gone still goes to its page, where somebody is signed in by then.
 - `/auth/logout` ends the session here, then sends the browser to the id
-  service to end it there, which asks the person to confirm. Where that can't be
-  reached, they are out of this service alone. Its first page says so, with a link to
+  service to end it there, which asks the person to confirm, and is where they stay. Where that
+  can't be reached, they are out of this service alone. Its first page says so, with a link to
   their account to sign out there later. Only this service's own pages can post to it.
 
 It asks for `openid email profile`: enough to know who someone is, how to write to them and
@@ -33,6 +42,31 @@ The id service asks the person before it shares any of it, but for these two: si
 brings what they allowed before, and does not ask. What they no longer share is gone from
 here at once: see [Being told](#being-told).
 `lib/shared.ts` says which is asked for, and reads what came.
+
+## When it did not work
+
+Only then does somebody who is not signed in see a page of this service's own: the first page, with
+`?error=` in its address. It says what happened, has a button to try again for the page they were
+after, and sends nobody on by itself.
+
+| `error` | What happened |
+| --- | --- |
+| `access_denied` | They cancelled |
+| `expired` | It took longer than ten minutes |
+| `not_kept` | They came back signed in, and their browser kept no session |
+| `ended_meanwhile` | The session was over as it began |
+| `unreachable` | The id service did not answer, or not within ten seconds |
+| `signed_out`, `signed_out_form` | They sent a form once their session was over, and nothing was changed |
+| `signed_out_here` | They signed out, and the id service could not be reached to do the same |
+| `session_ended` | They chose [what to show](#showing-how-to-reach-them), and were signed out by the time they came back |
+| `sign_in_failed` | Anything else: the log says what |
+
+Without `not_kept` a browser that keeps no cookies would go back and forth for ever. So a sign-in
+that worked leaves a cookie for a minute that says so. Whoever is here again by then with no session
+is told, and not sent.
+
+The page they were after is kept in a cookie for an hour, sealed, and a referral is in the address
+too.
 
 ## Showing how to reach them
 
@@ -110,8 +144,8 @@ they are here is looked up each time, in one query, and never taken from the coo
 It holds no more than a browser keeps. For somebody whose names are too
 long for that, it leaves out the ID token, and the id service asks who is signing out.
 
-There are two more cookies like it: a sign-in on its way, and the page somebody was on the
-way to as theirs came to nothing.
+There are two more kinds of cookie like it: a sign-in on its way, one for each tab, and the page
+somebody was on the way to as theirs came to nothing.
 Which of the three one is, is sealed into it as its `typ`. One sent under the name of
 another is taken for nothing.
 
@@ -138,6 +172,13 @@ and nobody is sent to sign in either: every page says that something is wrong.
 Somebody whose session ends while they are typing keeps the page and what is on it, and the
 form says to sign in again in another tab and then to save. `lib/ui/KeptForm.tsx` does that for
 a form that leads on to another page, and `useSending` for the others.
+
+It is the same where something in a form is wrong: the box is marked, says what to do, and has the
+cursor, and the others are as they were. Without JavaScript, or where the form was sent before that
+was there, as on a slow phone, the page is drawn anew with all of it (`sentBack` in
+`lib/kept-form.ts`), and opens at that box. `e2e/refused.spec.ts` has each form refused once, in each
+of the three ways, and `e2e/slow-phone.spec.ts` has each filled in and sent before the page's script
+is there.
 
 Without JavaScript, a page that draws itself for nobody in particular comes back with what they
 wrote in it. Any other leads to the first page, which says that they are signed out. What they
@@ -180,6 +221,8 @@ somebody lets this service know now, with `token-claims-change`, which needs no 
   join is given a username this way, without signing in again.
 - **What other members may see**, the address and the number, is another at once wherever it is
   shown, and gone at once with null.
+- **The positions they hold**, as `positions`, is how many there are now. Whatever the number, Members
+  [asks which](/overview/committees#who-holds-a-position). Nobody signs in again for it here.
 - **The address to write to** is another where the event says that it is verified. With one that
   isn't, or none, nobody joins: not by themselves, and not by somebody who lets them in either,
   who reads why, and can still save what they have done. The last one that they shared stays with
@@ -200,17 +243,18 @@ session of theirs, and is gone within a day after that.
 An id service of the release before says none of this. What it tells is then as new as the last
 sign-in.
 
-## Telling procedure
+## Telling the other services
 
-What somebody may do in procedure is known there from when they signed in. So where what they
-are to the organization has changed here, they sign in there again: Members says so with
+What somebody may do in procedure, in meetings or in delivery is known there from when they signed
+in. So where what they are to the organization has changed here, they sign in there again: Members
+says so to each of them that it [knows](/overview/availability#which-services-may-ask), with
 [`session-revoked`](https://openid.net/specs/openid-caep-1_0-final.html), about one person, and
 nothing of what they are now.
 
 That is written down in the transaction that changes it, so there is the one exactly where there is the
-other, and sent once whoever did it has their answer. What procedure did not take is tried again as
+other, and sent once whoever did it has their answer. What one of them did not take is tried again as
 anybody comes by, less and less often, and given up after three days: by then every session
-from before is over. Meanwhile there is one row for each person it is about, with who and
+from before is over. Meanwhile there is one row for each person it is about, with who, which services took it, and
 since when. `lib/signals.ts` does this.
 
 ## What else is signed
@@ -220,7 +264,7 @@ The list is for sessions. Everything else that is a token here is over by itself
 | | Good for | What ends it | Why it is on no list |
 | --- | --- | --- | --- |
 | A sign-in on its way, in a cookie | 10 minutes | coming back | Its code works once, and only with it |
-| The page somebody was on the way to, in a cookie | 10 minutes | | It opens nothing |
+| The page somebody was on the way to, in a cookie | 1 hour | | It opens nothing |
 | An ID token | the exchange it comes from | the session it begins | It is only ever taken from the id service itself, for a code. After that it says who signs out |
 | A security event | 5 minutes | | Taken twice, it is the same as once |
 | A question about somebody's membership, from the id service | 2 minutes | the key it is signed with being gone | It is answered with what is so now, and changes nothing |

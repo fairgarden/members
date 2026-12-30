@@ -13,9 +13,9 @@
   color: var(--role-muted);
 }
 
+/* What it is under and over is as far from it as from anything else here. */
 .needs {
-  color: var(--primary12);
-  font-weight: var(--font-weight-6);
+  margin-block-start: 0;
 }
 
 /* Beside one that has a note, or a longer one, the others stay in line with its first line. */

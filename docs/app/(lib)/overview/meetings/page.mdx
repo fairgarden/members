@@ -1,0 +1,184 @@
+# What a meeting has members do
+
+A meeting can accept somebody who asked to join, suspend a membership, end that again, end a
+membership, and say which of the two kinds of member somebody is. The service that holds the
+meetings asks what there is, shows it where a meeting is planned, and says what was decided.
+Members decides whether it does it.
+
+It is nothing that somebody can't do here by hand, and it goes the same way: the same questions to
+the organization's documents, the same emails, and the other services are told the same. Who is on
+a committee has a [door of its own](/overview/committees#what-a-meeting-decides-of-a-committee).
+
+## Whose it is
+
+By the documents, for whoever meets:
+
+| | At a meeting of |
+| --- | --- |
+| Accept somebody | whoever may let people in: the officers, or whom the documents name. The members, where joining asks for their welcome |
+| Suspend a membership, or end that | the members, where the documents have a policy on `sanctions`. The executive, where they have one on `emergency-suspension`. Without the first, whoever may let people in |
+| End a membership | the members, where the documents have a policy on `expulsion`; else whoever may let people in |
+| Change a member's status | the members, where the documents have them vote on it; else whoever may let people in |
+
+- **In an organization whose documents have a board and no meeting of the members**, the board
+  decides what is the members' here.
+- **Without documents** nobody is offered anything, as nothing says whose it is. Nor is anybody
+  where an [OPA server](/reference/configuration) is asked instead, as it doesn't show what it goes
+  by.
+
+Where the votes were counted, there have to be more for it than against it. For the members that
+is asked of the documents as well, by what they have on the `quorum` and on `deciding`. A policy
+that asks how many voted for something is not met while nobody counted.
+
+## What there is to decide
+
+`GET /api/v1alpha1/meetingactions` is for `meetings`, and for
+[no other service](/overview/availability#which-services-may-ask). Its token has the `typ`
+`fg-action+jwt`, who meets as `body`, and as `digest` the SHA-256 of `meetingactions`, as there is
+no body to it. Nothing about who meets is in the address.
+
+```json
+{
+  "apiVersion": "members.fairgarden.org/v1alpha1",
+  "kind": "MeetingActionList",
+  "metadata": {},
+  "items": [
+    {
+      "id": "accept-applicant",
+      "title": "Accept somebody as a member",
+      "undo": true,
+      "asks": [
+        { "name": "applicant", "kind": "one-of", "title": "Who", "options": [{ "value": "9b1f…", "title": "Ana C." }] },
+        {
+          "name": "fact.came-to-a-meeting",
+          "kind": "one-of",
+          "title": "They came to a meeting",
+          "options": [{ "value": "yes", "title": "Yes" }, { "value": "no", "title": "No" }],
+          "optional": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+| `id` | Asks for |
+| --- | --- |
+| `accept-applicant` | `applicant`: whoever is waiting, by their name and never by how to reach them |
+| `put-on-hold` | `member`, `because`, and `until`, where it ends by itself |
+| `take-off-hold` | `member`, `because` |
+| `end-membership` | `member`, `because` |
+| `change-tier` | `member`, `status`, which is `active` or `probationary`, and `because` |
+
+- **`fact.`** and an `id` is something the documents ask, in their words. It is `optional`, since
+  whether it is needed turns on the rest: the answer to the decision says what is missing.
+- **`kind`** is `person`, the account of a member at the id service; `one-of`, a `value` of its
+  `options`; `date`, such as `2027-03-01`; `amount`, a number, with what it is of in `unit`; or
+  `words`, up to 300 letters.
+- **What people read** is in the language of `Accept-Language`, but for what the documents say.
+
+## What was decided
+
+`POST /api/v1alpha1/meetingresults` takes it, from `meetings` alone. The `sub` of its token is the
+`uid`, and its `digest` is of the body.
+
+```json
+{
+  "apiVersion": "members.fairgarden.org/v1alpha1",
+  "kind": "MeetingResult",
+  "spec": {
+    "uid": "k7m2qp.4",
+    "revision": 1,
+    "meeting": {
+      "body": "membership",
+      "name": "January meeting",
+      "heldOn": "2027-01-12",
+      "url": "https://example.org/meetings/k7m2qp"
+    },
+    "action": "accept-applicant",
+    "values": { "applicant": "9b1f…", "fact.came-to-a-meeting": "yes" },
+    "vote": { "for": 12, "against": 3, "present": 18, "entitled": 40 },
+    "approved": false
+  },
+  "status": { "revision": 1, "state": "Done" }
+}
+```
+
+`vote` is there only where it was counted, with no more votes than people `present`, and no more
+present than are `entitled` to one. The answer is `200` whatever became of it:
+
+| `state` | |
+| --- | --- |
+| `Done` | It is so. With the `reason` `AlreadySo` where it was before |
+| `Waiting` | It can't be undone, so it is done once the minutes are approved. The `reason` is `MinutesNotApproved` |
+| `Refused` | It isn't, for the `reason` that is there. `message` says it for people, and `by` which policies said no, by their `policy` and `title` |
+
+| `reason` | |
+| --- | --- |
+| `NobodyLeft` | It is done, or waits, and with it [nobody is left](#where-nobody-is-left) who can let people in |
+| `NotTheirsToDecide` | Whoever met can't decide it |
+| `DocumentsSayNo` | A policy isn't met. `message` has its words |
+| `NotAllSaid` | Something is missing, or can't be read. `message` says what |
+| `VoteNotCounted`, `NotCarried` | The documents go by a count and there is none, or there weren't more for it than against it |
+| `NotWaiting`, `StillChanging`, `AddressUnproven` | The applicant took their request back or was decided on by somebody else, is changing their application, or has no confirmed email address |
+| `NotAMember`, `OnHold`, `Lapsed` | There is no such member, or what they are has to change first |
+| `ChangedSince`, `CannotBeUndone` | What was done [can't be put right](#putting-it-right) |
+
+A request that isn't written as it should be is answered `422`, and `503` where the documents can't
+be read just now. Neither changes anything. After a `503` it can be sent again as it was.
+
+## Putting it right
+
+Each decision has its `uid`, and a higher `revision` each time it is put right. What is said last
+takes the place of what was said before, as if it had been so from the start: all of it, or
+nothing. With no `values` it was not decided after all, and what was done is put back as it was.
+The same again, or an older `revision`, changes nothing and has the answer that there was.
+
+- **Somebody who was accepted by mistake** is no member and never was, and waits as they did, with
+  their answers and what was confirmed of them.
+- **Where the same is done to the same person after all**, only the record is put right: why, and
+  which meeting it was. Nothing is done again, whatever has become of them since.
+- **Once something came of it**, it stays, and the answer is `ChangedSince`: an officer or a later
+  meeting changed the member's status since, or the new member logged hours. That is for people to
+  put right. A suspension that ended by itself on its day was changed by nobody.
+- **A membership that is ended** is told to the member and to the other services. That can't be
+  taken back, so `undo` is `false`, and it waits for the minutes.
+- **Once `approved` is `true`**, nothing of it changes any more, and what it would take to put it
+  back is deleted. Where that is never said, it is so after about 15 months, as the minutes of an
+  annual meeting are approved at the next one.
+
+The documents are asked as a decision is first told, or told otherwise, and not again when only
+its minutes are approved, or its reason is another. A correction is held against the version it was
+held against first, whatever was adopted or deployed since. That version is kept for it in
+`members_kept_documents`, once for each site, and is gone once nothing goes by it any more that can
+still be put right. What was not done, and was never put right, holds it for two years at most.
+
+Where an OPA server is asked in place of documents (`FG_POLICY_OPA_URL`), or the whole of a
+minified policy isn't here to be read, there is nothing to keep, and a correction goes by what is
+in force.
+
+`members_meeting_results` has what was decided, and what was answered. `lib/meeting-actions.ts`
+says what a meeting can decide, and `lib/meeting-results.ts` does it.
+
+## Where nobody is left
+
+A vote that the documents allow is carried out, also where nobody can let people in after it. The
+answer says so, as `NobodyLeft`, with what to do: end the suspension at a meeting, or give somebody
+a position in the id service. The same is said of a
+[decision about a committee](/overview/committees#what-a-meeting-decides-of-a-committee) that takes
+the last of them off it.
+
+## When a suspension ends
+
+One that a meeting gave an end is over on that day, in UTC, and the member is what they were before
+it. It is ended as anybody next comes by, and before any service is told about them, so nothing has
+to run for it. One that somebody made by hand has no end.
+
+Where that day is over by the time the decision is told, nobody is suspended. The record says from
+when to when it was.
+
+## What people read
+
+The member finds it at `/status`, among what else changed: that they became a member, or what they
+were and are, until when and why, and which meeting decided it, with a link to its minutes. Whoever
+may let people in reads the same on their page in the list. It is by the meeting, and names nobody.

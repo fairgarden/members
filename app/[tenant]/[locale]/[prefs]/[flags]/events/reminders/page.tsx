@@ -16,8 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** All that waits for a member, each with what there is to do about it: here a reminder is put away, and somebody answered who says that they met. */
-export default async function RemindersPage({ params }: PageProps) {
-  const { place, member } = await memberInStanding(params, '/events/reminders')
+export default async function RemindersPage({ params, searchParams }: PageProps) {
+  const { place, member } = await memberInStanding({ params, searchParams }, '/events/reminders')
   const all = await waitsFor(place.tenant)
   if (!all) {
     return (

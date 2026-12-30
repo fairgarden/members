@@ -3,13 +3,13 @@ import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { HoursPage } from '../_ui/HoursPage'
 
-type Params = PageProps['params'] & Promise<{ year: string }>
+type Props = PageProps<{ year: string }>
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: await Locale.VolunteerHours.text() }
 }
 
 /** A member's volunteer hours in a year, by its address: `/hours/2025`. */
-export default async function YearPage({ params }: { params: Params }) {
-  return <HoursPage params={params} year={(await params).year} />
+export default async function YearPage({ params, searchParams }: Props) {
+  return <HoursPage params={params} searchParams={searchParams} year={(await params).year} />
 }

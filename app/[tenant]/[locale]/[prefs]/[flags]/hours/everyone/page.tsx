@@ -8,6 +8,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Everybody's volunteer hours this year. */
-export default function EveryoneNowPage({ params }: PageProps) {
-  return <EveryonePage params={params} />
+export default function EveryoneNowPage({ params, searchParams }: PageProps) {
+  return <EveryonePage params={params} searchParams={searchParams} />
 }

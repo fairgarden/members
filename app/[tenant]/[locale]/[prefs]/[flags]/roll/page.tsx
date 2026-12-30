@@ -7,17 +7,19 @@ import { Input } from '@fairgarden/design/forms/input'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { dayIn } from '@fairgarden/members/lib/hours-written'
-import { href, signInHref } from '@fairgarden/members/lib/href'
+import { href, idHref, signInHref, withQuery } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import { LONGEST_LIST } from '@fairgarden/members/lib/member-list'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
-import { notHereYet, rollOf } from '@fairgarden/members/lib/organization'
+import { notHereYet, rollOf, yetToGive } from '@fairgarden/members/lib/organization'
+import { wordsOfListed } from '@fairgarden/members/lib/positions'
 import { keeperAt } from '@fairgarden/members/lib/roll-keeper'
 import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
-import { Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
+import { Note, Page, Section, Stack } from '@fairgarden/members/lib/ui/Page'
 import { LocaleRoll } from './_locales'
 import { countIn } from './_ui/InvitationNotices'
 import { PersonFields } from './_ui/PersonFields'
+import { PositionsByHand } from './_ui/PositionsByHand'
 import { addList, addPerson } from './actions'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,10 +34,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RollPage({ params, searchParams }: PageProps & { searchParams: Promise<{ added?: string; shared?: string }> }) {
   const { tenant, locale } = await params
   const place = { tenant, locale }
-  const { site, session, settingUp, advisor } = await keeperAt(place, 'Preview')
   const search = await searchParams
+  const { site, session, settingUp, advisor } = await keeperAt(place, 'Preview', withQuery('/roll', search))
   const [added, shared] = [countIn(search.added), countIn(search.shared)]
-  const listed = settingUp ? await rollOf(site.tenant) : await notHereYet(site.tenant)
+  const [listed, toGive] = await Promise.all([settingUp ? rollOf(site.tenant) : notHereYet(site.tenant), settingUp ? [] : yetToGive(site.tenant)])
   const kept = { whose: session.sub, signIn: signInHref(place, '/roll'), again: href('/roll', place) }
   return (
     <Page
@@ -52,7 +54,7 @@ export default async function RollPage({ params, searchParams }: PageProps & { s
       {listed.length > 0 ? (
         <IndexRows kind="article" render={<div />}>
           <IndexRowsList id="roll">
-            {listed.map(({ id, name, email, roles, claimedBy, invitedAt }) => (
+            {listed.map(({ id, name, email, roles, positions, claimedBy, invitedAt }) => (
               <IndexRow key={id}>
                 <IndexRowTitle render={<h2 />}>
                   <IndexRowTitleLink render={<Link href={`/roll/${id}`} />}>
@@ -65,10 +67,11 @@ export default async function RollPage({ params, searchParams }: PageProps & { s
                     <bdi>{email}</bdi>
                   </IndexRowDek>
                 ) : null}
+                <PositionsByHand site={site} locale={locale} listed={positions} />
                 <IndexRowMeta>
                   {[
                     claimedBy === session.sub ? <LocaleRoll.You key="you" /> : null,
-                    roles.length > 0 ? <bdi key="roles">{roles.join(', ')}</bdi> : null,
+                    roles.length + positions.length > 0 ? <bdi key="roles">{wordsOfListed({ roles, positions }).join(', ')}</bdi> : null,
                     // Whoever sets it up has one, and is asked to verify it on the page they do it from.
                     email || (claimedBy === session.sub && session.email === null) ? null : <LocaleRoll.NoAddress key="address" />,
                     invitedAt ? <LocaleRoll.InvitedOn key="invited" day={dayIn(locale, invitedAt)} /> : null,
@@ -80,6 +83,30 @@ export default async function RollPage({ params, searchParams }: PageProps & { s
             ))}
           </IndexRowsList>
         </IndexRows>
+      ) : null}
+      {toGive.length > 0 ? (
+        <Section id="to-give" title={<Locale.ToGive />}>
+          <IndexRows kind="article" render={<div />}>
+            <IndexRowsList>
+              {toGive.map(({ id, name, positions }) => (
+                <IndexRow key={id}>
+                  <IndexRowTitle render={<h3 />}>
+                    <bdi>{name}</bdi>
+                  </IndexRowTitle>
+                  <IndexRowMeta>
+                    <bdi>{positions.join(', ')}</bdi>
+                  </IndexRowMeta>
+                </IndexRow>
+              ))}
+            </IndexRowsList>
+          </IndexRows>
+          <Note>
+            <LocaleRoll.ToGiveNote />{' '}
+            <TextLink href={idHref(site.issuer, '/positions', locale)}>
+              <Locale.SeePositions />
+            </TextLink>
+          </Note>
+        </Section>
       ) : null}
       {settingUp ? (
         <>

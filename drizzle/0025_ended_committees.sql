@@ -1,0 +1,1 @@
+ALTER TABLE "members_committees" ADD COLUMN "ended_at" timestamp with time zone;

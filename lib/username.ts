@@ -11,7 +11,7 @@ import { LANGUAGE_TAGS } from './languages.ts'
 
 /** The first part of every address of this app's own, which nobody goes by: its pages, what is beside them, and the languages. A test holds it against the folders. `tags` has no page, and is kept: it reads like one, beside `tag`. */
 export const OWN_PLACES: ReadonlySet<string> = new Set([
-  ...['advisors', 'applicants', 'application-form', 'dues', 'events', 'friends', 'hours', 'join', 'list', 'policy', 'profile', 'referrals', 'reminders', 'roll', 'status', 'tag', 'tags'],
+  ...['advisors', 'applicants', 'application-form', 'availability', 'committees', 'dues', 'events', 'friends', 'hours', 'join', 'list', 'policy', 'profile', 'referrals', 'reminders', 'roll', 'status', 'tag', 'tags'],
   ...['_next', 'api', 'auth', 'brand', 'manifest'],
   ...LANGUAGE_TAGS.map((tag) => tag.toLowerCase()),
 ])

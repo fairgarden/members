@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
 import { inStanding } from '@fairgarden/members/lib/standing'
-import { href, signInHref, type Place } from '@fairgarden/members/lib/href'
-import type { PageProps } from '@fairgarden/members/lib/member-page'
+import { href, withQuery, type Place } from '@fairgarden/members/lib/href'
+import { sentToSignIn, type PageProps } from '@fairgarden/members/lib/member-page'
 import type { Member } from '@fairgarden/members/lib/members'
 import { signInFirst } from '@fairgarden/members/lib/opened'
 import { applicationForm, mayAdminister } from '@fairgarden/members/lib/policy'
@@ -31,11 +31,11 @@ export interface Administrator {
 }
 
 /** The member one of the application form's pages is for. Any other goes to their own. */
-export const administratorOf = async (params: PageProps['params'], page: string): Promise<Administrator> => {
+export const administratorOf = async ({ params, searchParams }: PageProps, page: string): Promise<Administrator> => {
   const { tenant, locale } = await params
   const place = { tenant, locale }
   const { site, session, member } = await viewerOf(tenant)
-  if (!session) redirect(signInHref(place, page))
+  if (!session) return sentToSignIn(place, withQuery(page, await searchParams))
   if (!member || !(await isAdministrator(tenant))) redirect(href('/', place))
   return { site, place, member }
 }

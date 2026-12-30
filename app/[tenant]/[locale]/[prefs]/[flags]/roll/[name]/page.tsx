@@ -5,22 +5,23 @@ import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { SpecList, SpecListItem } from '@fairgarden/design/data/spec-list'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Radio } from '@fairgarden/design/forms/radio'
-import { RadioGroup } from '@fairgarden/design/forms/radio-group'
 import type from '@fairgarden/design/utils/type.module.css'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleRoll } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/_locales'
 import { PersonFields } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/_ui/PersonFields'
+import { PositionsByHand } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/_ui/PositionsByHand'
 import { invitePerson, removePerson, savePerson } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/roll/actions'
 import { dayIn } from '@fairgarden/members/lib/hours-written'
-import { href, signInHref } from '@fairgarden/members/lib/href'
+import { href, signInHref, withQuery } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
 import type { PageProps } from '@fairgarden/members/lib/member-page'
 import { findListed } from '@fairgarden/members/lib/organization'
+import { wordsOfListed } from '@fairgarden/members/lib/positions'
 import { keeperAt } from '@fairgarden/members/lib/roll-keeper'
-import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
+import { KeptForm, KeptRadioGroup } from '@fairgarden/members/lib/ui/KeptForm'
 import { Note, Page, Stack } from '@fairgarden/members/lib/ui/Page'
 
-type Params = PageProps['params'] & Promise<{ name: string }>
+type Props = PageProps<{ name: string }>
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: await LocaleRoll.List.text() }
@@ -30,16 +31,18 @@ export async function generateMetadata(): Promise<Metadata> {
  * One person on the list: who they are can be put right until they are a
  * member here, and what they are to the organization until it is set up.
  */
-export default async function ListedPage({ params, searchParams }: { params: Params; searchParams: Promise<{ error?: string; sent?: string }> }) {
+export default async function ListedPage({ params, searchParams }: Props & { searchParams: Promise<{ error?: string; sent?: string }> }) {
   const { tenant, locale, name } = await params
   const place = { tenant, locale }
   const page = `/roll/${name}`
-  const { site, session, settingUp } = await keeperAt(place, 'Preview', page)
+  const said = await searchParams
+  const { site, session, settingUp } = await keeperAt(place, 'Preview', withQuery(page, said))
   const listed = await findListed(site.tenant, decodeURIComponent(name))
   const theirOwn = listed?.claimedBy === session.sub
   // Taken off it, or a member by now, whose own profile it is.
   if (!listed || (listed.claimedBy && !(settingUp && theirOwn))) redirect(href('/roll', place))
-  const { error, sent } = await searchParams
+  const { error, sent } = said
+  const whatTheyAre = wordsOfListed(listed)
   return (
     <Page
       eyebrow={
@@ -50,7 +53,6 @@ export default async function ListedPage({ params, searchParams }: { params: Par
       title={<bdi>{listed.name}</bdi>}
       lede={listed.invitedAt ? <LocaleRoll.InvitedOn day={dayIn(locale, listed.invitedAt)} /> : undefined}
     >
-      {error === 'taken' ? <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleRoll.AddressTaken />} /> : null}
       {error === 'not-sent' ? <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleRoll.InvitationNotSent />} /> : null}
       {sent ? <Alert status="success" statusLabel={<Locale.StatusSuccess />} title={<LocaleRoll.InvitationSent />} /> : null}
       <KeptForm action={savePerson.bind(null, place, listed.id)} whose={session.sub} ofOthers signIn={signInHref(place, page)} again={href(page, place)}>
@@ -60,21 +62,21 @@ export default async function ListedPage({ params, searchParams }: { params: Par
             <p id="membership" className={type.typeFieldLabel}>
               <LocaleRoll.Membership />
             </p>
-            <RadioGroup name="status" aria-labelledby="membership" defaultValue={listed.status}>
+            <KeptRadioGroup name="status" aria-labelledby="membership" defaultValue={listed.status}>
               <Radio value="active">
                 <LocaleRoll.FullMember />
               </Radio>
               <Radio value="probationary">
                 <LocaleRoll.ProbationaryMember />
               </Radio>
-            </RadioGroup>
+            </KeptRadioGroup>
           </Stack>
         ) : (
           <SpecList>
             <SpecListItem label={<LocaleRoll.Membership />}>{listed.status === 'probationary' ? <LocaleRoll.ProbationaryMember /> : <LocaleRoll.FullMember />}</SpecListItem>
-            {listed.roles.length > 0 ? (
+            {whatTheyAre.length > 0 ? (
               <SpecListItem label={<LocaleRoll.Roles />}>
-                <bdi>{listed.roles.join(', ')}</bdi>
+                <bdi>{whatTheyAre.join(', ')}</bdi>
               </SpecListItem>
             ) : null}
             {listed.since ? (
@@ -84,6 +86,7 @@ export default async function ListedPage({ params, searchParams }: { params: Par
             ) : null}
           </SpecList>
         )}
+        <PositionsByHand site={site} locale={locale} listed={listed.positions} />
         <Stack row>
           <Button type="submit" variant="solid">
             <LocaleRoll.Save />

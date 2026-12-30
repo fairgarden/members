@@ -1,3 +1,4 @@
+import { formattingLocale } from '@fairgarden/localization/locale'
 import { FIRST_YEAR, latin, wordsOf } from './hours-written.ts'
 
 /** What is written of dues, and how it is read. Free of anything that only runs on the server. */
@@ -24,7 +25,7 @@ const CODES: ReadonlySet<string> = new Set(Intl.supportedValuesOf('currency'))
 /** So much, with what it is of before it, after it, or both: “US$ 20”, “20 dollars”, “$20 CAD”. */
 const MONEY = new RegExp(`^(${SIGN}|[\\p{L}\\p{M}]+)?\\s*(\\d[\\d.,’' ]*)\\s*(${SIGN}|[\\p{L}\\p{M}]+)?$`, 'u')
 
-const signOf = (currency: string, currencyDisplay: 'symbol' | 'narrowSymbol', locale = 'en'): string => new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay }).formatToParts(1).find(({ type }) => type === 'currency')?.value ?? currency
+const signOf = (currency: string, currencyDisplay: 'symbol' | 'narrowSymbol', locale = 'en'): string => new Intl.NumberFormat(formattingLocale(locale), { style: 'currency', currency, currencyDisplay }).formatToParts(1).find(({ type }) => type === 'currency')?.value ?? currency
 /** Dollars, or pesos and reais: whatever is written with the sign. */
 const hasTheSign = (currency: string): boolean => signOf(currency, 'narrowSymbol').includes('$')
 
@@ -69,7 +70,7 @@ const numbersIn = (written: string, locale: string): Found<number> => {
   const apart = /^(\d+) (\d{1,2})$/.exec(written)
   if (apart) return either(of(apart[1], apart[2]), of(written))
   const [, first, mark, last] = /^(\d{1,3})([.,])(\d{3})$/.exec(written) ?? []
-  const group = new Intl.NumberFormat(locale).formatToParts(1_234_567).find(({ type }) => type === 'group')?.value
+  const group = new Intl.NumberFormat(formattingLocale(locale)).formatToParts(1_234_567).find(({ type }) => type === 'group')?.value
   if (mark && (first === '0' || latin(group ?? ',').replace('٬', ',') !== mark)) return either(of(first, last), of(first + last))
   const [, whole, part] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(written.replace(/(?<=^\d{1,3}(?:([ ’'])\d{3}(?:\1\d{3})*)?)[ ’'](?=\d{3}(?!\d))/g, '')) ?? []
   if (!/^\d{1,12}$/.test(whole) && !/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(whole)) return either()
@@ -111,7 +112,7 @@ export const currencyIn = (words: string): string | null => {
 
 /** As the language writes money: with the sign alone, or where that would be other dollars than they are, with whose. */
 export const moneyIn = (locale: string, { thousandths, currency }: Amount): string =>
-  new Intl.NumberFormat(locale, {
+  new Intl.NumberFormat(formattingLocale(locale), {
     ...(currency ? { style: 'currency', currency, currencyDisplay: currency !== 'USD' && signOf(currency, 'narrowSymbol', locale) === '$' ? 'symbol' : 'narrowSymbol' } : {}),
     ...(thousandths % 1000 === 0 ? { minimumFractionDigits: 0 } : {}),
   }).format(thousandths / 1000)

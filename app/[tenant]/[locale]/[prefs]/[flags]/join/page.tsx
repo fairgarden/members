@@ -5,12 +5,12 @@ import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { standingOf } from '@fairgarden/members/lib/admission'
-import { findAnswers, valuesOf } from '@fairgarden/members/lib/answers'
-import { href, signInHref } from '@fairgarden/members/lib/href'
+import { boxOfQuestion, findAnswers, valuesOf } from '@fairgarden/members/lib/answers'
+import { href, signInHref, withQuery } from '@fairgarden/members/lib/href'
 import { Link } from '@fairgarden/members/lib/link'
-import type { PageProps } from '@fairgarden/members/lib/member-page'
+import { sentToSignIn, type PageProps } from '@fairgarden/members/lib/member-page'
 import { applicationForm, unansweredIn } from '@fairgarden/members/lib/policy'
-import { ApplicationFields } from '@fairgarden/members/lib/ui/ApplicationFields'
+import { ApplicationFields, firstLeft } from '@fairgarden/members/lib/ui/ApplicationFields'
 import { KeptForm } from '@fairgarden/members/lib/ui/KeptForm'
 import { Note, Page, Stack } from '@fairgarden/members/lib/ui/Page'
 import { askedIn } from '@fairgarden/members/lib/unread'
@@ -30,11 +30,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ApplicationPage({ params, searchParams }: PageProps & { searchParams: Promise<{ referral?: string; left?: string }> }) {
   const { tenant, locale } = await params
   const place = { tenant, locale }
-  const { referral, left: handedInWithout } = await searchParams
+  const asked = await searchParams
+  const { referral, left: handedInWithout } = asked
   const code = askedIn(referral)
   const { site, session, member, advisor, settingUp } = await viewerOf(tenant)
   const page = `/join${code ? `?${new URLSearchParams({ referral: code })}` : ''}`
-  if (!session) redirect(signInHref(place, page))
+  if (!session) return sentToSignIn(place, withQuery('/join', asked))
   if (member || advisor || settingUp) redirect(href('/', place))
   const [form, kept, standing] = await Promise.all([applicationForm(site), findAnswers(site.tenant, session.sub), standingOf(site, session, 'Preview', code)])
   // Nothing to fill in, or something to do first, which the front page says.
@@ -42,6 +43,7 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
 
   const values = valuesOf(kept?.answers ?? [])
   const left = handedInWithout === undefined ? [] : ((await unansweredIn(site, values)) ?? [])
+  const first = firstLeft(form, left)
   return (
     <Page
       eyebrow={
@@ -57,7 +59,7 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
           <LocaleJoin.LeftNote />
         </Alert>
       ) : null}
-      <KeptForm action={handIn.bind(null, place, code ?? null)} whose={session.sub} signIn={signInHref(place, page)} again={href(page, place)}>
+      <KeptForm action={handIn.bind(null, place, code ?? null)} whose={session.sub} signIn={signInHref(place, page)} again={href(page, place)} opensAt={first && boxOfQuestion(first)}>
         <ApplicationFields form={form} values={values} left={left} />
         <Stack row>
           <Button type="submit" variant="solid" size="lg">

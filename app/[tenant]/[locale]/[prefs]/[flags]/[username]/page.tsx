@@ -22,9 +22,9 @@ import { Note, Stack } from '@fairgarden/members/lib/ui/Page'
 import { pathOf } from '@fairgarden/members/lib/username'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 
-type Params = PageProps['params'] & Promise<{ username: string }>
+type Props = PageProps<{ username: string }>
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { tenant, username } = await params
   const seen = await atTag(tenant, username)
   const name = seen.as === 'member' ? (seen.person.name ?? (await Locale.NoName.text())) : seen.as === 'guest' ? seen.name : await Locale.Nobody.text()
@@ -66,7 +66,7 @@ function NamedAs({ name, site, place, session, address }: { name: string; site: 
  * is where they log hours from; and anybody else sees what they go by, and can
  * say that they met, which is how somebody new names who brought them.
  */
-export default async function TagAddressPage({ params }: { params: Params }) {
+export default async function TagAddressPage({ params }: Props) {
   const { tenant, locale, username: address } = await params
   const place = { tenant, locale }
   await readInTheirLanguage(place, `/${address}`)

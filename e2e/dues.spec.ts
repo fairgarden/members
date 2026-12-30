@@ -1,46 +1,17 @@
-import { execFileSync } from 'node:child_process'
-import path from 'node:path'
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
-import pg from 'pg'
 import { yearNow } from '../lib/hours-written.ts'
 import { AS_OF } from '../test/helpers/clock.ts'
+import { add, GARDEN, idOf, longAgo, nameOf, query, somebody } from './garden'
 import { arrived, atHome, signIn, test, uniqueEmail } from './people'
 
-/** Going by documents that have dues, kept by a treasurer, and that ask things of good standing: see e2e/documents. */
-const GARDEN = 'http://localhost:3122'
-const ROOT = path.resolve(import.meta.dirname, '..')
-const DATABASE = '30422'
 const YEAR = yearNow()
 const MONTH = new Date().getUTCMonth() + 1
 
-/** Somebody the garden has already. */
-const add = (email: string, ...roles: string[]) =>
-  execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', nameOf(email), ...roles.flatMap((role) => ['--role', role])], {
-    cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: 'e2e/.garden', FG_MEMBERS_EMBEDDED_DATABASE_PORT: DATABASE },
-    stdio: 'ignore',
-  })
-const query = async (text: string, values: unknown[] = []) => {
-  const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${DATABASE}/postgres?sslmode=disable` })
-  await client.connect()
-  const { rows } = await client.query(text, values)
-  await client.end()
-  return rows
-}
-const nameOf = (email: string) => `Member ${email.split('@')[0]}`
-const idOf = async (email: string): Promise<string> => (await query('select id from members_members where sub = $1', [email]))[0].id
-/** Long a member: every month of the year has its part, and what the documents give a newcomer to pay in is over. */
-const longAgo = (email: string) => query(`update members_members set joined_at = '2020-01-01' where sub = $1`, [email])
 const onHold = (email: string) => query(`update members_members set status = 'lapsed' where sub = $1`, [email])
 /** What a page of it is opened with to be as it was on the last day of the year before: whatever is sent from there comes in the next. */
 const LAST_YEAR = { [AS_OF]: String(Date.UTC(YEAR - 1, 11, 31, 23, 50) - Date.now()) }
 const recorded = (email: string, state: string, by: string, how: string | null = null) =>
   query(`insert into members_dues (tenant, sub, year, nth, state, amount, thousandths, currency, day, how, recorded_by) values ('localhost', $1, $2, 1, $3, '$20', 20000, 'USD', current_date, $4, $5)`, [email, YEAR, state, how, by])
-const somebody = async (browser: Browser, email: string, options: BrowserContextOptions = {}) => {
-  const page = await (await browser.newContext({ baseURL: GARDEN, ...options })).newPage()
-  await signIn(page, email)
-  return page
-}
 const sections = (page: Page) => page.locator('main')
 /** Not a word of what the garden owes the land trust that it has its land from: see e2e/land-trust. */
 const LICENSE = /licen[sc]e|land trust|\$100/i
@@ -522,96 +493,39 @@ test.describe('dues', () => {
   })
 })
 
-test.describe('status and roles', () => {
+test.describe('status and committees', () => {
   for (const javaScriptEnabled of [true, false])
     test(`are changed with a reason, which the member reads, ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, async ({ browser }) => {
       const [ana, officer] = [uniqueEmail('changes'), uniqueEmail('changer')]
-      add(ana, 'Gardener')
+      add(ana, 'Gardener', 'Tool Committee')
       add(officer, 'Officer')
       const page = await somebody(browser, officer, { javaScriptEnabled })
-      await page.goto(`/list/${await idOf(ana)}`)
+      const id = await idOf(ana)
+      await page.goto(`/list/${id}`)
       await expect(page.getByText('Nothing has changed yet.')).toBeVisible()
-      await page.getByRole('link', { name: 'Change Status or Roles' }).click()
+      await page.getByRole('link', { name: 'Change Status or Committees' }).click()
+      const committee = (name: string) => page.getByRole('checkbox', { name }).filter({ visible: true })
+      await expect(committee('Tool Committee')).toBeChecked()
       await page.getByRole('radio', { name: /^Lapsed/ }).first().click()
-      await page.getByRole('checkbox', { name: 'Gardener' }).first().click()
-      await page.getByLabel('Another role').fill('Keeper of bees')
+      await committee('Tool Committee').click()
+      await committee('Compost Committee').click()
       await page.getByRole('button', { name: 'Save the Change' }).click()
       await expect(page.getByText('Write why. They read it.').first()).toBeVisible()
-      await expect(page.getByLabel('Another role')).toHaveValue('Keeper of bees')
-      // What the documents name is there to pick, with what it lets somebody do.
-      await expect(page.getByRole('checkbox', { name: 'Treasurer' }).filter({ visible: true })).toHaveAccessibleDescription('Keeps the record of dues')
+      await expect(committee('Compost Committee')).toBeChecked()
+      await expect(committee('Tool Committee')).not.toBeChecked()
       await page.getByLabel('Why?').fill('As we agreed in May')
       await page.getByRole('button', { name: 'Save the Change' }).click()
-      await expect(page).toHaveURL(new RegExp(`/list/${await idOf(ana)}$`))
+      await expect(page).toHaveURL(new RegExp(`/list/${id}$`))
       await expect(page.getByText('As we agreed in May')).toBeVisible()
-      expect((await query('select status, roles from members_members where sub = $1', [ana]))[0]).toEqual({ status: 'lapsed', roles: ['Keeper of bees'] })
+      // What they are besides is not in the form, and stays.
+      expect((await query('select status, roles from members_members where sub = $1', [ana]))[0]).toEqual({ status: 'lapsed', roles: ['Gardener', 'Compost Committee'] })
 
       const mine = await somebody(browser, ana, { javaScriptEnabled })
       await mine.goto('/')
       await mine.getByRole('link', { name: 'See Your Status' }).click()
-      await expect(sections(mine)).toContainText('No longer: Gardener')
-      await expect(sections(mine)).toContainText('New role: Keeper of bees')
+      await expect(sections(mine)).toContainText('No longer: Tool Committee')
+      await expect(sections(mine)).toContainText('New role: Compost Committee')
       await expect(sections(mine)).toContainText(`${nameOf(officer)}, `)
-    })
-
-  for (const javaScriptEnabled of [true, false])
-    test(`are given knowing what they bring, and only as they can be read, ${javaScriptEnabled ? 'with' : 'without'} JavaScript`, async ({ browser }) => {
-      const [ana, officer] = [uniqueEmail('given'), uniqueEmail('gives')]
-      add(ana)
-      add(officer, 'Officer')
-      const page = await somebody(browser, officer, { javaScriptEnabled })
-      const id = await idOf(ana)
-      const roles = async () => (await query('select roles from members_members where sub = $1', [ana]))[0].roles
-      // The page anew each time: what is said of the one before is over with it.
-      const write = async (another: string, why = 'As voted') => {
-        await page.goto(`/status/member/${id}`)
-        await page.getByLabel('Why?').fill(why)
-        await page.getByLabel('Another role').fill(another)
-        await page.getByRole('button', { name: 'Save the Change' }).click()
-      }
-      // A letter of another alphabet, that looks like one of this: “Treasurer” with a Cyrillic “е”.
-      for (const unclear of ['Tr\u0435asurer', 'Bee\u200bkeeper']) {
-        await write(unclear)
-        await expect(page.getByText("A letter here can't be seen").first()).toBeVisible()
-        await expect(page.getByLabel('Another role')).toHaveValue(unclear)
-      }
-      // One that lets whoever has it do something is said so, before it is given.
-      const said = page.getByRole('alert').filter({ hasText: 'What you wrote lets them do more here' })
-      await write('Officer')
-      await expect(said).toContainText('Officer: Lets new members in')
-      expect(await roles()).toEqual([])
-      await expect(page.getByLabel('Why?')).toHaveValue('As voted')
-      await page.getByRole('button', { name: 'Save the Change' }).click()
-      await expect(page).toHaveURL(`/list/${id}`)
-      expect(await roles()).toEqual(['Officer'])
-
-      // One that was picked lets them do more by now than was said beside it as the page was drawn.
-      await query(`update members_members set roles = '[]' where sub = $1`, [ana])
-      const pick = async (noted?: string) => {
-        await page.goto(`/status/member/${id}`)
-        if (noted !== undefined) await page.locator('input[name=noted]').evaluate((box, value) => ((box as HTMLInputElement).value = value), noted)
-        await page.getByLabel('Why?').fill('As voted')
-        await page.getByRole('checkbox', { name: 'Treasurer' }).filter({ visible: true }).first().click()
-        await page.getByRole('button', { name: 'Save the Change' }).click()
-      }
-      await pick('[["treasurer"]]')
-      await expect(said).toContainText('Treasurer: Keeps the record of dues')
-      expect(await roles()).toEqual([])
-      await page.getByRole('button', { name: 'Save the Change' }).click()
-      await expect(page).toHaveURL(`/list/${id}`)
-      expect(await roles()).toEqual(['Treasurer'])
-      // And as it was said, it is given without being asked about.
-      await query(`update members_members set roles = '[]' where sub = $1`, [ana])
-      await pick()
-      await expect(page).toHaveURL(`/list/${id}`)
-      expect(await roles()).toEqual(['Treasurer'])
-
-      // As many as there can be, and one more.
-      const twelve = Array.from({ length: 12 }, (_, at) => `Gardener ${at + 1}`)
-      await query('update members_members set roles = $2 where sub = $1', [ana, JSON.stringify(twelve)])
-      await write('Keeper of bees', 'One more')
-      await expect(page.getByText('A member can have 12 roles at most. Take one away first.').first()).toBeVisible()
-      expect(await roles()).toEqual(twelve)
     })
 
   test('are nobody’s own to change, whatever is sent', async ({ browser }) => {
@@ -623,13 +537,13 @@ test.describe('status and roles', () => {
     const [id, own] = [await idOf(ana), await idOf(officer)]
     const page = await somebody(browser, officer, { javaScriptEnabled: false })
     await page.goto(`/status/member/${own}`)
-    await expect(page.getByText('Nobody changes their own status or roles.')).toBeVisible()
+    await expect(page.getByText('Nobody changes their own status.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Save the Change' })).toHaveCount(0)
     await page.goto('/status')
-    await expect(page.getByText('Nobody changes their own status or roles.')).toBeVisible()
+    await expect(page.getByText('Nobody changes their own status.')).toBeVisible()
     // The form for somebody else, once whoever it is from may not let people in any more.
     await page.goto(`/status/member/${id}`)
-    await page.getByLabel('Another role').fill('Officer')
+    await page.getByRole('checkbox', { name: 'Tool Committee' }).filter({ visible: true }).click()
     await page.getByLabel('Why?').fill('For a friend')
     await query(`update members_members set roles = '[]' where sub = $1`, [officer])
     await page.getByRole('button', { name: 'Save the Change' }).click()

@@ -66,6 +66,21 @@ export interface Messages {
     name: string
   }>
   /**
+   * Over the list, where somebody saved what they had done, or turned them down, and they were a member by then.
+   * Variables:
+   *   $name (String) - Who.
+   *
+   * ```ftl
+   * accepted = { $name } is a member already: a meeting accepted them, or somebody else did.
+   * ```
+   */
+  Accepted: Message<{
+    /**
+     * Who.
+     */
+    name: string
+  }>
+  /**
    * Over the list, once somebody was turned down.
    * Variables:
    *   $name (String) - Who.
@@ -122,6 +137,12 @@ export interface Messages {
    * ```
    */
   NotKnownYet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * number-unread = Enter a number, such as 2 or 1.5.
+   * ```
+   */
+  NumberUnread: Message<Record<never, never>>
   /**
    * ```ftl
    * save = Save

@@ -32,17 +32,17 @@ your-services = Twoje usługi
 
 ## Signing in
 
-welcome = Witamy
-welcome-lede = Zaloguj się, żeby zobaczyć swoje członkostwo i profil.
-welcome-referred-lede = Ktoś ze społeczności zaprasza Cię do dołączenia. Zaloguj się i sprawdź, co jest do tego potrzebne.
 sign-in = Zaloguj się
+not-signed-in = Nie jesteś w systemie
+try-again = Spróbuj ponownie
 
 ## What went wrong, above the page
 
 error-title = Nie udało się.
 error-access-denied = Logowanie zostało anulowane.
-error-expired = Trwało to zbyt długo albo zakończyło się w innej karcie. Zacznij od nowa.
-error-sign-in-failed = Nie udało się zalogować. Spróbuj ponownie.
+error-expired = Logowanie trwało zbyt długo.
+error-not-kept = Twoja przeglądarka nie zapamiętała logowania. Zezwól tej stronie na pliki cookie albo otwórz ją w innej przeglądarce.
+error-sign-in-failed = Nie udało się zalogować.
 error-ended-meanwhile = Twoja sesja została zakończona w trakcie logowania. Zaloguj się ponownie.
 error-referral-unavailable = Ten link z zaproszeniem został już użyty albo wygasł. Poproś o nowy.
 error-kept-for-later = To, co zostało wpisane, jest zapisane. Teraz nie można dołączyć: złóż wniosek ponownie później.
@@ -88,6 +88,7 @@ ask-to-join-note = Potem ktoś z organizacji omówi z Tobą te punkty i zaznaczy
 asked-to-join = Prośba o przyjęcie wysłana { $day }.
 asked-to-join-note = Ktoś z organizacji na bieżąco zaznacza, co jest już zrobione. Gdy zrobione będzie wszystko, dołączysz do społeczności.
 who-to-ask = Kogo zapytać: { $who }.
+nobody-can-note = Nikt tutaj nie może teraz zaznaczyć, co jest zrobione. Prośba czeka, aż ktoś będzie mógł.
 add-referral = Dodaj to zaproszenie
 withdraw-request = Wycofaj prośbę
 turned-down = Prośba o przyjęcie została odrzucona { $day }.
@@ -300,7 +301,21 @@ people-not-here = { $waiting ->
     [many] { $waiting } zaproszonych osób jeszcze się nie zalogowało.
    *[other] { $waiting } zaproszonej osoby jeszcze się nie zalogowało.
 }
+people-without-position = { $people ->
+    [one] Jedna osoba nie ma jeszcze nadanej funkcji.
+    [few] { $people } osoby nie mają jeszcze nadanej funkcji.
+    [many] { $people } osób nie ma jeszcze nadanej funkcji.
+   *[other] { $people } osoby nie ma jeszcze nadanej funkcji.
+}
+to-give = Funkcje do nadania
 see-who = Zobacz kto
+when-free = Kiedy masz czas
+when-free-lede = Podaj raz, kiedy zwykle możesz przyjść, a spotkania i dni pracy będą mogły się odbywać wtedy, gdy może najwięcej osób.
+when-free-seen = Nikt nie widzi, co tu podajesz. Kto planuje spotkanie lub dzień pracy, dowiaduje się tylko, ile osób może przyjść o danej porze, i to dopiero wtedy, gdy odpowiedziały trzy z nich.
+when-free-on-hold = Dopóki Twoje członkostwo jest wstrzymane, nie wliczamy Cię.
+when-free-old = Czy nadal masz czas w podanych porach?
+look-it-over = Sprawdź to
+say-when-free = Podaj, kiedy masz czas
 fill-in-application = Wypełnij wniosek
 go-on-with-application = Wypełniaj dalej wniosek
 fill-in-application-note = W ten sposób prosisz o przyjęcie. Możesz przerwać i dokończyć później.
@@ -439,25 +454,41 @@ name = Imię i nazwisko
 day-unread = Podaj dzień jeszcze raz.
 day-long-ago = Podaj dzień z { $year } r. lub późniejszy.
 day-future = Ten dzień jeszcze nie nadszedł. Podaj dzisiejszy lub wcześniejszy.
+address-unread = Podaj pełny adres e-mail, na przykład ana@example.com.
 unchecked = Nie można teraz sprawdzić, o co prosi Twoja organizacja. Spróbuj później.
 no-reason = Według dokumentów: nie. Powodu nie podają.
 not-kept = Też potrzebne, ale nie zapisujemy tego tutaj
 so-far = { $done } z { $needed }
 other-years = Inne lata
-change-status = Zmień status lub role
-others-can = Nikt nie zmienia własnego statusu ani ról. Twoje może zmienić { $names }.
-nobody-else-can = Nikt nie zmienia własnego statusu ani ról, a nowych członków możesz tu przyjmować tylko Ty. Aby z tego zrezygnować, najpierw daj komuś innemu rolę, która na to pozwala.
+change-status = Zmień status lub komitety
+others-can = Nikt nie zmienia własnego statusu. Twój może zmienić { $names }.
+nobody-else-can = Nikt nie zmienia własnego statusu, a nowych członków możesz tu przyjmować tylko Ty. Zanim z tego zrezygnujesz, ktoś inny musi mieć funkcję albo należeć do komitetu, który na to pozwala.
+positions = Funkcje
+position-since = Od { $day }
+position-until = Kadencja kończy się { $day }
+position-over = Kadencja skończyła się { $day }
+no-positions = Na razie żadnej funkcji.
+positions-note = Funkcje nadaje się na kontach Twojej organizacji albo postanawia o nich zebranie.
+see-positions = Zobacz funkcje
+decided-at = Postanowiono na: { $meeting }
 good-standing = Członek w dobrej sytuacji
 good-standing-note = Czego dokumenty organizacji wymagają od członka w dobrej sytuacji. Nic nie zmienia się samo.
 what-changed = Co się zmieniło
 no-changes-yet = Nic się jeszcze nie zmieniło.
 status-was = Status wcześniej:
 status-now = Status teraz:
+became-a-member = Początek członkostwa
+until-day = Do { $day }
+suspension-was = Zawieszenie trwało od { $from } do { $until } i już się skończyło.
 roles-added = Nowa rola: { $roles }
 roles-taken = Już nie: { $roles }
 changed-by = { $name }, { $day }
 changed-by-operator = Osoba prowadząca tę usługę, { $day }
 changed-by-list = Z listy, od której zaczęła organizacja, { $day }
+changed-in-accounts = Na kontach Twojej organizacji, { $day }
+changed-by-documents = Nie ma go już w dokumentach Twojej organizacji, { $day }
+changed-by-you = Ty, { $day }
+changed-by-member = Ta osoba, { $day }
 
 home = Strona główna
 dues-asks = { $asking ->
@@ -535,3 +566,12 @@ on-computer = Komputer
 on-computer-how = W Chrome lub Edge naciśnij przycisk instalacji na końcu paska adresu. W Safari na Macu otwórz menu Plik i wybierz „Dodaj do Docka”.
 install = Zainstaluj
 installed = Gotowe. Jest teraz wśród Twoich aplikacji.
+committees = Komitety
+committees-lede = Co robi każdy komitet i kto do niego należy.
+committee-asks = { $asking ->
+    [one] { $asking } osoba prosi o przyjęcie do komitetu.
+    [few] { $asking } osoby proszą o przyjęcie do komitetu.
+    [many] { $asking } osób prosi o przyjęcie do komitetu.
+   *[other] { $asking } osoby prosi o przyjęcie do komitetu.
+}
+committee-asks-name = { $name } prosi o przyjęcie do komitetu: { $committee }.

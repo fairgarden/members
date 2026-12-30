@@ -23,6 +23,12 @@ import styles from './dues.module.css'
 const NOTHING: TypedDues = { for: [], state: '', amount: '', day: '', how: '' }
 const BOXES = ['for', 'state', 'amount', 'day', 'how'] as const satisfies DuesBox[]
 
+/** The first box to look at again; where an amount can be read in more than one way, the question which it is. */
+const firstIn = ({ error, wrong }: DuesFormState) => {
+  const box = error === 'wrong' ? BOXES.find((one) => wrong?.[one]) : undefined
+  return box === 'amount' && wrong?.amount === 'unsure' ? 'meant' : box
+}
+
 /** Record how a member's dues stand in a year, as whoever keeps that. */
 export function RecordForm({ action, name, year, locale, whose, last, parts, drawn, signIn, again }: { action: (state: DuesFormState, form: FormData) => Promise<DuesFormState>; /** What tells it from the form of another member, or year. */ name: string; year: number; locale: string; whose: string | null; /** What is recorded now. */ last: TypedDues; /** The months it can be for, where they pay in parts, each with how it stands or what it comes to. */ parts: readonly { month: number; name: string; isSettled: boolean; isPaid: boolean; note: ReactNode }[]; drawn: number; signIn: string; again: string }) {
   const { state, came, isFirst, submit, onSubmit, pending } = useSending<DuesFormState>(action, { prepare: (form) => form.set('now', clockHere()) })
@@ -50,11 +56,14 @@ export function RecordForm({ action, name, year, locale, whose, last, parts, dra
   // The same from one drawing to the next, or what is said of a box comes back as somebody types in it.
   const errors = useMemo(() => (ofAmount || wrongDay || ofHow ? { ...(ofAmount ? { amount: ofAmount } : {}), ...(wrongDay ? { day: wrongDay } : {}), ...(ofHow ? { how: ofHow } : {}) } : undefined), [ofAmount, wrongDay, ofHow])
   const told = useRef(came.at)
+  const at = firstIn(state)
   useEffect(() => {
     if (state.at === undefined || told.current === state.at) return undefined
     told.current = state.at
-    return state.error === 'wrong' ? goToBox(form.current, BOXES.map((box) => (box === 'amount' && state.wrong?.amount === 'unsure' ? 'meant' : box)).find((box) => state.wrong?.[box === 'meant' ? 'amount' : box])) : undefined
-  }, [state, form])
+    return goToBox(form.current, at)
+  }, [state, at, form])
+  // Without JavaScript the page is drawn anew, and opens there.
+  const opensAt = isFirst ? at : undefined
   // An amount that can be read in more than one way: which it is, they say themselves, or write it another way.
   const unsure = wrong?.amount === 'unsure' ? state.readings : undefined
   const meant = unsure ? <LocaleDues.HowIsItMeant /> : undefined
@@ -79,7 +88,7 @@ export function RecordForm({ action, name, year, locale, whose, last, parts, dra
       <input type="hidden" name="drawn" value={read.year === year ? read.nth : drawn} autoComplete="off" />
       <Fragment key={taken}>
         {parts.length > 0 ? (
-          <Choices id="dues-for" name="for" kind="several" laid="many" asks={<LocaleDues.WhatFor />} needs={ofMonths} chosen={begins.for} choices={[...months(open), { value: 'year', label: <LocaleDues.WholeYear /> }]} />
+          <Choices id="dues-for" name="for" kind="several" laid="many" asks={<LocaleDues.WhatFor />} needs={ofMonths} opens={opensAt === 'for'} chosen={begins.for} choices={[...months(open), { value: 'year', label: <LocaleDues.WholeYear /> }]} />
         ) : null}
         {settledParts.length > 0 ? (
           <Folded name={settledParts.every(({ isPaid }) => isPaid) ? <LocaleDues.AlreadyPaid count={settledParts.length} /> : <LocaleDues.AlreadySettled count={settledParts.length} />} isOpen={settledParts.some(({ month }) => begins.for.includes(String(month)))}>
@@ -92,6 +101,7 @@ export function RecordForm({ action, name, year, locale, whose, last, parts, dra
           kind="one"
           asks={<LocaleDues.HowItStands />}
           needs={ofState}
+          opens={opensAt === 'state'}
           chosen={[begins.state]}
           choices={[
             { value: 'paid', label: <Locale.DuesPaid /> },
@@ -104,7 +114,7 @@ export function RecordForm({ action, name, year, locale, whose, last, parts, dra
         <div className={styles.pair}>
           <Field name="amount">
             <FieldLabel>{much}</FieldLabel>
-            <Input defaultValue={begins.amount} autoComplete="off" />
+            <Input defaultValue={begins.amount} autoComplete="off" autoFocus={opensAt === 'amount'} />
             <FieldDescription>
               <LocaleDues.HowMuchNote />
             </FieldDescription>
@@ -114,16 +124,16 @@ export function RecordForm({ action, name, year, locale, whose, last, parts, dra
             <FieldLabel>
               <LocaleDues.DayPaid />
             </FieldLabel>
-            <Input type="date" defaultValue={begins.day} />
+            <Input type="date" defaultValue={begins.day} autoFocus={opensAt === 'day'} />
             <FieldError />
           </Field>
         </div>
         {unsure ? (
-          <Choices key={state.at} id="dues-meant" name="meant" kind="one" asks={<LocaleDues.HowIsItMeant />} chosen={[]} choices={[...unsure.map(({ value, says }) => ({ value, label: <bdi>{says}</bdi> })), { value: asWords(state.typed?.amount.trim() ?? ''), label: <LocaleDues.AsWords words={state.typed?.amount ?? ''} /> }]} />
+          <Choices key={state.at} id="dues-meant" name="meant" kind="one" asks={<LocaleDues.HowIsItMeant />} opens={opensAt === 'meant'} chosen={[]} choices={[...unsure.map(({ value, says }) => ({ value, label: <bdi>{says}</bdi> })), { value: asWords(state.typed?.amount.trim() ?? ''), label: <LocaleDues.AsWords words={state.typed?.amount ?? ''} /> }]} />
         ) : null}
         <Field name="how">
           <FieldLabel>{how}</FieldLabel>
-          <Input defaultValue={begins.how} autoComplete="off" />
+          <Input defaultValue={begins.how} autoComplete="off" autoFocus={opensAt === 'how'} />
           <FieldDescription>
             <LocaleDues.HowPaidNote />
           </FieldDescription>

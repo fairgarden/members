@@ -9,9 +9,10 @@ Every environment variable the members service reads.
 | `FG_BRAND_DIR` | Read when building, with `FG_TENANT`: the folder with the site's name and logos, or `none` to ask the id service for them. Without it, the `brand/` beside this app, or at the root of the distribution it is in. |
 | `FG_ID_NAME` | Read when building, with a `brand/`: a name for the site to go before the one in it. Set it to the same for members as for the id service, or each shows its own. |
 | `FG_MEMBERS_PROCEDURE_URL` | The procedure service that says [what is adopted](/overview/policy#what-is-adopted-since). Mounted beside it in a monolith, worked out. Without one, members goes by the policy it was deployed with. `{tenant}` stands for each site's hostname. |
+| `FG_MEMBERS_SERVICE_<NAME>_URL` | Where another service of the site is, so that it can ask [when members are free and who sits on what](/overview/availability#which-services-may-ask), and say what a meeting decided of [a committee](/overview/committees#what-a-meeting-decides-of-a-committee) or of [a member](/overview/meetings): `FG_MEMBERS_SERVICE_MEETINGS_URL` for meetings. Mounted beside it in a monolith, worked out. `{tenant}` stands for each site's hostname. |
 | `FG_MEMBERS_CLIENT_ID` | As enrolled at the id service. Default `members`. |
 | `FG_MEMBERS_SECRET` | Encrypts the session cookie, and the [keys](/overview/signing-in#its-keys) members signs in to the id service with. Required anywhere but localhost. Rotated, it is `FG_MEMBERS_SECRET_A` to `_C`, with `FG_MEMBERS_ROTATION` naming the one that encrypts; all of them decrypt. |
-| `FG_OPERATOR_TOKEN` | Has the service [replace its keys](/overview/signing-in#its-keys), or [give somebody a role](/overview/membership#the-first-officer), once, for whoever sends it. A secret: `pnpm dist env operator-token` sets one nobody can read back. |
+| `FG_OPERATOR_TOKEN` | Has the service [replace its keys](/overview/signing-in#its-keys), once, for whoever sends it. A secret: `pnpm dist env operator-token` sets one nobody can read back. |
 | `FG_MEMBERS_DATABASE_URL` | Any Postgres; `DATABASE_URL`, then `POSTGRES_URL`, when not set. |
 | `FG_MEMBERS_DATA_DIR` | The embedded database. Default `.data/members`. |
 | `FG_MEMBERS_EMBEDDED_DATABASE_PORT` | Default 54320. |

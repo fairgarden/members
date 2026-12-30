@@ -36,7 +36,7 @@ export const useWrongs = (what: string) => {
 /** The boxes that say when it was and how long. What is wrong with one of them can be put right in another: an earlier start, say. */
 const WHEN: readonly string[] = ['hours', 'minutes', 'day', 'start'] satisfies Box[]
 
-/** What is still said of the boxes once somebody typed in one of them: nothing of that one, nor of those it can put right. The Form sends nothing while anything is said of any. */
+/** What is still said of the boxes once somebody typed in one of them: nothing of that one, nor of those it can put right. */
 export const saidAfter = <Said extends Partial<Record<Box, string>> | undefined>(said: Said, box: string): Said => {
   const over = WHEN.includes(box) ? WHEN : [box]
   return said && Object.keys(said).some((one) => over.includes(one)) ? (Object.fromEntries(Object.entries(said).filter(([one]) => !over.includes(one))) as Said) : said

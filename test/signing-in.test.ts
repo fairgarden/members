@@ -18,6 +18,7 @@ let jar = new Map<string, string>()
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+    getAll: () => [...jar].map(([name, value]) => ({ name, value })),
     set: (name: string, value: string) => void jar.set(name, value),
     delete: ({ name }: { name: string }) => void jar.delete(name),
   }),
@@ -59,13 +60,18 @@ const browser = (cookies = new Map<string, string>()) => {
   }
   const self = {
     cookies,
-    open: (path: string) => by(() => ask(`${URL_HERE}${path}`)),
-    /** Off to the id service; and what brings them back from there. */
+    open: (path: string, headers?: Record<string, string>) => by(() => ask(`${URL_HERE}${path}`, { headers })),
+    /** Off to the id service; and what brings them back from there. To sign in, once nobody is signed in here any more. */
     leave: async (says: Says, from = '/auth/login?returnTo=/') => {
+      if (from.startsWith('/auth/login')) for (const name of ['fg_members_session', 'fg_members_came']) cookies.delete(name)
       const back = id.letIn((await self.open(from)).headers.get('location')!, says)
       return async () => (await self.open(`/auth/callback?${back}`)).headers.get('location')
     },
     signIn: async (says: Says, from?: string) => (await self.leave(says, from))(),
+    /** The same by the button on the page that says it did not work. */
+    tryAgain: async (says: Says) => self.signIn(says, toSignIn((await self.kept()) ?? '/')),
+    /** The page they were on or on the way to. */
+    kept: () => by(async () => (await import('@fairgarden/members/lib/session')).wantedPage(site())),
     signOut: () => by(() => ask(`${URL_HERE}/auth/logout`, { method: 'POST' })),
     /** That they met whoever has this username, as the page at that address posts it. */
     met: (address: string) => by(() => ask(`${URL_HERE}/auth/met`, { method: 'POST', body: new URLSearchParams({ address, locale: 'en' }) })),
@@ -89,6 +95,9 @@ const join = (sub: string, status: 'active' | 'probationary' = 'active') => memb
 const rowsOf = async (table: string, sub: string) => (await database.pool.query(`select * from ${table} where tenant = $1 and sub = $2`, [TENANT, sub])).rows
 const memberIs = async (sub: string) => (await members.findMember(TENANT, sub))!
 const ended = `${URL_HERE}/?error=ended_meanwhile`
+const toSignIn = (page: string) => `/auth/login?${new URLSearchParams({ returnTo: page })}`
+/** Where an answer sends somebody. */
+const where = async (answer: Promise<Response>) => (await answer).headers.get('location')
 /** What a log has of this. */
 const inWords = (logged: unknown[]) => logged.map((one) => inspect(one, { depth: 9 })).join('\n')
 /** Without one of its tables. */
@@ -116,6 +125,96 @@ afterEach(async () => {
 })
 afterAll(() => vi.unstubAllEnvs())
 
+describe('somebody who is not signed in', () => {
+  it('is sent to the id service, from a page they open and from nothing else', async () => {
+    const here = browser()
+    const answer = await here.open(toSignIn('/list?page=3'), { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' })
+    expect([answer.status, new URL(answer.headers.get('location')!).pathname]).toEqual([303, `/${TENANT}/auth`])
+    const other = browser()
+    const fetched = await other.open(toSignIn('/list'), { 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' })
+    expect([fetched.status, fetched.headers.get('location'), other.cookies.size]).toEqual([204, null, 0])
+  })
+
+  it('comes back to that very page', async () => {
+    const here = browser()
+    expect(await here.signIn(somebody('eli'), toSignIn('/list?page=3'))).toBe(`${URL_HERE}/list?page=3`)
+    expect(await here.signIn(somebody('eli'), toSignIn('/?referral=abc'))).toBe(`${URL_HERE}/?referral=abc`)
+    // Whoever is in already can have it looked at again who they are, a moment later too.
+    expect(await where(here.open(toSignIn('/hours')))).toContain('/auth?')
+  })
+
+  it('signs in from several tabs at once, each to its own page', async () => {
+    const here = browser()
+    const [one, two, three] = [await here.leave(somebody('eli'), toSignIn('/list')), await here.leave(somebody('eli'), toSignIn('/hours')), await here.leave(somebody('eli'), toSignIn('/dues'))]
+    expect(await two()).toBe(`${URL_HERE}/hours`)
+    // One whose own cookie is gone is in all the same by now, and says nothing of it.
+    const names = [...here.cookies.keys()].filter((name) => name.startsWith('fg_members_flow_')).sort()
+    here.cookies.delete(names[0])
+    expect(await one()).toBe(`${URL_HERE}/list`)
+    expect(await three()).toBe(`${URL_HERE}/dues`)
+    expect(await here.isIn()).toBe(true)
+  })
+
+  it('is not sent round and round where the browser keeps no session, and can try again', async () => {
+    const here = browser()
+    await here.signIn(somebody('eli'), toSignIn('/list'))
+    here.cookies.delete('fg_members_session')
+    expect(await where(here.open(toSignIn('/list')))).toBe(`${URL_HERE}/?error=not_kept`)
+    expect(await here.tryAgain(somebody('eli'))).toBe(`${URL_HERE}/list`)
+    // Signing out is no such thing: they may be somebody else a moment later.
+    await here.signOut()
+    expect(await where(here.open(toSignIn('/list')))).toContain('/auth?')
+  })
+
+  it('is told so where a session was over as it began', async () => {
+    const here = browser()
+    await here.signIn(somebody('eli', { iat: seconds() - 9 }), toSignIn('/list'))
+    await tell({ kind: 'sessions-ended', sub: 'eli', at: new Date() })
+    expect(await where(here.open(toSignIn('/list')))).toBe(ended)
+  })
+
+  it('is told why it did not work, and the page they were after is kept', async () => {
+    const page = '/profile#from-account'
+    const begin = async (to = page) => {
+      const here = browser()
+      const back = id.letIn((await where(here.open(toSignIn(to))))!, somebody('eli'))
+      return { here, state: back.get('state')! }
+    }
+    const cancelled = await begin()
+    expect(await where(cancelled.here.open(`/auth/callback?${new URLSearchParams({ error: 'access_denied', state: cancelled.state })}`))).toBe(`${URL_HERE}/?error=access_denied`)
+    expect(await cancelled.here.kept()).toBe(page)
+
+    // Whoever was asked to join is still by that member, in the address as well: a browser that keeps nothing has only that.
+    const referred = await begin('/?referral=abc')
+    expect(await where(referred.here.open(`/auth/callback?${new URLSearchParams({ error: 'access_denied', state: referred.state })}`))).toBe(`${URL_HERE}/?referral=abc&error=access_denied`)
+
+    // A browser that keeps no cookies at all, and one that somebody left open over lunch.
+    const none = await begin()
+    none.here.cookies.clear()
+    expect(await where(none.here.open(`/auth/callback?${new URLSearchParams({ code: 'any', state: none.state })}`))).toBe(`${URL_HERE}/?error=not_kept`)
+    const late = await begin()
+    late.here.cookies.clear()
+    vi.useFakeTimers({ now: Date.now() + 11 * 60_000, toFake: ['Date'] })
+    expect(await where(late.here.open(`/auth/callback?${new URLSearchParams({ code: 'any', state: late.state })}`))).toBe(`${URL_HERE}/?error=expired`)
+    expect(await late.here.kept()).toBe(page)
+  })
+
+  it('is told so where the id service cannot be reached', async () => {
+    const here = browser()
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    id.down = true
+    try {
+      expect(await where(here.open(toSignIn('/list')))).toBe(`${URL_HERE}/?error=unreachable`)
+    } finally {
+      id.down = false
+    }
+    expect([...here.cookies.keys()]).toEqual(['fg_members_wanted'])
+    expect(inWords(logged.mock.calls.flat())).toContain('could not be asked to sign somebody in')
+    expect(await here.tryAgain(somebody('lea'))).toBe(`${URL_HERE}/list`)
+    expect(here.cookies.has('fg_members_wanted')).toBe(false)
+  })
+})
+
 describe('signing out', () => {
   it('ends a copy of the cookie as well, and no other session of theirs', async () => {
     const [here, elsewhere] = [browser(), browser()]
@@ -125,9 +224,11 @@ describe('signing out', () => {
     const copy = browser(new Map(here.cookies))
     expect(await copy.known()).toMatchObject({ session: { sub: 'ana' }, member: { sub: 'ana' } })
 
-    expect((await here.signOut()).headers.get('location')).toContain('/session/end?')
+    // Where they stay: it says so, and nothing sends them on from there.
+    const out = new URL((await where(here.signOut()))!)
+    expect([out.pathname, out.searchParams.has('id_token_hint'), out.searchParams.has('post_logout_redirect_uri')]).toEqual([`/${TENANT}/session/end`, true, false])
     expect(here.cookies.has('fg_members_session')).toBe(false)
-    expect([await copy.known(), await elsewhere.isIn()]).toEqual([{}, true])
+    expect([await copy.known(), await elsewhere.isIn()]).toEqual([{ over: true }, true])
     // Nor is it anybody's at any other door: to choose what to show, or to say whom they met.
     expect((await copy.open('/auth/show')).headers.get('location')).toBe(`${URL_HERE}/profile#from-account`)
     await join('mia')
@@ -143,7 +244,7 @@ describe('signing out', () => {
     expect(await copy.known()).toMatchObject({ session: { sub: 'gus' } })
     expect((await copy.known()).member).toBeUndefined()
     await here.signOut()
-    expect(await copy.known()).toEqual({})
+    expect(await copy.known()).toEqual({ over: true })
   })
 
   it('signs this browser out where the list cannot be written, and says so in the log with nothing of whose it is', async () => {
@@ -170,7 +271,7 @@ describe('signing out', () => {
     } finally {
       id.down = false
     }
-    expect([here.cookies.has('fg_members_session'), await copy.known()]).toEqual([false, {}])
+    expect([here.cookies.has('fg_members_session'), await copy.known()]).toEqual([false, { over: true }])
   })
 })
 
@@ -181,7 +282,7 @@ describe('the id service saying that sessions are over', () => {
     await one.signIn(somebody('bea', { iat: seconds() - 60 }))
     await two.signIn(somebody('bea', { iat: seconds() - 30 }))
     await tell({ kind: 'sessions-ended', sub: 'bea', at: later(-20) })
-    expect([await one.known(), await two.known()]).toEqual([{}, {}])
+    expect([await one.known(), await two.known()]).toEqual([{ over: true }, { over: true }])
     // What they are to the organization has not changed by that.
     expect(await memberIs('bea')).toMatchObject({ status: 'active', nickname: 'bea' })
 
@@ -200,7 +301,7 @@ describe('the id service saying that sessions are over', () => {
     await other.signIn(somebody('cas', { sid: 'second', iat: seconds() - 2 }))
     await unsaid.signIn(somebody('cas', { iat: seconds() - 1 }))
     await tell({ kind: 'sign-in-ended', sub: 'cas', at: new Date(), sid: 'first' })
-    expect(await Promise.all([one, same].map((each) => each.known()))).toEqual([{}, {}])
+    expect(await Promise.all([one, same].map((each) => each.known()))).toEqual([{ over: true }, { over: true }])
     expect([await other.isIn(), await unsaid.isIn()]).toEqual([true, true])
   })
 
@@ -215,9 +316,7 @@ describe('the id service saying that sessions are over', () => {
     expect([...here.cookies.keys()]).toEqual(['fg_members_wanted'])
     // Nothing that sign-in told is kept, either.
     expect(await rowsOf('members_people', 'dee')).toEqual([])
-    const { wantedPage } = await import('@fairgarden/members/lib/session')
-    jar = here.cookies
-    expect(await wantedPage(site())).toBe('/hours')
+    expect(await here.kept()).toBe('/hours')
     // Nothing is in the way of signing in anew.
     await database.pool.query("update members_revocations set before = before - interval '10 seconds'")
     expect(await here.signIn(somebody('dee', { sid: 'dee-again' }), '/auth/login?returnTo=/hours')).toBe(`${URL_HERE}/hours`)
@@ -231,8 +330,7 @@ describe('the id service saying that sessions are over', () => {
     const back = id.letIn(logged, somebody('nat', { iat: seconds() - 2 }))
     id.meanwhile = () => tell({ kind: 'sessions-ended', sub: 'nat', at: new Date() })
     expect((await here.open(`/auth/callback?${back}`)).headers.get('location')).toBe(ended)
-    jar = here.cookies
-    expect(await (await import('@fairgarden/members/lib/session')).wantedPage(site())).toBe('/mia')
+    expect(await here.kept()).toBe('/mia')
     expect(await rowsOf('members_meetings', 'nat')).toEqual([])
   })
 
@@ -244,6 +342,11 @@ describe('the id service saying that sessions are over', () => {
     id.meanwhile = () => tell({ kind: 'sessions-ended', sub: 'eve', at: new Date() })
     expect(await back()).toBe(`${URL_HERE}/?error=session_ended`)
     expect(await memberIs('eve')).toMatchObject({ shownEmail: null })
+    // Nor is anybody signed in by calling that off.
+    await here.signIn(somebody('eve', { iat: seconds() + 9 }))
+    const state = new URL((await where(here.open('/auth/show')))!).searchParams.get('state') ?? id.letIn((await where(here.open('/auth/show')))!, { sub: 'eve' }).get('state')!
+    here.cookies.delete('fg_members_session')
+    expect(await where(here.open(`/auth/callback?${new URLSearchParams({ error: 'access_denied', state })}`))).toBe(`${URL_HERE}/?error=signed_out`)
   })
 })
 
@@ -331,6 +434,14 @@ describe('what a member lets this service know', () => {
     // Until they say yes to an address with it.
     await changed('fay', { preferred_username: 'fay-newname' }, later(6))
     expect(nameToAnybody(await memberIs('fay'))).toBe('Fay Newname')
+  })
+
+  it('is not taken where it has what no database keeps, however often it is sent', async () => {
+    await join('nul')
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await expect(changed('nul', { nickname: 'N\0l' })).rejects.toThrow('It answered 400: invalid_request')
+    expect(await memberIs('nul')).toMatchObject({ nickname: 'nul' })
+    expect(logged).not.toHaveBeenCalled()
   })
 
   it('has a new address say no name from before it, and lead to them all the same', async () => {
@@ -501,9 +612,9 @@ describe('what somebody lets this service know who is no member', () => {
     // As they look at a page that was asked for before, theirs becomes one that is on the list; and the other way round.
     await changed('kay', { email: 'kay@example.com', email_verified: true })
     await changed('kay', { email: 'k@example.com', email_verified: true }, later(1))
-    expect(await arrive({ ...before, email: 'kay@example.com', emailVerified: true })).toBeUndefined()
+    expect(await arrive(site(), { ...before, email: 'kay@example.com', emailVerified: true })).toBeUndefined()
     await changed('kay', { email: 'kay@example.com', email_verified: true }, later(2))
-    expect(await arrive((await here.known()).session!)).toMatchObject({ sub: 'kay', email: 'kay@example.com' })
+    expect(await arrive(site(), (await here.known()).session!)).toMatchObject({ sub: 'kay', email: 'kay@example.com' })
   })
 })
 
@@ -611,6 +722,38 @@ describe('an event', () => {
     await tell({ kind: 'claims-changed', sub: 'never-here', at: new Date(), claims: { birthdate: '1990-01-01' } })
     expect(await rowsOf('members_people', 'never-here')).toEqual([])
     expect(TOKEN_CLAIMS_CHANGE).toContain('token-claims-change')
+  })
+
+  it('has it asked which positions somebody holds now, whenever it says that those changed, and is sent again where it cannot be', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const secretary = { account: 'ana', position: { id: 'secretary', title: 'Secretary' }, from: '2027-01-12' }
+    const saysHowMany = (positions: number) => changed('ana', { positions } as never, later(9))
+    id.positions.held = [secretary]
+    await saysHowMany(1)
+    expect(await memberIs('ana')).toMatchObject({ roles: ['Secretary'], positions: [{ id: 'secretary', title: 'Secretary', from: '2027-01-12', until: null, meeting: null }] })
+    // One was given up and another taken: as many as before.
+    id.positions.held = [{ ...secretary, position: { id: 'treasurer', title: 'Treasurer' } }]
+    await saysHowMany(1)
+    expect((await memberIs('ana')).roles).toEqual(['Treasurer'])
+    // The documents have it by another id now, or its last day is another: said with the number that it was, too.
+    id.positions.held = [{ ...secretary, position: { id: 'keeper-of-the-accounts', title: 'Treasurer' }, until: '2028-01-11' }]
+    await saysHowMany(1)
+    expect(await memberIs('ana')).toMatchObject({ roles: ['Treasurer'], positions: [{ id: 'keeper-of-the-accounts', title: 'Treasurer', until: '2028-01-11' }] })
+    id.positions.held = []
+    // It is away, or can't ask for the documents itself.
+    for (const is of ['away', 'busy'] as const) {
+      id.positions.is = is
+      await expect(saysHowMany(0)).rejects.toThrow(/503/)
+      expect((await memberIs('ana')).roles).toEqual(['Treasurer'])
+    }
+    id.positions.is = 'here'
+    await saysHowMany(0)
+    expect((await memberIs('ana')).roles).toEqual([])
+    // Nothing of it is kept of anybody who is no member, nor asked.
+    const asked = id.positions.asked.length
+    await changed('never-here', { positions: 1 } as never)
+    expect(id.positions.asked).toHaveLength(asked)
+    expect(logged).toHaveBeenCalledTimes(2)
   })
 
   it('is to be sent again where the keys that would tell whose it is cannot be had, or nobody could keep it', async () => {

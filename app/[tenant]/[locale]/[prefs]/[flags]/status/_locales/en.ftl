@@ -2,26 +2,23 @@ change-lede = They have to sign in to your other services again, so that those k
 why = Why?
 why-note = They read this, with your name. So do people who can let new members in.
 why-missing = Write why. They read it.
-another-role = Another role
-another-role-note = One that isn't here yet, as your organization calls it. Leave it empty if there is none.
-# Under a role: what it lets somebody do here, by the documents.
+# Under a committee: what being on it lets somebody do here, by the documents.
 right-confirms = Lets new members in
 right-keeps-dues = Keeps the record of dues
 right-administers = Can change the application form
 right-sees-list = Sees the list of members
-# Before a role is given that somebody wrote, and that lets whoever has it do something here. Each role is under it, with what that is.
-role-brings = What you wrote lets them do more here
-save-again = If that is right, save the change once more.
-role-unclear = A letter here can't be seen, or is from another alphabet than the rest of its word. Write the role again.
+# Under the committees to pick from: any that can't be, as it has the name of an office. It says why somebody who looks for one doesn't find it.
 # Variables:
-#   $most (Number) - How many a member can have.
-too-many-roles = A member can have { $most } roles at most. Take one away first.
+#   $names (String) - One or more, in the organization's own words: “Board”.
+not-offered = Not listed here: { $names }. Being on it would bring the rights of an office.
 # Under “Lapsed” and “Suspended”.
 on-hold-note = Their membership is on hold: they see only their own page.
 save-change = Save the Change
 changed-since = Somebody else changed this after you opened the page. Load it again to see what they are now.
-not-your-own = Nobody changes their own status or roles.
+not-your-own = Nobody changes their own status.
 renewal = Renewal
 renewal-note = Your organization decides when a membership is renewed.
 # Under what they are.
 membership-note = Services you share your membership with see this.
+# Under that, where nobody is left who can.
+nobody-can = Nobody here can let new members in, or change anyone's status, just now. Somebody first needs a position, or to be on a committee, that can.

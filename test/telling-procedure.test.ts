@@ -5,7 +5,7 @@ import { EVENT_TYPE, EVENTS_PATH, SESSION_REVOKED } from '@fairgarden/policy/sig
 import type { Site } from '@fairgarden/members/lib/site'
 import { useDatabase } from './helpers/database'
 
-/** That what somebody is to the organization has changed reaches procedure, whatever becomes of either service meanwhile. */
+/** That what somebody is to the organization has changed reaches procedure, and any other service that goes by it, whatever becomes of either meanwhile. */
 
 const TENANT = 'elm.example'
 const PROCEDURE = `https://${TENANT}/procedure`
@@ -14,7 +14,7 @@ describe('telling procedure that somebody is to sign in again', () => {
   const database = useDatabase()
   let told: string[]
   /** What procedure answers with: nothing at all is that nobody is there. */
-  let answers: (sub: string) => number | undefined | Promise<number | undefined>
+  let answers: (sub: string, service: string) => number | undefined | Promise<number | undefined>
   let site: Site
   let app: typeof import('@fairgarden/members/lib/signals')
   let db: typeof import('@fairgarden/members/lib/db').db
@@ -33,9 +33,9 @@ describe('telling procedure that somebody is to sign in again', () => {
     told = []
     answers = () => 202
     vi.stubGlobal('fetch', async (url: string, { body }: { body: string }) => {
-      expect(url).toBe(`${PROCEDURE}${EVENTS_PATH}`)
-      const { sub_id: about } = decodeJwt(body) as { sub_id: { sub: string } }
-      const status = await answers(about.sub)
+      const { sub_id: about, aud } = decodeJwt(body) as { sub_id: { sub: string }; aud: string }
+      expect(url).toBe(`${aud}${EVENTS_PATH}`)
+      const status = await answers(about.sub, aud)
       if (status === undefined) throw new TypeError('fetch failed')
       if (status === 202) told.push(body)
       return new Response(null, { status })
@@ -57,14 +57,14 @@ describe('telling procedure that somebody is to sign in again', () => {
 
   it('says who, signed with this site’s own key, and nothing of what they are', async () => {
     await changes('kim')
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect(told).toHaveLength(1)
     const { publishedKeys } = await import('@fairgarden/members/lib/client-keys')
     const { payload } = await jwtVerify(told[0], createLocalJWKSet({ keys: await publishedKeys(TENANT) } as never), { issuer: site.url, audience: PROCEDURE, typ: EVENT_TYPE })
     expect(payload).toMatchObject({ sub_id: { format: 'iss_sub', iss: `https://${TENANT}/id`, sub: 'kim' }, events: { [SESSION_REVOKED]: {} } })
     expect(await left()).toEqual([])
     // Nothing of it is there once it is taken, nor is it said again.
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect(told).toHaveLength(1)
   })
 
@@ -92,17 +92,17 @@ describe('telling procedure that somebody is to sign in again', () => {
     answers = () => undefined
     const said = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     await changes('kim')
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     // Right away, once: it may have been only a moment. And then not for a while.
     let [row] = await left()
     expect(row).toMatchObject({ sub: 'kim', attempts: 2 })
     expect(row.wait).toBeGreaterThan(20)
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect((await left())[0].attempts).toBe(2)
     const waits: number[] = []
     for (let day = 0; day < 9; day += 1) {
       await passes(waits.at(-1) ?? 31)
-      await app.tellProcedure(site)
+      await app.tellServices(site)
       ;[row] = await left()
       waits.push(Math.round(row.wait) + 1)
     }
@@ -111,7 +111,7 @@ describe('telling procedure that somebody is to sign in again', () => {
 
     await passes(3 * 24 * 60 * 60)
     answers = () => 202
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect([await left(), told]).toEqual([[], []])
   })
 
@@ -119,14 +119,41 @@ describe('telling procedure that somebody is to sign in again', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     answers = (sub) => (sub === 'kim' ? 500 : 202)
     await changes('ana', 'kim', 'lou')
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect(subsOf()).toEqual(['ana', 'lou'])
     expect((await left()).map(({ sub }) => sub)).toEqual(['kim'])
   })
 
+  it('says it to every service that goes by it, and again to no more than those that did not take it', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const MEETINGS = `https://${TENANT}/meetings`
+    await load({ FG_MEMBERS_SERVICE_MEETINGS_URL: 'https://{tenant}/meetings', FG_MEMBERS_SERVICE_EVENTS_URL: 'https://{tenant}/events' })
+    const toldTo = () => told.splice(0).map((token) => (decodeJwt(token) as { aud: string }).aud).sort()
+    await changes('kim')
+    await app.tellServices(site)
+    expect([toldTo(), await left()]).toEqual([[MEETINGS, PROCEDURE], []])
+    answers = (_sub, service) => (service === MEETINGS ? 503 : 202)
+    await changes('kim')
+    await app.tellServices(site)
+    expect(toldTo()).toEqual([PROCEDURE])
+    await passes(60)
+    answers = () => 202
+    await app.tellServices(site)
+    expect([toldTo(), await left()]).toEqual([[MEETINGS], []])
+    // Something else changed, which both have yet to hear of, whoever took the last.
+    answers = (_sub, service) => (service === MEETINGS ? 503 : 202)
+    await changes('kim')
+    await app.tellServices(site)
+    await changes('kim')
+    answers = () => 202
+    toldTo()
+    await app.tellServices(site)
+    expect(toldTo()).toEqual([MEETINGS, PROCEDURE])
+  })
+
   it('says all there is, however many', async () => {
     await changes(...Array.from({ length: 27 }, (_, at) => `m${at}`))
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect(new Set(subsOf()).size).toBe(27)
     expect(await left()).toEqual([])
   })
@@ -138,7 +165,7 @@ describe('telling procedure that somebody is to sign in again', () => {
       return 202
     }
     await changes('kim')
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect(subsOf()).toEqual(['kim', 'kim'])
     expect(new Set(told.map((token) => decodeJwt(token).jti)).size).toBe(2)
     expect(await left()).toEqual([])
@@ -174,15 +201,15 @@ describe('telling procedure that somebody is to sign in again', () => {
   it('keeps nothing where there is no procedure, and says nothing from a preview that is not the site', async () => {
     await load({ FG_MEMBERS_PROCEDURE_URL: '' })
     await changes('kim')
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect([await left(), told]).toEqual([[], []])
     await load({ VERCEL_ENV: 'preview' })
     await changes('kim')
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect([(await left()).length, told]).toEqual([1, []])
     // One that migrates has a database of its own, and is a site of its own.
     await load({ VERCEL_ENV: 'preview', FG_MIGRATE: 'build' })
-    await app.tellProcedure(site)
+    await app.tellServices(site)
     expect(subsOf()).toEqual(['kim'])
   })
 })

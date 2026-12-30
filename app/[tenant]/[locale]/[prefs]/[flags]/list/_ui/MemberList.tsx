@@ -1,6 +1,6 @@
 'use client'
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { IndexRow, IndexRowMeta, IndexRows, IndexRowsList, IndexRowTitle, IndexRowTitleLink } from '@fairgarden/design/content/index-rows'
@@ -119,10 +119,6 @@ export function MemberList(
 ) {
   const [typed, setTyped] = useState('')
   const box = useRef<HTMLInputElement>(null)
-  // Typed before the page's JavaScript was there to follow it.
-  useEffect(() => {
-    if (box.current?.value) setTyped(box.current.value)
-  }, [])
   const { people, onHold } = props.waiting ? NOBODY : props
   const lookedIn = useMemo(() => new Map([...people, ...onHold].map((person) => [person.id, lookedInFor(person)])), [people, onHold])
   // A long list keeps up with whoever types: the letters first, then the names.

@@ -1,24 +1,9 @@
-import { execFileSync } from 'node:child_process'
-import path from 'node:path'
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import jsQR from 'jsqr'
-import pg from 'pg'
-import { join, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
+import { addWith, GARDEN, PLAIN, query } from './garden'
+import { join, letIn, MOCK_ID, share, signIn, test, uniqueEmail } from './people'
 
 /** Name tags: the address on one, by who looks; saying that two people met; friends; and a member's own code. */
-
-const MEMBERS = 'http://localhost:3120'
-const GARDEN = 'http://localhost:3122'
-const ROOT = path.resolve(import.meta.dirname, '..')
-const PORTS: Record<string, [string, string]> = { [MEMBERS]: ['30420', 'e2e/.data'], [GARDEN]: ['30422', 'e2e/.garden'] }
-
-const query = async (text: string, values: unknown[] = [], at = GARDEN) => {
-  const client = new pg.Client({ connectionString: `postgres://postgres:postgres@127.0.0.1:${PORTS[at][0]}/postgres?sslmode=disable` })
-  await client.connect()
-  const { rows } = await client.query(text, values)
-  await client.end()
-  return rows
-}
 
 let nth = 0
 /** A name of letters alone that nobody else has here, and what its username is. */
@@ -32,24 +17,11 @@ const browserOf = async (browser: Browser, options: BrowserContextOptions = {}) 
 /** A member with a name they prefer and a username of it, signed in in a browser of their own. */
 const member = async (browser: Browser, first: string, { more = [], options = {}, at = GARDEN }: { more?: string[]; options?: BrowserContextOptions; at?: string } = {}) => {
   const [email, { name, username }] = [uniqueEmail(first.toLowerCase()), fresh(first)]
-  execFileSync(process.execPath, [path.join(ROOT, 'lib', 'cli.ts'), 'members', 'add', '--sub', email, '--email', email, '--name', `Legal ${name}`, ...more], {
-    cwd: ROOT,
-    env: { ...process.env, FG_TENANT: 'localhost', FG_MEMBERS_DATA_DIR: PORTS[at][1], FG_MEMBERS_EMBEDDED_DATABASE_PORT: PORTS[at][0] },
-    stdio: 'ignore',
-  })
+  addWith(email, ['--name', `Legal ${name}`, ...more], at)
   const page = await browserOf(browser, { baseURL: at, ...options })
   await share(page, email, { nickname: name, username: true })
   await signIn(page, email)
   return { page, email, name, username }
-}
-
-/** Signing up is signing in, at the mock id service: from wherever they are sent to it. */
-const arriveAs = async (page: Page, email: string) => {
-  await expect(page).toHaveURL(new RegExp(`^${MOCK_ID}/`))
-  await page.getByPlaceholder('Enter any login').fill(email)
-  await page.getByPlaceholder('and password').fill('anything')
-  await page.getByRole('button', { name: 'Sign-in' }).click()
-  await page.getByRole('button', { name: 'Continue' }).click()
 }
 
 const main = (page: Page) => page.getByRole('main')
@@ -69,7 +41,7 @@ for (const javaScriptEnabled of [true, false]) {
     await expect(newcomer.getByRole('heading', { level: 1, name: maya.name })).toBeVisible()
     await newcomer.getByRole('button', { name: `I Met ${maya.name}` }).click()
     expect(newcomer.url()).not.toContain(maya.username)
-    await arriveAs(newcomer, email)
+    await letIn(newcomer, email)
     await expect(newcomer).toHaveURL('/')
     await expect(newcomer.getByText(`${maya.name} hasn't confirmed yet that you met.`)).toBeVisible()
     await expect(newcomer.getByText('referred you')).toHaveCount(0)
@@ -103,16 +75,16 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 test('where joining is at once, a member can still be confirmed after, and a no is never told', async ({ browser }) => {
-  const [maya, bo] = [await member(browser, 'Maya', { at: MEMBERS }), await member(browser, 'Bo', { at: MEMBERS })]
-  const newcomer = await browserOf(browser, { baseURL: MEMBERS })
+  const [maya, bo] = [await member(browser, 'Maya', { at: PLAIN }), await member(browser, 'Bo', { at: PLAIN })]
+  const newcomer = await browserOf(browser, { baseURL: PLAIN })
   const email = uniqueEmail('quick')
   await newcomer.goto(`/${maya.username}`)
   await newcomer.getByRole('button', { name: `I Met ${maya.name}` }).click()
-  await arriveAs(newcomer, email)
+  await letIn(newcomer, email)
   await newcomer.goto(`/${bo.username}`)
   // Signed in by now: it is kept at once.
   await newcomer.getByRole('button', { name: `I Met ${bo.name}` }).click()
-  await expect(newcomer).toHaveURL(`${MEMBERS}/`)
+  await expect(newcomer).toHaveURL(`${PLAIN}/`)
   await join(newcomer)
   // On their own page of what waits, once they are a member.
   await newcomer.goto('/events/reminders')
@@ -129,7 +101,7 @@ test('where joining is at once, a member can still be confirmed after, and a no 
   await newcomer.reload()
   await expect(waiting(maya.name)).toHaveCount(0)
   await expect(waiting(bo.name)).toBeVisible()
-  expect(await query('select referred_by from members_members where sub = $1', [email], MEMBERS)).toEqual([{ referred_by: maya.email }])
+  expect(await query('select referred_by from members_members where sub = $1', [email], PLAIN)).toEqual([{ referred_by: maya.email }])
 })
 
 test('the address says nothing of somebody but their name, to anybody but the other members', async ({ browser }) => {
@@ -261,14 +233,14 @@ test('a member who is signed out signs in from the address, and is brought back 
   await bo.page.context().clearCookies()
   await bo.page.goto(`/${maya.username}`)
   await bo.page.getByRole('link', { name: 'Sign In as a Member' }).click()
-  await arriveAs(bo.page, bo.email)
+  await letIn(bo.page, bo.email)
   await expect(bo.page).toHaveURL(`/${maya.username}`)
   await expect(bo.page.getByRole('button', { name: 'Add as a Friend' })).toBeVisible()
   // Nor does saying that they met make them somebody new.
   await bo.page.context().clearCookies()
   await bo.page.goto(`/${maya.username}`)
   await bo.page.getByRole('button', { name: /^I Met/ }).click()
-  await arriveAs(bo.page, bo.email)
+  await letIn(bo.page, bo.email)
   await expect(bo.page).toHaveURL(`/${maya.username}`)
   expect(await query('select * from members_meetings where sub = $1', [bo.email])).toEqual([])
 })
@@ -368,7 +340,7 @@ test('no tag is made here: its old address is nobody’s, for whoever may let pe
 const sayMet = async (page: Page, { username }: { username: string }, email: string) => {
   await page.goto(`/${username}`)
   await page.getByRole('button', { name: /^I Met/ }).click()
-  await arriveAs(page, email)
+  await letIn(page, email)
   await expect(page).toHaveURL('/')
 }
 /** Whom they are waiting for, on their first page. */
@@ -392,7 +364,7 @@ test('what somebody pressed and walked away from is never said by whoever signs 
   // Nor does it lead anybody somewhere else than they were going.
   const again = await press()
   await again.goto('/hours')
-  await arriveAs(again, pia.email)
+  await letIn(again, pia.email)
   await expect(again).toHaveURL('/hours')
 })
 

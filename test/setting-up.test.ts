@@ -1,7 +1,8 @@
 import { createLocalJWKSet, jwtVerify } from 'jose'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useDatabase } from './helpers/database'
+import { onlyOneAtATime, useDatabase } from './helpers/database'
 import { hasOpa, organization } from './helpers/organization'
+import { keepsPositions } from './helpers/positions'
 
 /** Setting an organization up: who its members are, and inviting them, before anybody can join. */
 
@@ -21,15 +22,16 @@ const load = async (env: Record<string, string> = {}) => {
   vi.resetModules()
   for (const key of Object.keys(process.env)) if (key.startsWith('FG_POLICY_')) delete process.env[key]
   Object.assign(process.env, { FG_MEMBERS_ID_URL: 'https://{tenant}/id', FG_POLICY_BUNDLE: 'none' }, env)
-  const [organizations, members, keys, policy, list, { resolveSite }] = await Promise.all([
+  const [organizations, arrival, members, keys, policy, list, { resolveSite }] = await Promise.all([
     import('@fairgarden/members/lib/organization'),
+    import('@fairgarden/members/lib/arrival'),
     import('@fairgarden/members/lib/members'),
     import('@fairgarden/members/lib/client-keys'),
     import('@fairgarden/members/lib/policy'),
     import('@fairgarden/members/lib/member-list'),
     import('@fairgarden/members/lib/site'),
   ])
-  return { ...organizations, ...members, ...keys, ...policy, ...list, site: resolveSite(`host~${TENANT}`, new Headers({ host: TENANT }))! }
+  return { ...organizations, ...arrival, ...members, ...keys, ...policy, ...list, site: resolveSite(`host~${TENANT}`, new Headers({ host: TENANT }))! }
 }
 
 interface Invitation {
@@ -43,16 +45,21 @@ describe('setting an organization up', () => {
   /** What the id service was asked to send. */
   let asked: Invitation[]
   let refuse: (email: string) => boolean
+  let id: ReturnType<typeof keepsPositions>
   beforeEach(async () => {
     asked = []
+    id = keepsPositions()
     refuse = () => false
-    vi.stubGlobal('fetch', async (url: string, { headers, body }: { headers: Record<string, string>; body: string }) => {
+    vi.stubGlobal('fetch', async (url: string, init: { headers: Record<string, string>; body: string }) => {
+      const answer = await id.answer(url, init)
+      if (answer) return answer
+      const { headers, body } = init
       const invitation = { url, token: headers.authorization.replace('Bearer ', ''), body: JSON.parse(body) }
       if (refuse(invitation.body.spec.email)) return new Response('no', { status: 503 })
       asked.push(invitation)
       return Response.json({}, { status: 201 })
     })
-    for (const table of ['members_organizations', 'members_roll', 'members_members', 'members_applications']) await database.pool.query(`delete from ${table}`)
+    for (const table of ['members_organizations', 'members_roll', 'members_members', 'members_applications', 'members_position_sites']) await database.pool.query(`delete from ${table}`)
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -118,14 +125,15 @@ describe('setting an organization up', () => {
   })
 
   it('invites everyone with an address, and makes whoever set it up a member', async () => {
-    const { openOrganization, organizationOf, sayKind, putDown, rollOf, correct, inviteEveryone, inviteAgain, takePlace, notHereYet, findMember, publishedKeys, peopleIn, isBeingSetUp, site } = await load()
+    const { openOrganization, organizationOf, sayKind, putDown, rollOf, correct, inviteEveryone, inviteAgain, arrive, notHereYet, findMember, publishedKeys, peopleIn, isBeingSetUp, site } = await load()
     await openOrganization(TENANT, 'ann')
     await sayKind(TENANT, session('ann'), { kind: 'existing', advises: false })
     await putDown(TENANT, peopleIn('Ben Cole, ben@example.com, Secretary, 2019-04-12\nCleo Day, cleo@example.com\nDora Lin'))
     const [ann] = await rollOf(TENANT)
     await correct(TENANT, ann.id, { ...ann, roles: ['President'] })
+    id.accountOf = (email) => (email === 'ben@example.com' ? 'b2' : email.split('@')[0])
     // Nobody takes their place before they are invited to.
-    expect(await takePlace(TENANT, session('ben'))).toBeUndefined()
+    expect(await arrive(site, session('ben'))).toBeUndefined()
 
     // With none sent it is not set up, and it can be tried again.
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -147,15 +155,16 @@ describe('setting an organization up', () => {
     expect(asked.map(({ body }) => body.spec.email).sort()).toEqual(['ann@example.com', 'ben@example.com'])
 
     // Somebody takes the place that has their address, once it is proven theirs.
-    expect(await takePlace(TENANT, session('ben', { emailVerified: false }))).toBeUndefined()
-    expect(await takePlace(TENANT, session('stranger'))).toBeUndefined()
-    expect(await takePlace(TENANT, session('b2', { email: 'Ben@Example.com' }))).toMatchObject({ sub: 'b2', roles: ['Secretary'], joinedAt: new Date('2019-04-12T12:00:00Z') })
-    expect(await takePlace(TENANT, session('b3', { email: 'ben@example.com' }))).toBeUndefined()
-    // What the list gave him is kept as that, and nothing of somebody it gave no role.
+    expect(await arrive(site, session('ben', { emailVerified: false }))).toBeUndefined()
+    expect(await arrive(site, session('stranger'))).toBeUndefined()
+    expect(await arrive(site, session('b2', { email: 'Ben@Example.com' }))).toMatchObject({ sub: 'b2', roles: ['Secretary'], joinedAt: new Date('2019-04-12T12:00:00Z') })
+    expect(await arrive(site, session('b3', { email: 'ben@example.com' }))).toBeUndefined()
+    // The id service was told before anybody was invited, and says it of him.
+    expect(id.founded).toEqual([{ account: 'ann', position: { id: 'president', title: 'President' }, from: null }, { email: 'ben@example.com', position: { id: 'secretary', title: 'Secretary' }, from: null }])
     const { changesOf } = await import('@fairgarden/members/lib/membership')
-    expect(await changesOf(TENANT, 'b2')).toMatchObject([{ added: ['Secretary'], through: 'list', because: null }])
+    expect(await changesOf(TENANT, 'b2')).toMatchObject([{ added: ['Secretary'], through: 'id', because: null }])
     // Once they have, the list has no other for them.
-    expect(await takePlace(TENANT, session('b2', { email: 'cleo@example.com' }))).toBeUndefined()
+    expect(await arrive(site, session('b2', { email: 'cleo@example.com' }))).toBeUndefined()
 
     // The rest are who has not come yet: one was never sent hers.
     const [cleo, dora] = await notHereYet(TENANT)
@@ -185,28 +194,37 @@ describe('setting an organization up', () => {
   })
 
   it('leaves what people are to the organization as it was once it is set up, and only who they are to put right', async () => {
-    const { openOrganization, sayKind, putDown, rollOf, correct, inviteEveryone, peopleIn, site } = await load()
+    const { openOrganization, sayKind, putDown, rollOf, correct, inviteEveryone, arrive, yetToGive, peopleIn, site } = await load()
     await openOrganization(TENANT, 'ann')
     await sayKind(TENANT, session('ann'), { kind: 'existing', advises: false })
     await putDown(TENANT, peopleIn('Ben Cole, ben@example.com, Secretary, 2019-04-12'))
     await inviteEveryone(site, session('ann'), undefined)
     const ben = (await rollOf(TENANT)).find(({ name }) => name === 'Ben Cole')!
     expect(await correct(TENANT, ben.id, { name: 'Ben Coles', email: 'coles@example.com', roles: ['President'], since: null, status: 'probationary' })).toBe(true)
-    expect((await rollOf(TENANT)).find(({ id }) => id === ben.id)).toMatchObject({ name: 'Ben Coles', email: 'coles@example.com', roles: ['Secretary'], since: new Date('2019-04-12T12:00:00Z'), status: 'active', invitedAt: null })
+    expect((await rollOf(TENANT)).find(({ id }) => id === ben.id)).toMatchObject({ name: 'Ben Coles', email: 'coles@example.com', roles: [], positions: [{ title: 'Secretary', isUntold: true }], since: new Date('2019-04-12T12:00:00Z'), status: 'active', invitedAt: null })
+    expect(await yetToGive(TENANT)).toEqual([])
+    // They are here, and nobody at the id service knows of it: that is there to be read until they have it.
+    expect(await arrive(site, session('coles'))).toMatchObject({ roles: [] })
+    expect(await yetToGive(TENANT)).toEqual([{ id: ben.id, name: 'Ben Coles', positions: ['Secretary'] }])
+    await database.pool.query(`update members_members set roles = '["The Secretary"]' where sub = 'coles'`)
+    expect(await yetToGive(TENANT)).toEqual([])
   })
 
   it('gives somebody who is a member already what the list says of them', async () => {
-    const { openOrganization, sayKind, putDown, inviteEveryone, admitMember, takePlace, findMember, peopleIn, site } = await load()
+    const { openOrganization, sayKind, putDown, inviteEveryone, admitMember, arrive, findMember, peopleIn, site } = await load()
     await admitMember(TENANT, { sub: 'ben', email: 'ben@example.com', name: 'Ben', status: 'probationary' })
     await admitMember(TENANT, { sub: 'cy', email: 'cy@example.com', name: 'Cy', status: 'active' })
-    await database.pool.query(`update members_members set roles = '["Gardener"]' where sub = 'ben'; update members_members set status = 'suspended' where sub = 'cy'`)
+    await database.pool.query(`update members_members set roles = '["Tool Committee"]' where sub = 'ben'; update members_members set status = 'suspended' where sub = 'cy'`)
+    // Meetings can have named any of them, just now too.
+    const undo = await onlyOneAtATime(database.pool)
     await openOrganization(TENANT, 'ann')
     await sayKind(TENANT, session('ann'), { kind: 'existing', advises: false })
     await putDown(TENANT, peopleIn('Ben Cole, ben@example.com, Treasurer, 2019-04-12\nCy Dee, cy@example.com, President'))
     await inviteEveryone(site, session('ann'), undefined)
-    expect(await takePlace(TENANT, session('ben'))).toMatchObject({ roles: ['Gardener', 'Treasurer'], status: 'active', joinedAt: new Date('2019-04-12T12:00:00Z') })
-    await takePlace(TENANT, session('cy'))
+    expect(await arrive(site, session('ben'))).toMatchObject({ roles: ['Treasurer', 'Tool Committee'], status: 'active', joinedAt: new Date('2019-04-12T12:00:00Z') })
+    await arrive(site, session('cy'))
     expect(await findMember(TENANT, 'cy')).toMatchObject({ status: 'suspended', roles: ['President'] })
+    await undo()
   })
 
   it('starts again where the id service has, with the same list', async () => {

@@ -49,7 +49,9 @@ Columns copied from a spreadsheet work too, and a first line that names them is
 gone by: *First name*, *Last name*, *Email*, *Title*, *Joined*. A date with
 slashes has the month first, unless that is no month.
 
-What somebody is, such as *President*, is their role, as the documents call it.
+What somebody is, such as *President* or *Tool Committee*, is a position or a committee, as the
+documents call it. The page asks for them together, and tells them
+[apart](/overview/committees#handing-them-over).
 At least one person has to be somebody the documents let confirm
 [who joins](/overview/membership#joining), or nobody could be let in later.
 
@@ -64,6 +66,9 @@ it: the id service tells members no address before that, so the page asks them t
 It can be done once the documents in force say who may join, where procedure is
 there to bring them: see `FG_MEMBERS_PROCEDURE_URL` in the
 [configuration](/reference/configuration).
+
+Before the first invitation, the id service is told who holds which position: it keeps those from
+then on. Where it can't be told just now, nobody is invited yet, and the page says so.
 
 Everyone with an address is sent an email by the id service, whoever sets it up
 included. With the first one that goes out:
@@ -80,9 +85,10 @@ have what the list says of them the next time they come by or sign in.
 
 *Invited, and not here yet* is who has not, for whoever lets people in. They can
 correct a name or an address there, and invite that person again. What somebody is to the
-organization is as it was when it was set up: letting people in is not giving out offices.
-[Whoever runs the deployment](/overview/membership#changing-what-somebody-is) can put it
-right.
+organization is as it was when it was set up: letting people in is not giving out offices. A
+position can be put right [at the id service](/overview/committees#who-holds-a-position), and a
+committee once they are here. A position that the id service could not be told of, as somebody had no
+address or has another now, says so beside their name.
 
 ## What other services see meanwhile
 

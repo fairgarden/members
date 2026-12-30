@@ -181,38 +181,30 @@ export interface Messages {
    */
   YourServices: Message<Record<never, never>>
   /**
-   * Variables:
-   *   $gender (String) - Who is welcomed.
+   * The page somebody sees who could not be signed in. Under it is one of the lines below, with a button to try again: nobody else sees a page of this service's before they sign in.
    *
    * ```ftl
-   * welcome = Welcome
+   * not-signed-in = You're not signed in
    * ```
    */
-  Welcome: Message<{
-    /**
-     * Only es and it use it, but every locale takes it.
-     */
-    gender: 'female' | 'male' | 'other' | (string & {})
-  }>
+  NotSignedIn: Message<Record<never, never>>
   /**
    * ```ftl
-   * welcome-lede = Sign in to see your membership and profile.
+   * try-again = Try Again
    * ```
    */
-  WelcomeLede: Message<Record<never, never>>
+  TryAgain: Message<Record<never, never>>
   /**
-   * ```ftl
-   * welcome-referred-lede = A member has invited you to join. Sign in to see what joining takes.
-   * ```
-   */
-  WelcomeReferredLede: Message<Record<never, never>>
-  /**
+   * The same button for somebody who was signed out.
+   *
    * ```ftl
    * sign-in = Sign In
    * ```
    */
   SignIn: Message<Record<never, never>>
   /**
+   * Over one of these lines, for somebody who is signed in all the same.
+   *
    * ```ftl
    * error-title = That didn't work.
    * ```
@@ -226,13 +218,21 @@ export interface Messages {
   ErrorAccessDenied: Message<Record<never, never>>
   /**
    * ```ftl
-   * error-expired = That took too long, or was finished in another tab. Start again.
+   * error-expired = Signing in took too long.
    * ```
    */
   ErrorExpired: Message<Record<never, never>>
   /**
+   * They came back signed in, and their browser kept nothing of it.
+   *
    * ```ftl
-   * error-sign-in-failed = Signing in did not work. Try again.
+   * error-not-kept = Your browser didn't keep the sign-in. Allow cookies for this site, or open it in another browser.
+   * ```
+   */
+  ErrorNotKept: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * error-sign-in-failed = Signing in did not work.
    * ```
    */
   ErrorSignInFailed: Message<Record<never, never>>
@@ -842,6 +842,14 @@ export interface Messages {
      */
     who: string
   }>
+  /**
+   * In place of either of the two notes, where nobody is left who can.
+   *
+   * ```ftl
+   * nobody-can-note = Nobody here can mark these done just now. A request waits until somebody can.
+   * ```
+   */
+  NobodyCanNote: Message<Record<never, never>>
   /**
    * For somebody who asked before, and has come back by a member's referral link.
    *
@@ -1796,11 +1804,87 @@ export interface Messages {
     waiting: number | NumberValue
   }>
   /**
+   * The same people once they have signed in: what the list says that they are, such as Treasurer, is given where the accounts are kept.
+   * Variables:
+   *   $people (Number) - How many.
+   *
+   * ```ftl
+   * people-without-position = { $people ->
+   *     [one] One person hasn't been given their position yet.
+   *    *[other] { $people } people haven't been given their positions yet.
+   * }
+   * ```
+   */
+  PeopleWithoutPosition: Message<{
+    /**
+     * How many.
+     */
+    people: number | NumberValue
+  }>
+  /**
    * ```ftl
    * see-who = See Who
    * ```
    */
   SeeWho: Message<Record<never, never>>
+  /**
+   * Over those people.
+   *
+   * ```ftl
+   * to-give = Positions to give
+   * ```
+   */
+  ToGive: Message<Record<never, never>>
+  /**
+   * The page's title, in the sidebar too.
+   *
+   * ```ftl
+   * when-free = When you're free
+   * ```
+   */
+  WhenFree: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * when-free-lede = Say once when you can usually come, and meetings and work days can be held when the most people are free.
+   * ```
+   */
+  WhenFreeLede: Message<Record<never, never>>
+  /**
+   * Under it: who sees it.
+   *
+   * ```ftl
+   * when-free-seen = Nobody sees what you say here. Whoever plans a meeting or a work day is told only how many people are free at each time, and only once three of them have answered.
+   * ```
+   */
+  WhenFreeSeen: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * when-free-on-hold = While your membership is on hold, you're not counted.
+   * ```
+   */
+  WhenFreeOnHold: Message<Record<never, never>>
+  /**
+   * On a member's first page, once what they said is six months old, with the link “Look It Over” after it.
+   *
+   * ```ftl
+   * when-free-old = Are you still free at the times you said?
+   * ```
+   */
+  WhenFreeOld: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * look-it-over = Look It Over
+   * ```
+   */
+  LookItOver: Message<Record<never, never>>
+  /**
+   * On their profile: the way there.
+   *
+   * ```ftl
+   * say-when-free = Say When You're Free
+   * ```
+   */
+  SayWhenFree: Message<Record<never, never>>
   /**
    * The page's title for whoever lets people in, in the sidebar too, and over their names on every member's first page.
    *
@@ -2065,6 +2149,58 @@ export interface Messages {
    * ```
    */
   FriendAsks: Message<Record<never, never>>
+  /**
+   * In the sidebar, and over the page.
+   *
+   * ```ftl
+   * committees = Committees
+   * ```
+   */
+  Committees: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * committees-lede = What each committee does, and who is on it.
+   * ```
+   */
+  CommitteesLede: Message<Record<never, never>>
+  /**
+   * On the first page of whoever heads a committee, with the link “Answer Them” after it.
+   * Variables:
+   *   $asking (Number) - How many.
+   *
+   * ```ftl
+   * committee-asks = { $asking ->
+   *     [one] Somebody asks to join a committee.
+   *    *[other] { $asking } people ask to join a committee.
+   * }
+   * ```
+   */
+  CommitteeAsks: Message<{
+    /**
+     * How many.
+     */
+    asking: number | NumberValue
+  }>
+  /**
+   * The same, of one person who gave a name.
+   * Variables:
+   *   $name (String) - What they go by.
+   *   $committee (String) - The committee's name, in the organization's own words, without a “the” before it: “Compost Committee”.
+   *
+   * ```ftl
+   * committee-asks-name = { $name } asks to join the { $committee }.
+   * ```
+   */
+  CommitteeAsksName: Message<{
+    /**
+     * The committee's name, in the organization's own words, without a “the” before it: “Compost Committee”.
+     */
+    committee: string
+    /**
+     * What they go by.
+     */
+    name: string
+  }>
   /**
    * Variables:
    *   $organization (String) - The organization's name.
@@ -2499,7 +2635,7 @@ export interface Messages {
     done: number | NumberValue
   }>
   /**
-   * The page about a member's status and roles, and what changed of them.
+   * The page about what a member is here, and what changed of it.
    *
    * ```ftl
    * your-status = Your status
@@ -2682,6 +2818,12 @@ export interface Messages {
   DayFuture: Message<Record<never, never>>
   /**
    * ```ftl
+   * address-unread = Enter the whole email address, such as ana@example.com.
+   * ```
+   */
+  AddressUnread: Message<Record<never, never>>
+  /**
+   * ```ftl
    * unchecked = What your organization asks can't be checked right now. Try again later.
    * ```
    */
@@ -2732,7 +2874,7 @@ export interface Messages {
   OtherYears: Message<Record<never, never>>
   /**
    * ```ftl
-   * change-status = Change Status or Roles
+   * change-status = Change Status or Committees
    * ```
    */
   ChangeStatus: Message<Record<never, never>>
@@ -2741,7 +2883,7 @@ export interface Messages {
    *   $names (String) - Who can, joined as a list with “or”.
    *
    * ```ftl
-   * others-can = Nobody changes their own status or roles. { $names } can change yours.
+   * others-can = Nobody changes their own status. { $names } can change yours.
    * ```
    */
   OthersCan: Message<{
@@ -2752,10 +2894,98 @@ export interface Messages {
   }>
   /**
    * ```ftl
-   * nobody-else-can = Nobody changes their own status or roles, and you are the only one here who can let new members in. To step down, first give somebody else a role that can.
+   * nobody-else-can = Nobody changes their own status, and you're the only one here who can let new members in. Before you step down, someone else needs a position, or to be on a committee, that can.
    * ```
    */
   NobodyElseCan: Message<Record<never, never>>
+  /**
+   * The positions somebody holds, as “Treasurer”: who holds which is kept with the accounts, and not here.
+   *
+   * ```ftl
+   * positions = Positions
+   * ```
+   */
+  Positions: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $day (String) - A day, in the page's language: “January 12, 2027”.
+   *
+   * ```ftl
+   * position-since = Since { $day }
+   * ```
+   */
+  PositionSince: Message<{
+    /**
+     * A day, in the page's language: “January 12, 2027”.
+     */
+    day: string
+  }>
+  /**
+   * Variables:
+   *   $day (String) - A day, in the page's language.
+   *
+   * ```ftl
+   * position-until = Term ends { $day }
+   * ```
+   */
+  PositionUntil: Message<{
+    /**
+     * A day, in the page's language.
+     */
+    day: string
+  }>
+  /**
+   * In its place once that day is past: they go on until somebody follows them.
+   * Variables:
+   *   $day (String) - A day, in the page's language.
+   *
+   * ```ftl
+   * position-over = Term ended { $day }
+   * ```
+   */
+  PositionOver: Message<{
+    /**
+     * A day, in the page's language.
+     */
+    day: string
+  }>
+  /**
+   * In place of any, to whoever could let somebody have one.
+   *
+   * ```ftl
+   * no-positions = No position yet.
+   * ```
+   */
+  NoPositions: Message<Record<never, never>>
+  /**
+   * With the link after it to where they are.
+   *
+   * ```ftl
+   * positions-note = Positions are set in your organization's accounts, or decided at a meeting.
+   * ```
+   */
+  PositionsNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-positions = See Positions
+   * ```
+   */
+  SeePositions: Message<Record<never, never>>
+  /**
+   * A link to the minutes of the meeting that decided something.
+   * Variables:
+   *   $meeting (String) - What the meeting was called: “Annual meeting”.
+   *
+   * ```ftl
+   * decided-at = Decided at: { $meeting }
+   * ```
+   */
+  DecidedAt: Message<{
+    /**
+     * What the meeting was called: “Annual meeting”.
+     */
+    meeting: string
+  }>
   /**
    * ```ftl
    * good-standing = Good standing
@@ -2794,6 +3024,49 @@ export interface Messages {
    * ```
    */
   StatusNow: Message<Record<never, never>>
+  /**
+   * In place of the status before, for somebody whom a meeting accepted.
+   *
+   * ```ftl
+   * became-a-member = Became a member
+   * ```
+   */
+  BecameAMember: Message<Record<never, never>>
+  /**
+   * After “Status now: Suspended”: the day it ends by itself.
+   * Variables:
+   *   $day (String) - “January 12, 2027”.
+   *
+   * ```ftl
+   * until-day = Until { $day }
+   * ```
+   */
+  UntilDay: Message<{
+    /**
+     * “January 12, 2027”.
+     */
+    day: string
+  }>
+  /**
+   * Under what changed, where a meeting was heard of only once the suspension it decided on was over.
+   * Variables:
+   *   $from (String) - The day of the meeting: “January 12, 2027”.
+   *   $until (String) - The day it ended.
+   *
+   * ```ftl
+   * suspension-was = The suspension was from { $from } to { $until }, and is over.
+   * ```
+   */
+  SuspensionWas: Message<{
+    /**
+     * The day of the meeting: “January 12, 2027”.
+     */
+    from: string
+    /**
+     * The day it ended.
+     */
+    until: string
+  }>
   /**
    * Variables:
    *   $roles (String) - One or more, in the organization's own words.
@@ -2865,6 +3138,66 @@ export interface Messages {
    * ```
    */
   ChangedByList: Message<{
+    /**
+     * When.
+     */
+    day: string
+  }>
+  /**
+   * Of a position that was given or ended where the accounts are kept.
+   * Variables:
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-in-accounts = In your organization's accounts, { $day }
+   * ```
+   */
+  ChangedInAccounts: Message<{
+    /**
+     * When.
+     */
+    day: string
+  }>
+  /**
+   * Of a committee that is over, and so nobody is on it any more.
+   * Variables:
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-by-documents = It's no longer in your organization's documents, { $day }
+   * ```
+   */
+  ChangedByDocuments: Message<{
+    /**
+     * When.
+     */
+    day: string
+  }>
+  /**
+   * Of a committee that whoever is reading joined or left.
+   * Variables:
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-by-you = By you, { $day }
+   * ```
+   */
+  ChangedByYou: Message<{
+    /**
+     * When.
+     */
+    day: string
+  }>
+  /**
+   * The same of somebody else.
+   * Variables:
+   *   $day (String) - When.
+   *
+   * ```ftl
+   * changed-by-member = By the member, { $day }
+   * ```
+   */
+  ChangedByMember: Message<{
     /**
      * When.
      */

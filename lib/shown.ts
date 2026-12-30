@@ -76,8 +76,8 @@ export const finishShowing = async (site: Site, { tenant, locale, search, flow }
   })
   // Their profile says that something is wrong here, and once it is not, what came of this.
   if (session === null) return back('unfinished')
-  // Nobody is here any more. At their profile they would be signed in as whoever the id service has now, without a word: home says what became of what they chose.
-  if (!session) return error ? `${site.url}/${error === 'access_denied' ? '' : '?error=unknown'}` : ENDED
+  // Nobody is here any more. At their profile they would be signed in as whoever the id service has now, without a word: home says what became of what they chose, or that they chose nothing.
+  if (!session) return error ? `${site.url}/?error=${error === 'access_denied' ? 'signed_out' : 'unknown'}` : ENDED
   if (error) return back(error === 'access_denied' ? undefined : 'refused')
   try {
     const { came, told } = await completeShowing(site, search, flow)

@@ -108,10 +108,13 @@ describe("the members service's decisions", () => {
   it('leave confirming anything to an officer, where the organization says nothing of it', async () => {
     const policy = await load()
     const site = await siteOf()
-    for (const roles of [['Officer'], ['treasurer', 'officers']]) expect(await policy.mayConfirm(site, { sub: 'm6', roles }, 'Preview')).toBe(true)
-    for (const roles of [[], ['treasurer']]) expect(await policy.mayConfirm(site, { sub: 'm6', roles }, 'Confirm')).toBe(false)
+    for (const roles of [['Officer'], ['gardener', 'officers'], ['President'], ['The Treasurer'], ['vice president']]) expect(await policy.mayConfirm(site, { sub: 'm6', roles }, 'Preview')).toBe(true)
+    for (const roles of [[], ['Tool Committee Chair', 'Membership Secretary']]) expect(await policy.mayConfirm(site, { sub: 'm6', roles }, 'Confirm')).toBe(false)
+    expect(await policy.isNobodyLeft(site, [[], ['Tool Committee Chair']])).toBe(true)
+    expect(await policy.isNobodyLeft(site, [])).toBe(true)
+    expect(await policy.isNobodyLeft(site, [['Tool Committee Chair'], ['President']])).toBe(false)
     // Somebody who is nothing to the organization is not asked about at all.
-    expect(await recorded('m6')).toMatchObject([{ input: { facts: { roles: ['treasurer'] } }, result: { allow: false } }])
+    expect(await recorded('m6')).toMatchObject([{ input: { facts: { roles: ['Tool Committee Chair', 'Membership Secretary'] } }, result: { allow: false } }])
   })
 
   const probationer = { sub: 'l1', roles: [], status: 'probationary' as const }
@@ -177,6 +180,8 @@ describe("the members service's decisions", () => {
     const site = await siteOf()
     expect(await policy.decideAdmission(site, { sub: 'm3', purpose: 'Join', facts: {} })).toBeUndefined()
     expect(await policy.mayConfirm(site, { sub: 'm3', roles: ['officer'] }, 'Confirm')).toBe(false)
+    // Which is not to say that nobody can.
+    expect(await policy.isNobodyLeft(site, [['officer']])).toBe(false)
     expect(await policy.startingStatus(site)).toBe('probationary')
     const entries = await recorded('m3')
     expect(entries.map((entry) => entry.path).sort()).toEqual(['org/fairgarden/membership/policies/confirming/decision', JOINING])

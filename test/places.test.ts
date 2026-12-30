@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { listedFor } from '@fairgarden/members/lib/ui/places'
 
-const OWN = ['/', '/status', '/profile', '/tag', '/hours', '/dues', '/policy', '/list', '/friends']
+const OWN = ['/', '/status', '/profile', '/tag', '/hours', '/dues', '/policy', '/list', '/friends', '/committees']
 const DUTIES = ['/applicants', '/hours/everyone', '/dues/everyone', '/advisors', '/application-form']
 
 describe('which of the sidebar’s pages a page is at', () => {
@@ -19,6 +19,7 @@ describe('which of the sidebar’s pages a page is at', () => {
     ['/sam-rivera', '/list'],
     ['/status', '/status'],
     ['/status/member/7f3a', '/list'],
+    ['/committees/tools/leave', '/committees'],
     ['/roll', '/list'],
     ['/roll/7f3a', '/list'],
   ])('is the same for everybody: %s at %s', (page, at) => {

@@ -1,6 +1,7 @@
+import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
-import { dayIn, lengthIn } from '@fairgarden/members/lib/hours-written'
+import { dayIn, isolated, lengthIn } from '@fairgarden/members/lib/hours-written'
 import type { goodStandingOf, MembershipChange } from '@fairgarden/members/lib/membership'
 import { DuesStateName } from '@fairgarden/members/lib/ui/DuesState'
 import { StatusBadge } from '@fairgarden/members/lib/ui/MembershipFacts'
@@ -65,7 +66,7 @@ export function GoodStanding({ asks, locale, isTheirs = false }: { asks: Asks; l
 }
 
 /** Every time what somebody is here was changed: from what, to what, by whom or what, when, and why where somebody said. */
-export function Changes({ changes, locale }: { changes: readonly MembershipChange[]; locale: string }) {
+export function Changes({ changes, locale, isTheirs = false }: { changes: readonly MembershipChange[]; locale: string; /** Whoever is looking is who changed. */ isTheirs?: boolean }) {
   const listed = new Intl.ListFormat(locale, { type: 'unit' })
   return (
     <Section title={<Locale.WhatChanged />}>
@@ -75,20 +76,42 @@ export function Changes({ changes, locale }: { changes: readonly MembershipChang
         </Note>
       ) : (
         <ul className={styles.changes}>
-          {changes.map(({ id, statusBefore, status, added, taken, because, through, by, at }) => {
+          {changes.map(({ id, statusBefore, status, added, taken, because, until, through, by, meeting, at }) => {
             const day = dayIn(locale, at.toISOString().slice(0, 10))
+            // It was over by the time that this service was told of it.
+            const wasSuspended = until !== null && status !== 'suspended' && meeting !== null
             return (
               <li key={id}>
-                {status === statusBefore ? null : (
+                {statusBefore === null ? (
                   <p>
-                    <span className={styles.part}>
-                      <Locale.StatusWas /> <StatusBadge status={statusBefore} gender="other" />
-                    </span>{' '}
+                    <Locale.BecameAMember />
+                  </p>
+                ) : null}
+                {status === statusBefore && (added.length + taken.length > 0 || wasSuspended) ? null : (
+                  <p>
+                    {statusBefore === null || statusBefore === status ? null : (
+                      <span className={styles.part}>
+                        <Locale.StatusWas /> <StatusBadge status={statusBefore} gender="other" />
+                      </span>
+                    )}{' '}
                     <span className={styles.part}>
                       <Locale.StatusNow /> <StatusBadge status={status} gender="other" />
                     </span>
+                    {until === null || wasSuspended ? null : (
+                      <>
+                        {' '}
+                        <span className={styles.part}>
+                          <Locale.UntilDay day={dayIn(locale, until)} />
+                        </span>
+                      </>
+                    )}
                   </p>
                 )}
+                {wasSuspended ? (
+                  <p>
+                    <Locale.SuspensionWas from={dayIn(locale, meeting.heldOn)} until={dayIn(locale, until)} />
+                  </p>
+                ) : null}
                 {added.length > 0 ? (
                   <p>
                     <Locale.RolesAdded roles={listed.format(added)} />
@@ -104,7 +127,28 @@ export function Changes({ changes, locale }: { changes: readonly MembershipChang
                     {because}
                   </p>
                 )}
-                <Note>{through === 'operator' ? <Locale.ChangedByOperator day={day} /> : through === 'list' ? <Locale.ChangedByList day={day} /> : by.name === null ? day : <Locale.ChangedBy name={by.name} day={day} />}</Note>
+                <Note>
+                  {meeting ? (
+                    <TextLink href={meeting.url}>
+                      <Locale.DecidedAt meeting={isolated(meeting.name)} />
+                    </TextLink>
+                  ) : through === 'operator' ? (
+                    <Locale.ChangedByOperator day={day} />
+                  ) : through === 'list' ? (
+                    <Locale.ChangedByList day={day} />
+                  ) : through === 'id' ? (
+                    <Locale.ChangedInAccounts day={day} />
+                  ) : through === 'documents' ? (
+                    <Locale.ChangedByDocuments day={day} />
+                  ) : through === 'self' ? (
+                    isTheirs ? <Locale.ChangedByYou day={day} /> : <Locale.ChangedByMember day={day} />
+                  ) : by.name === null ? (
+                    day
+                  ) : (
+                    <Locale.ChangedBy name={by.name} day={day} />
+                  )}
+                  {meeting ? <> · {dayIn(locale, meeting.heldOn)}</> : null}
+                </Note>
               </li>
             )
           })}

@@ -1,18 +1,6 @@
 import { expect, type Page } from '@playwright/test'
-import { atHome, test } from './people'
-
-const MOCK_ID = 'http://localhost:3121'
-
-/** Sign in through the mock id service's development screens. It says that a login with `organizer` in it opened the site. */
-const signIn = async (page: Page, email: string) => {
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Sign In' }).click()
-  await page.getByPlaceholder('Enter any login').fill(email)
-  await page.getByPlaceholder('and password').fill('anything')
-  await page.getByRole('button', { name: 'Sign-in' }).click()
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page).toHaveURL('/')
-}
+import { apply } from './garden'
+import { atHome, early as openSlowly, MOCK_ID, signIn, test } from './people'
 
 /** One of the things there are to do, by its title. */
 const step = (page: Page, name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
@@ -46,7 +34,11 @@ test.describe('an organization being set up', () => {
 
     // It was new, and then it was not.
     await expect(page.getByRole('radio', { name: "A group I'm in" })).toBeChecked()
-    await page.getByRole('radio', { name: "No, it's only starting" }).click()
+    // On a slow phone it is said before the page's script is there.
+    const starts = await openSlowly(page, '/')
+    await page.getByText("No, it's only starting", { exact: true }).click()
+    await starts()
+    await expect(page.getByRole('radio', { name: "No, it's only starting" })).toBeChecked()
     await page.getByRole('button', { name: 'Continue' }).click()
     await expect(step(page, 'Your rules')).toContainText('Still to do')
     await expect(page.getByText(/^Write your founding agreement/)).toBeVisible()
@@ -65,7 +57,7 @@ test.describe('an organization being set up', () => {
     await expect(list).toHaveCount(1)
     await expect(list).toContainText('organizer@example.com')
     await expect(list).toContainText('You')
-    await page.getByLabel('Your list').fill('Ben Cole, ben@example.com, Gardener, 4/12/2019\nBea Cole, ben@example.com\nCleo Day <cleo-bounces@example.com>\nDora Lin')
+    await page.getByLabel('Your list').fill('Ben Cole, ben@example.com, Gardener, 4/12/2019\nBea Cole, ben@example.com\nCleo Day <cleo-bounces@example.com>\nDora Lin, Treasurer')
     await page.getByRole('button', { name: 'Add Everyone' }).click()
     await expect(page.getByText('4 people were added.')).toBeVisible()
     await expect(page.getByText('One was given an address that somebody else has.', { exact: false })).toBeVisible()
@@ -117,6 +109,26 @@ test.describe('an organization being set up', () => {
     expect(invited.map(({ email }) => email).sort()).toEqual(['ben@example.com', 'ed@example.com', 'organizer@example.com'])
     expect(invited[0]).toMatchObject({ url: 'http://localhost:3123', locale: 'en' })
 
+    // Who holds which position is the id service's from then on: it was told, and says when that changes.
+    const say = async (account: string, held: { position: { id: string; title: string }; from?: string; until?: string; meeting?: object }[]) =>
+      (await request.post(`${MOCK_ID}/test/positions`, { data: { to: 'starting', account, held } })).json()
+    const officer = { position: { id: 'officer', title: 'Officer' } }
+    const founded: { account?: string; email?: string; position: { title: string } }[] = await say('organizer@example.com', [
+      { ...officer, from: '2027-05-19', until: '2028-05-18', meeting: { body: 'membership', name: 'Annual meeting', heldOn: '2027-05-19', url: `${MOCK_ID}/meetings/meetings/k7m2qp` } },
+      { position: { id: 'gardener', title: 'Gardener' } },
+    ])
+    expect(founded.map(({ account, email, position }) => [account ?? email, position.title]).sort()).toEqual([['ben@example.com', 'Gardener'], ['organizer@example.com', 'Gardener'], ['organizer@example.com', 'Officer']])
+    await page.goto('/status')
+    const positions = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Positions', exact: true }) })
+    await expect(positions).toContainText('Since May 19, 2027 · Term ends May 18, 2028')
+    await expect(positions.getByRole('link', { name: /Decided at: .*Annual meeting/ })).toHaveAttribute('href', `${MOCK_ID}/meetings/meetings/k7m2qp`)
+    await expect(positions.getByRole('link', { name: 'See Positions' })).toHaveAttribute('href', new RegExp(`^${MOCK_ID}/positions`))
+    // Whoever holds one past its last day goes on until somebody follows them.
+    await say('organizer@example.com', [{ ...officer, from: '2026-05-19', until: '2027-05-18' }, { position: { id: 'gardener', title: 'Gardener' } }])
+    await page.reload()
+    await expect(positions).toContainText('Since May 19, 2026 · Term ended May 18, 2027')
+    await page.getByRole('link', { name: 'Home', exact: true }).click()
+
     // Somebody who was invited is a member once they sign in, since when the list says.
     const ben = await context()
     await signIn(ben, 'Ben@Example.com')
@@ -135,6 +147,10 @@ test.describe('an organization being set up', () => {
     await expect(page.getByRole('heading', { name: 'Invited, and not here yet', level: 1 })).toBeVisible()
     await expect(list).toHaveCount(3)
     await expect(page.getByLabel('Your list')).toHaveCount(0)
+    // The one of theirs that nobody could be told of, as she had no address, is to be given by hand.
+    await expect(list.filter({ hasText: 'Dora Lin' })).toContainText(/don't know of this yet: .*Treasurer.*\. Once this person has signed in/)
+    await expect(list.filter({ hasText: 'Dora Lin' }).getByRole('link', { name: 'See Positions' })).toHaveAttribute('href', new RegExp(`^${MOCK_ID}/positions`))
+    await expect(page.getByRole('link', { name: 'See Positions' })).toHaveCount(1)
     await openPerson(page, 'Cleo Day')
     await page.getByRole('button', { name: 'Invite', exact: true }).click()
     await expect(page.getByText("The invitation couldn't be sent. Try again.")).toBeVisible()
@@ -168,12 +184,16 @@ test.describe('an organization set up by somebody who helps the group', () => {
     await expect(step(page, 'Your members')).toContainText('Nobody is on the list yet.')
     await expect(page.getByText("From then on you're their advisor", { exact: false })).toBeVisible()
 
-    await page.getByRole('link', { name: 'See the List' }).click()
+    // On a slow phone: the list is sent before the page's script is there, and what they are from is written before that.
+    const added = await openSlowly(page, '/roll')
     await page.getByLabel('Your list').fill('Ben Cole, ben-wrong@example.com, Officer\nCleo Day, cleo2@example.com, Gardener')
     await page.getByRole('button', { name: 'Add Everyone' }).click()
+    await added()
     await expect(page.getByText('2 people were added.')).toBeVisible()
-    await page.getByRole('link', { name: 'Set up your organization' }).click()
+    const setUp = await openSlowly(page, '/')
     await page.getByLabel("The organization you're from").fill('Maple Land Trust')
+    await setUp()
+    await expect(page.getByLabel("The organization you're from")).toHaveValue('Maple Land Trust')
     await page.getByRole('button', { name: 'Invite Everyone' }).click()
 
     // They are no member, and what they are is what the other services are told.
@@ -204,11 +224,32 @@ test.describe('an organization set up by somebody who helps the group', () => {
     await expect(cleo.getByRole('link', { name: 'Advisors' })).toHaveCount(0)
     await page.goto('/roll')
     await expect(page.getByRole('heading', { name: 'Invited, and not here yet', level: 1 })).toBeVisible()
+    // Until then nobody can, and neither a member nor somebody who asks to join is told otherwise.
+    await cleo.goto('/status')
+    await expect(cleo.getByText("Nobody here can let new members in, or change anyone's status, just now.", { exact: false })).toBeVisible()
+    const dot = await browser.newPage({ baseURL: 'http://localhost:3124' })
+    await signIn(dot, 'dot2@example.com')
+    await apply(dot)
+    await expect(dot.getByText('Nobody here can mark these done just now. A request waits until somebody can.')).toBeVisible()
+    await expect(dot.getByText('Who to ask:', { exact: false })).toHaveCount(0)
     const ben = await context()
     await signIn(ben, 'ben2@example.com')
+    // The id service took him for an officer at the address that was wrong, and he is none until somebody says so there.
+    await page.goto('/')
+    await expect(page.getByText("One person hasn't been given their position yet.")).toBeVisible()
+    await page.getByRole('link', { name: 'See Who' }).click()
+    const toGive = page.locator('#to-give')
+    await expect(toGive.getByRole('listitem')).toHaveText(/Ben Cole\s*Officer/)
+    await expect(toGive.getByRole('link', { name: 'See Positions' })).toHaveAttribute('href', new RegExp(`^${MOCK_ID}/positions`))
+    await request.post(`${MOCK_ID}/test/positions`, { data: { to: 'helped', account: 'ben2@example.com', held: [{ position: { id: 'officer', title: 'Officer' } }] } })
     await page.goto('/roll')
     await expect(page).toHaveURL('/')
+    await ben.reload()
     await expect(page.getByRole('link', { name: 'See Who' })).toHaveCount(0)
+    await dot.reload()
+    await expect(dot.getByText('Somebody here marks each of these done as you go.', { exact: false })).toBeVisible()
+    await cleo.reload()
+    await expect(cleo.getByText('Nobody here can let new members in', { exact: false })).toHaveCount(0)
 
     // They have somebody else help them, and end the first.
     await ben.getByRole('link', { name: 'Advisors' }).click()

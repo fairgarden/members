@@ -17,8 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The application as somebody who wants to join sees it, with the change they are making to it. It can be tried, and is sent nowhere. */
-export default async function PreviewPage({ params }: PageProps) {
-  const { site, place, member } = await administratorOf(params, '/application-form/preview')
+export default async function PreviewPage({ params, searchParams }: PageProps) {
+  const { site, place, member } = await administratorOf({ params, searchParams }, '/application-form/preview')
   const draft = await findFormDraft(site.tenant, member.sub)
   const told = draft ? asAsked(draft.parts) : await applicationForm(site)
   const form = told === 'unavailable' ? undefined : told
