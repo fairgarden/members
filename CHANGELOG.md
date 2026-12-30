@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.9
+
 ## 0.1.0-alpha.8
 
 - Committees have a page, `/committees`: what each does, who heads it, who is on it, when it meets, and how to be on it. Where the organization's documents leave one open, members join it by themselves, or ask whoever heads it. Whoever lets people in changes the committees of anybody but themselves, with a reason. A committee that the documents call something else keeps everybody on it, and one that they no longer have is over. Nobody can be put on a committee that has the name of an office, such as *President* ([#37](https://github.com/fairgarden/members/pull/37))
