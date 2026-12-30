@@ -47,7 +47,7 @@
 #         wrote:
 #           "policies/kind-of-organization.json": "31c8bbf39e58d0d167d98d2d9741c3f07dc24931"
 #       "basic:who-belongs":
-#         of: "abe285138c898b20852abecbaee13eb4dddec432"
+#         of: "2cdef5f411a164c2b9af65d4a44de7c664d65e67"
 #         wrote:
 #           "policies/becoming-a-member.json": "b5d818b0008a3af092534262d17303947fc01f62"
 #       "starter:what-applicants-are-asked":
