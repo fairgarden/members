@@ -72,10 +72,12 @@ describe('the committees', () => {
     signedIn = sub
     return app.act({ tenant: `host~${TENANT}`, locale: 'en' }, { is, whose: whose ? await idOf(whose) : '', committee, other: other && (await idOf(other)) }).catch((error: Error) => error.message)
   }
+  /** Who is to be sent an email, and about what. */
+  const emailed = async () => (await database.pool.query('select sub, about from members_emails order by sub')).rows.map(({ sub, about }) => [sub, about.what])
   const names = (people: readonly { name: string | null }[] | null) => people?.map(({ name }) => name)
 
   beforeEach(async () => {
-    for (const table of ['members_committee_results', 'members_committees', 'members_changes', 'members_signals', 'members_members']) await database.pool.query(`delete from ${table}`)
+    for (const table of ['members_emails', 'members_committee_results', 'members_committees', 'members_changes', 'members_signals', 'members_members']) await database.pool.query(`delete from ${table}`)
     await join('maya', ['President'])
     await join('ben', ['Compost Committee Head'])
     await join('cam', ['Compost Committee', 'Tool Committee'])
@@ -137,6 +139,8 @@ describe('the committees', () => {
       await press('dee', 'leave', 'tools')
       expect(await rolesOf('dee')).toEqual([])
       expect((await seenBy('dee')).tools.yours).toBeNull()
+      // They know.
+      expect(await emailed()).toEqual([])
     })
 
     it('are left by whoever was on one before any of it was kept', async () => {
@@ -176,6 +180,7 @@ describe('the committees', () => {
       expect(await rolesOf('dee')).toEqual(['Compost Committee'])
       expect((await seenBy('dee')).compost).toMatchObject({ ask: null, yours: { isByPosition: false, since: { how: 'asked' } } })
       expect(await app.changesOf(TENANT, 'dee')).toMatchObject([{ through: 'member', by: { name: 'Ben Ito' } }])
+      expect(await emailed()).toEqual([['dee', 'membership']])
       expect(await app.asksAt(TENANT)).toEqual([])
     })
 

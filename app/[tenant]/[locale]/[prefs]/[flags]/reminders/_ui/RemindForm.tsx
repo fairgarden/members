@@ -8,12 +8,11 @@ import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/members/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
-import { LONGEST_LINE, REMINDER_WORDS, type ReminderAbout } from '@fairgarden/members/lib/reminder-written'
+import { LONGEST_LINE, REMINDER_WORDS, type ReminderAbout, type ReminderWords } from '@fairgarden/members/lib/reminder-written'
 import { Choices } from '@fairgarden/members/lib/ui/Choices'
 import { goToBox } from '@fairgarden/members/lib/ui/go-to-box'
 import { useKept } from '@fairgarden/members/lib/ui/kept'
 import { Note } from '@fairgarden/members/lib/ui/Page'
-import { REMINDERS } from '@fairgarden/members/lib/ui/Reminders'
 import { Refused } from '@fairgarden/members/lib/ui/Refused'
 import { useScripted } from '@fairgarden/members/lib/ui/scripted'
 import { useSending } from '@fairgarden/members/lib/ui/sending'
@@ -24,7 +23,7 @@ import { LocaleReminders } from '../_locales'
 const firstIn = ({ wrong }: RemindState) => (wrong?.to ? 'to' : wrong?.line ? 'line' : undefined)
 
 /** Whom to remind, in which words, and a line of one's own. Nobody is picked to begin with. */
-export function RemindForm({ action, about, whose, notes, people, signIn, again }: { action: (state: RemindState, form: FormData) => Promise<RemindState>; about: ReminderAbout; whose: string; /** What there is to know before picking any. */ notes: readonly ReactNode[]; people: readonly { id: string; name: string | null; /** When, where that was within the month. */ reminded: string | null }[]; signIn: string; again: string }) {
+export function RemindForm({ action, about, whose, says, isEmailed, notes, people, signIn, again }: { action: (state: RemindState, form: FormData) => Promise<RemindState>; about: ReminderAbout; whose: string; /** What each of the words to pick says. */ says: Record<ReminderWords, ReactNode>; /** Whether it goes by email as well. */ isEmailed: boolean; /** What there is to know before picking any. */ notes: readonly ReactNode[]; people: readonly { id: string; name: string | null; /** When, where that was within the month. */ reminded: string | null }[]; signIn: string; again: string }) {
   const { state, came, isFirst, submit, onSubmit, pending } = useSending<RemindState>(action)
   const { form, first, remember, forget } = useKept(`${whose} reminds ${about}`, { to: came.typed?.to ?? [], words: [came.typed?.words || REMINDER_WORDS[0]], line: [came.typed?.line ?? ''].filter(Boolean) }, state as { saved?: true })
   const scripted = useScripted()
@@ -81,12 +80,18 @@ export function RemindForm({ action, about, whose, notes, people, signIn, again 
       ) : null}
       {open.length > 0 ? (
         <>
-          <Choices id="remind-words" name="words" kind="one" asks={<LocaleReminders.WhichWords />} chosen={[first.words[0]]} choices={REMINDER_WORDS.map((one) => ({ value: one, label: REMINDERS[about][one].none }))} />
+          <Choices id="remind-words" name="words" kind="one" asks={<LocaleReminders.WhichWords />} chosen={[first.words[0]]} choices={REMINDER_WORDS.map((one) => ({ value: one, label: says[one] }))} />
           <Field name="line">
             <FieldLabel>{line}</FieldLabel>
             <Input defaultValue={first.line[0] ?? ''} autoFocus={opensAt === 'line'} />
             <FieldDescription>
               <LocaleReminders.YourLineNote />
+              {isEmailed ? (
+                <>
+                  {' '}
+                  <LocaleReminders.YourLineEmailed />
+                </>
+              ) : null}
             </FieldDescription>
             <FieldError />
           </Field>

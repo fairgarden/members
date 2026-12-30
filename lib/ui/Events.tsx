@@ -17,7 +17,7 @@ import { Link, useLocale } from '@fairgarden/members/lib/link'
 import type { Waiting } from '@fairgarden/members/lib/waits'
 import { LogoPicture } from './LogoPicture'
 import { asksAt } from './places'
-import { REMINDERS, WAYS } from './Reminders'
+import { WAYS } from './Reminders'
 import { AskForCommittees } from './WaitsForYou'
 import styles from './events.module.css'
 
@@ -79,11 +79,11 @@ export const useReminders = (waits: Waiting | undefined): ReactElement[] => {
     </EventRow>
   )
   return [
-    ...reminders.map(({ id, about, words, isBegun, line: written, by, sentAt }) =>
+    ...reminders.map(({ id, about, says, line: written, by, sentAt }) =>
       line(
         id,
         // With a line of theirs, all of both is on the page of reminders, and what there is to do about it.
-        written ? WRITTEN[about](written) : REMINDERS[about][words][isBegun ? 'some' : 'none'],
+        written ? WRITTEN[about](written) : says,
         written ? '/events/reminders' : WAYS[about].href,
         written ? <Locale.ReadIt /> : WAYS[about].words,
         <>

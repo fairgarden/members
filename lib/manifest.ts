@@ -5,8 +5,7 @@ import type { Brand, LogoImage } from './brand.ts'
 import { GROUND_COLORS } from './ground.ts'
 import { href, type Place } from './href.ts'
 import { indicators } from './indicators.ts'
-import { procedureUrl } from './policy-deliveries.ts'
-import type { Site } from './site.ts'
+import { procedureUrl, type Site } from './site.ts'
 
 /**
  * What this site is as an app of a phone or a computer: this service's first

@@ -12,6 +12,7 @@ it only knows what people let it know, and only shares what they let it share.
 apps/members/
   app/                  a member's pages, sign-in routes, and the API (app/api)
   lib/                  the server side: sign-in, sessions, members, policy
+  emails/               how the emails look
   drizzle/              database migrations, forward and back
   examples/admission/   an organization's documents on joining, as members reads them
   test/  e2e/           unit tests (vitest) and browser tests (Playwright)
@@ -28,6 +29,8 @@ apps/members/
   who holds which position, kept by the id service.
 - **[Claims reviews](/overview/claims)** — the id service asking for the
   `membership` claim, signed so only it can.
+- **[Emails](/overview/emails)** — what members are sent, through the delivery
+  service, and what those leave out.
 - **[Availability and rosters](/overview/availability)** — when members are free, told to
   other services as a count, and who sits on a committee or the board.
 - **[Policy](/overview/policy)** — who may join, by the organization's own

@@ -4,6 +4,8 @@ import type { AnswerKind, FormPart } from '@fairgarden/policy/drafting'
 import type { Purpose, Stretch, Times, Usual, WeekMap } from './availability-written.ts'
 import type { KeptWay } from './dues-ways.ts'
 import type { DuesState } from './dues-written.ts'
+import type { About } from './emails.ts'
+import type { Handed, ToEverybody } from './notices.ts'
 import type { HoursKind } from './hours-written.ts'
 import type { Notice, Way } from './profile.ts'
 import type { ReminderAbout, ReminderWords } from './reminder-written.ts'
@@ -60,6 +62,8 @@ export const members = pgTable(
     shownPhone: text('shown_phone'),
     /** What the address on their name tag ends in, which the id service makes from the name they prefer: as it last said, and null where they have none, or none that says a name they chose. The ones before it are in `usernames`. */
     username: text('username'),
+    /** The language they read, as the id service last said: what they are sent is in it. */
+    locale: text('locale'),
     /**
      * No longer read or written: the id service keeps how to address someone.
      * Still here for the release before this one, which reads it and may be
@@ -194,6 +198,62 @@ export const signals = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.tenant, table.sub] }), index('members_signals_next').on(table.tenant, table.nextAt)]
+)
+
+/**
+ * What somebody has yet to be sent an email about: what it is about, and none
+ * of what it says, which is written as it goes. It is gone once the service
+ * that delivers email has it, and after three days: see `emails.ts`.
+ */
+export const emails = pgTable(
+  'members_emails',
+  {
+    tenant: tenant(),
+    /** What the service that delivers it knows it by, so that none goes twice. */
+    id: uuid('id').notNull().defaultRandom(),
+    /** Whom it is for: a member, or somebody who asked to be one. */
+    sub: text('sub').notNull(),
+    about: jsonb('about').$type<About>().notNull(),
+    /** Brought about on a preview, which can share this database with the site: only a preview sends it, as what it leads to is there. */
+    preview: boolean('preview').notNull().default(false),
+    attempts: integer('attempts').notNull().default(0),
+    nextAt: timestamp('next_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.id] }), index('members_emails_next').on(table.tenant, table.nextAt)]
+)
+
+/**
+ * What another service has told every member. Whom it goes to is settled as it
+ * is taken, so that it is the same people however often it has to be tried;
+ * that, and what it says, is gone once the service that delivers email has it.
+ * See `notices.ts`.
+ */
+export const notices = pgTable(
+  'members_notices',
+  {
+    tenant: tenant(),
+    /** What the service that gave it knows it by. */
+    key: text('key').notNull(),
+    preview: boolean('preview').notNull().default(false),
+    /** What the service that delivers email knows it by: asked for again once it has got to nobody, it is another. */
+    id: uuid('id').notNull().defaultRandom(),
+    says: jsonb('says').$type<ToEverybody>(),
+    /** Whom it goes to, by the language they read it in. */
+    accounts: jsonb('accounts').$type<Record<string, string[]>>(),
+    /** How many that is. */
+    recipients: integer('recipients').notNull(),
+    /** How many members there are besides, who have no account, and so nowhere it could go. */
+    without: integer('without').notNull().default(0),
+    /** What the service that delivers email has each part of it as, once that has the first; and how many that is for. */
+    handed: jsonb('handed').$type<Handed[]>(),
+    takenAt: timestamp('taken_at', { withTimezone: true }).notNull().defaultNow(),
+    /** When it had been sent to everybody that it could be. */
+    doneAt: timestamp('done_at', { withTimezone: true }),
+    /** How many that was. */
+    reached: integer('reached'),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.key, table.preview] })]
 )
 
 /**

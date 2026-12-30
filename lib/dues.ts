@@ -2,6 +2,7 @@ import { and, count, desc, eq, inArray, lt, ne, sql } from 'drizzle-orm'
 import { db, type Transaction } from './db.ts'
 import { isSameWay, keptAs, paidOf, partsOf, standOf, wayFor, type KeptWay, type Paid, type Stand, type Way } from './dues-ways.ts'
 import type { DuesState, WrittenDues } from './dues-written.ts'
+import { writeTo } from './emails.ts'
 import { dayNow, yearNow } from './hours-written.ts'
 import type { Somebody } from './hours.ts'
 import { calledBy } from './listing.ts'
@@ -133,6 +134,12 @@ const lastFor = async (tx: Transaction, tenant: string, sub: string, year: numbe
   return { nth: last?.nth ?? 0, last: last ?? NOTHING }
 }
 
+/** What they asked for is answered by what is recorded now, and they are sent an email that it is: but for whoever records their own. */
+const answerIn = async (tx: Transaction, tenant: string, by: string, sub: string, year: number): Promise<void> => {
+  const answered = await tx.delete(duesAsked).where(and(eq(duesAsked.tenant, tenant), eq(duesAsked.sub, sub), eq(duesAsked.year, year))).returning({ year: duesAsked.year })
+  if (answered.length > 0 && by !== sub) await writeTo(tx, tenant, [{ sub, about: { what: 'dues', year } }])
+}
+
 /**
  * Record how a member's dues stand, over what was recorded before: that stays,
  * under it. `drawn` is the last there was as the form was drawn: with another
@@ -149,7 +156,7 @@ export const recordDues = async (tenant: string, by: string, sub: string, year: 
     const isThere = isSame(last, written)
     if (!isThere && nth !== drawn) return { nth, is: 'changed' }
     if (!isThere) await tx.insert(dues).values({ tenant, sub, year, nth: nth + 1, ...written, way, recordedBy: by })
-    if (settles(written)) await tx.delete(duesAsked).where(and(eq(duesAsked.tenant, tenant), eq(duesAsked.sub, sub), eq(duesAsked.year, year)))
+    if (settles(written)) await answerIn(tx, tenant, by, sub, year)
     return { nth: isThere ? nth : nth + 1, is: 'done' }
   })
 
@@ -169,6 +176,9 @@ export const askOf = async (tenant: string, sub: string, year: number): Promise<
 export const askForArrangement = async (tenant: string, sub: string, year: number, words: string): Promise<void> => {
   await (await db()).insert(duesAsked).values({ tenant, sub, year, words }).onConflictDoUpdate({ target: [duesAsked.tenant, duesAsked.sub, duesAsked.year], set: { words, askedAt: sql`now()` }, setWhere: sql`${duesAsked.words} <> excluded.words` })
 }
+
+/** The last part that is paid settles the year, and so what they asked for. */
+export const answerAsk = async (tenant: string, by: string, sub: string, year: number): Promise<void> => (await db()).transaction((tx) => answerIn(tx, tenant, by, sub, year))
 
 export const takeAskBack = async (tenant: string, sub: string, year: number): Promise<void> => {
   await (await db()).delete(duesAsked).where(and(eq(duesAsked.tenant, tenant), eq(duesAsked.sub, sub), eq(duesAsked.year, year)))

@@ -28,6 +28,7 @@ const CALLED: Readonly<Record<string, Claim>> = {
   name: 'name',
   nickname: 'nickname',
   preferred_username: 'username',
+  locale: 'locale',
   email: 'email',
   email_verified: 'email',
   email_shown: 'shownEmail',
@@ -111,8 +112,9 @@ const keep = async (tx: Transaction, tenant: string, sub: string, { member, isAp
   }
   if (member) {
     const { shownEmail, shownPhone } = member
+    const locale = all.locale ? is('locale') : member.locale
     const shown = { shownEmail: all.shownEmail ? is('shownEmail') : shownEmail, shownPhone: all.shownPhone ? is('shownPhone') : shownPhone }
-    await tx.update(members).set({ ...kept, ...shown, nickname: goesBy.nickname, ...(isUnasked ? { username: null } : {}), updatedAt: sql`now()` }).where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
+    await tx.update(members).set({ ...kept, ...shown, locale, nickname: goesBy.nickname, ...(isUnasked ? { username: null } : {}), updatedAt: sql`now()` }).where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
     if (username?.is) await keepUsername(tenant, sub, username.is, tx, { isTold: !isFromBefore(all) })
   } else if (isApplicant && Object.keys(kept).length > 0) {
     await tx.update(applications).set(kept).where(and(eq(applications.tenant, tenant), eq(applications.sub, sub)))
@@ -130,10 +132,10 @@ const keepWhen = async (tx: Transaction, tenant: string, sub: string, { member, 
 }
 
 /** What a session has of all that. */
-type InSession = Pick<Session, 'email' | 'emailVerified' | 'name' | 'nickname' | 'username' | 'shownEmail' | 'shownPhone'>
+type InSession = Pick<Session, 'email' | 'emailVerified' | 'name' | 'nickname' | 'username' | 'locale' | 'shownEmail' | 'shownPhone'>
 
-const saidIn = ({ email, name, nickname, username, shownEmail, shownPhone, toldAt = 0 }: Partial<InSession> & Pick<Session, 'toldAt'>): Known =>
-  saidAt({ name, nickname, username, shownEmail, shownPhone, email: email === null ? false : email }, toldAt)
+const saidIn = ({ email, name, nickname, username, locale, shownEmail, shownPhone, toldAt = 0 }: Partial<InSession> & Pick<Session, 'toldAt'>): Known =>
+  saidAt({ name, nickname, username, locale, shownEmail, shownPhone, email: email === null ? false : email }, toldAt)
 
 const inSession = (known: Known): InSession => {
   const value = (claim: Exclude<Claim, 'email'>) => (known[claim] ? known[claim].is || null : undefined)
@@ -144,6 +146,7 @@ const inSession = (known: Known): InSession => {
     name: value('name') ?? null,
     nickname: value('nickname'),
     username: value('username'),
+    locale: value('locale'),
     shownEmail: value('shownEmail'),
     shownPhone: value('shownPhone'),
   }
@@ -180,13 +183,14 @@ export const rememberSignIn = async (tenant: string, { sub, sid, toldAt }: Came,
 export const changeClaims = async (tenant: string, { sub, at, newerThan }: ClaimsChange): Promise<void> =>
   holding(tenant, sub, async (tx) => {
     const { told } = await knownOf(tx, tenant, sub)
-    const { name, nickname, preferred_username: username, email, email_verified: verified, email_shown: shownEmail, phone_number_shown: shownPhone } = newerThan(lastTold(told))
+    const { name, nickname, preferred_username: username, locale, email, email_verified: verified, email_shown: shownEmail, phone_number_shown: shownPhone } = newerThan(lastTold(told))
     const text = (value: ClaimValue | undefined) => (value === undefined ? undefined : (textIn(value) ?? null))
     const newer = saidAt(
       {
         name: text(name),
         nickname: text(nickname),
         username: text(username),
+        locale: text(locale),
         shownEmail: text(shownEmail),
         shownPhone: text(shownPhone),
         // Only ever one it says they have proven is theirs. That one is, and not which, is nothing to go by.
@@ -232,6 +236,13 @@ export const addressNow = async (tenant: string, { sub, email }: Pick<typeof app
   const { told } = await knownOf(within ?? (await db()), tenant, sub)
   const now = inSession({ email: told.email ?? { at: 0, is: email } })
   return { email: now.email, emailVerified: now.emailVerified }
+}
+
+/** The language somebody reads, a member or not: undefined where nobody said. */
+export const localeOf = async (tenant: string, sub: string): Promise<string | undefined> => {
+  const database = await db()
+  const [member] = await database.select({ locale: members.locale }).from(members).where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
+  return member?.locale ?? ((await knownOf(database, tenant, sub)).told.locale?.is || undefined)
 }
 
 /** Keep the username that the id service answered with, unless it said one by itself since it was asked: for a transaction that has them to itself. */

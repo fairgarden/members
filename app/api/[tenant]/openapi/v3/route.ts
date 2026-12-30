@@ -4,7 +4,8 @@ import { resolveSite } from '@fairgarden/members/lib/site'
 // reviews the site's id service sends, whose schema is the id service's own,
 // referenced rather than copied so the two cannot drift; the organization's
 // policy, which procedure delivers, and which anyone can have as far as it is
-// members' own; what the id service says has changed of somebody; what meetings and procedure
+// members' own; what the id service says has changed of somebody; what procedure
+// has every member told; what meetings and procedure
 // ask to plan a meeting, when members are free and who sits on what; what a
 // meeting can have members do, and what one decided; and, for
 // whoever runs the deployment, replacing the keys
@@ -58,6 +59,43 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
           version: { type: 'integer' },
           revision: { type: 'string' },
           deployed: { type: 'string', description: 'The revision it was deployed with.' },
+        },
+      },
+    },
+  }
+  const version = {
+    type: 'object',
+    additionalProperties: false,
+    required: ['subject', 'html', 'text'],
+    properties: { subject: { type: 'string', maxLength: 500 }, html: { type: 'string', description: 'The whole email, as an HTML document: it is sent as it is.' }, text: { type: 'string', description: 'The same in plain text.' } },
+  }
+  const notice = {
+    type: 'object',
+    required: ['apiVersion', 'kind', 'spec'],
+    properties: {
+      apiVersion: { const: 'members.fairgarden.org/v1alpha1' },
+      kind: { const: 'Notice' },
+      spec: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['idempotencyKey', 'versions'],
+        properties: {
+          idempotencyKey: { type: 'string', maxLength: 150, description: 'What procedure knows it by. The first that comes with a key is the one that is sent, however often it is asked for. One that has `Failed` is tried anew.' },
+          mailbox: { type: 'string', description: 'What it is about, in a word, which is in the address it is from where the organization has one for each thing.' },
+          campaign: { type: 'string', maxLength: 100 },
+          tags: { type: 'array', items: { type: 'string', maxLength: 40 } },
+          versions: { type: 'object', required: ['en'], additionalProperties: version, description: 'What it says, by language. Whoever reads another gets it in English.' },
+        },
+      },
+      status: {
+        type: 'object',
+        readOnly: true,
+        properties: {
+          phase: { enum: ['Sending', 'Sent', 'Failed'], description: '`Sending` while it is on its way to somebody. `Sent` once it has been sent to everybody it could be, and `Failed` where that is nobody.' },
+          recipients: { type: 'integer', description: 'How many members with an account there are, who are not on hold.' },
+          waiting: { type: 'integer', description: 'How many of them it has yet to be sent to, while it is `Sending`. Left out where that can’t be asked now.' },
+          unreached: { type: 'integer', description: 'How many members it could not be sent to, once it is not. Those with no account yet, who are only on the list that the organization had before, are counted here.' },
+          sentAt: { type: 'string', format: 'date-time', description: 'When it had been sent to all the others.' },
         },
       },
     },
@@ -332,6 +370,25 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
           },
         },
       },
+      '/api/v1alpha1/notices': {
+        post: {
+          operationId: 'createNotice',
+          summary: 'Have every member told of something, by email',
+          description:
+            'Called by procedure, such as for a change to the bylaws that members vote on. It goes to everybody who is a member and not on hold, in the language they read, and nobody can turn it off. Procedure is told how many that is, and never who. Ask again with the same `spec.idempotencyKey` for as long as `status.phase` is `Sending`. It is tried for a day: whoever it has not gone to by then it does not.',
+          security: [{ noticeFromProcedure: [] }],
+          requestBody: { required: true, content: { 'application/json': { schema: notice } } },
+          responses: {
+            200: { description: 'What became of it: `Sent`, as of `status.sentAt`, or `Failed`', content: { 'application/json': { schema: notice } } },
+            202: { description: 'It is on its way: ask again', content: { 'application/json': { schema: notice } } },
+            501: { description: 'No service delivers email here', content: { 'application/json': { schema: statusSchema } } },
+            503: { description: 'The service that delivers email can’t be asked now: ask again', content: { 'application/json': { schema: statusSchema } } },
+            default: { description: 'An error', content: { 'application/json': { schema: statusSchema } } },
+          },
+          'x-kubernetes-action': 'create',
+          'x-kubernetes-group-version-kind': { group: 'members.fairgarden.org', version: 'v1alpha1', kind: 'Notice' },
+        },
+      },
       '/api/v1alpha1/availabilityreviews': {
         post: {
           operationId: 'createAvailabilityReview',
@@ -464,6 +521,12 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
           bearerFormat: 'JWT',
           description:
             'Signed by meetings with the key it signs in to the id service with, for this site’s members URL; typ fg-action+jwt, two minutes at most. Its `digest` is the SHA-256, in base64url, of the body, or of `meetingactions` where there is none. For the list, `body` is who meets; for a decision, `sub` is its `uid`.',
+        },
+        noticeFromProcedure: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Signed by procedure, for this site’s members URL; typ fg-notice+jwt, with the SHA-256 of the body in `digest`, in base64url.',
         },
         idService: {
           type: 'http',

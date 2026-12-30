@@ -3,10 +3,10 @@ import { and, desc, eq, isNotNull, lt, sql } from 'drizzle-orm'
 import type { PolicySource } from '@fairgarden/policy'
 import { deliveredPolicies as delivered, receivePolicy, type DeliveryStore } from '@fairgarden/policy/delivery'
 import { drizzleDeliveries } from '@fairgarden/policy/drizzle'
-import { env, mountedApps, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
+import { env } from './config.ts'
 import { db, type Executor } from './db.ts'
 import { deliveredPolicies, keptDocuments, meetingResults } from './schema.ts'
-import { appUrl, resolveSite, type Site } from './site.ts'
+import { procedureUrl, resolveSite, type Site } from './site.ts'
 import { PACKAGES } from './standards.ts'
 
 /**
@@ -20,19 +20,6 @@ import { PACKAGES } from './standards.ts'
  * see its `delivery.ts`. `policy.ts` decides by it.
  */
 
-/**
- * Procedure's URL for a site. `FG_MEMBERS_PROCEDURE_URL` says, with
- * `{tenant}` standing for the tenant's hostname where each has its own; or it
- * is mounted beside this one in a monolith, where it is as it works that out
- * itself. Undefined where there is none, and nothing is ever delivered.
- */
-export const procedureUrl = (site: Site): string | undefined => {
-  const configured = env('FG_MEMBERS_PROCEDURE_URL')
-  if (configured) return trimSlash(configured.replaceAll('{tenant}', site.tenant))
-  const procedure = mountedApps()[PROCEDURE_PACKAGE]
-  if (!procedure) return undefined
-  return site.single ? `${trimSlash(env('FG_PROCEDURE_URL') ?? publicUrl())}${procedure.mount}` : appUrl(site, procedure.mount, procedure.tenant === true)
-}
 
 export const receivingAt = (site: Site) => ({ tenant: site.tenant, audience: site.url, issuer: procedureUrl(site) })
 

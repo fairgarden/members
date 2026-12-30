@@ -76,6 +76,10 @@ export const standsAs = async (tx: Transaction, { tenant, sub }: Pick<Member, 't
 const today = sql`(now() at time zone 'utc')::date`
 const isDue = (tenant: string, sub?: string) => and(eq(members.tenant, tenant), eq(members.status, 'suspended'), lte(members.heldUntil, today), sub === undefined ? undefined : eq(members.sub, sub))
 
+/** The sites on which somebody's hold is over, and nobody has seen to it. */
+export const whereHoldsAreOver = async (): Promise<string[]> =>
+  (await (await db()).selectDistinct({ tenant: members.tenant }).from(members).where(and(eq(members.status, 'suspended'), lte(members.heldUntil, today)))).map(({ tenant }) => tenant)
+
 /** Have whoever's hold is over be what they were before: everybody, or one of them. */
 export const endHolds = async (tenant: string, only?: string): Promise<void> => {
   const database = await db()

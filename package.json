@@ -12,6 +12,7 @@
   },
   "files": [
     "app",
+    "emails",
     "public",
     "next.config.ts",
     "localization.ts",
@@ -64,6 +65,7 @@
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-email": "^6.11.19",
     "react-markdown": "^10.1.0",
     "uqr": "^0.1.3"
   },
@@ -177,6 +179,17 @@
         "description": "Where meetings is, which asks how many members are free when, and who sits on a committee or the board, and says what one decided: its FG_MEETINGS_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname. Without it, meetings is told nothing.",
         "example": "https://meetings.example.org",
         "unlessMounted": "@fairgarden/meetings"
+      },
+      "FG_MEMBERS_DELIVERY_URL": {
+        "description": "Where the delivery service is, which sends members' emails: its FG_DELIVERY_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname. Without it no email is sent, and everything one would say is on a page all the same.",
+        "example": "https://delivery.example.org",
+        "unlessMounted": "@fairgarden/delivery"
+      },
+      "FG_DELIVERY_SERVICE_MEMBERS_URL": {
+        "description": "Where members is, for the delivery service to take emails from it.",
+        "deployment": "@fairgarden/delivery",
+        "example": "https://members.example.org",
+        "unlessMounted": "@fairgarden/delivery"
       },
       "FG_PROCEDURE_SERVICE_MEMBERS_URL": {
         "description": "Where members is, for procedure to deliver the policy to.",

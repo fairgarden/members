@@ -11,7 +11,7 @@ import { committeeAsksFor, NOBODY_ASKS } from '@fairgarden/members/lib/committee
 import { claimedOf, metBy, type Claimed, type Met } from '@fairgarden/members/lib/meetings'
 import { countApplications } from '@fairgarden/members/lib/members'
 import { notHereYet, yetToGive } from '@fairgarden/members/lib/organization'
-import type { Reminder } from '@fairgarden/members/lib/reminder-written'
+import { reminderSays, type SaidReminder } from '@fairgarden/members/lib/reminder-says'
 import { remindersFor } from '@fairgarden/members/lib/reminders'
 import { inStanding } from '@fairgarden/members/lib/standing'
 import type { Waits } from '@fairgarden/members/lib/ui/WaitsForYou'
@@ -20,7 +20,7 @@ import { viewerOf } from '@fairgarden/members/lib/viewer'
 /** Everything that waits for a member, or that they wait for. */
 export interface Waiting extends Waits {
   /** What they are reminded of. */
-  reminders: Reminder[]
+  reminders: SaidReminder[]
   /** Who says that they met. */
   claimed: Claimed[]
   /** Whom they said they met before they joined, and who has not confirmed it. */
@@ -48,7 +48,7 @@ const lookUp = async (segment: string): Promise<Waiting> => {
     confirms ? notHereYet(tenant) : [],
     confirms ? yetToGive(tenant) : [],
   ])
-  return { reminders, claimed, met: met.filter(({ isConfirmed }) => !isConfirmed), isAsked: asked > 0, isFriendAsking, isAvailabilityOld: longAgo !== undefined, committees, applicants, duesAsks, notHere: away.length, toGive: toGive.length }
+  return { reminders: reminders.map((one) => ({ ...one, says: reminderSays(one) })), claimed, met: met.filter(({ isConfirmed }) => !isConfirmed), isAsked: asked > 0, isFriendAsking, isAvailabilityOld: longAgo !== undefined, committees, applicants, duesAsks, notHere: away.length, toGive: toGive.length }
 }
 
 /** What waits for the member who is looking, for their first page, the page of their reminders, and what stands in for those: worked out once for all. Nothing does while their membership is on hold, nor for anybody else. Undefined where it can't be looked up. */

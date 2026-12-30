@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto'
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose'
 import { atMost, claimedIssuer, KEYS_PATH, TooLargeError } from '@fairgarden/policy/delivery'
 import { env, ID_PACKAGE, mountedApps, publicUrl, trimSlash } from './config.ts'
-import { procedureUrl } from './policy-deliveries.ts'
-import { appUrl, resolveSite, type Site } from './site.ts'
+import { appUrl, deliveryUrl, procedureUrl, resolveSite, type Site } from './site.ts'
 import { unwritableIn } from './writable.ts'
 
 /**
@@ -11,8 +10,8 @@ import { unwritableIn } from './writable.ts'
  * how each proves which it is.
  *
  * Which there are is for whoever deploys this to say: those a monolith mounts
- * beside it that sign in with the id service, procedure where it is said to be,
- * and any that `FG_MEMBERS_SERVICE_<NAME>_URL` names. A service signs what it asks with the
+ * beside it that sign in with the id service, procedure and delivery where they
+ * are said to be, and any that `FG_MEMBERS_SERVICE_<NAME>_URL` names. A service signs what it asks with the
  * key it signs in to the id service with, whose other half it publishes at
  * `/auth/jwks`: none shares a secret with this one. What it signed is good for
  * this site and these very words, for two minutes. Asked twice it is answered
@@ -45,8 +44,7 @@ export const servicesOf = (site: Site, source: Record<string, string | undefined
     const url = site.single ? `${trimSlash(env(`FG_${variableOf(name)}_URL`) ?? publicUrl())}${app.mount}` : appUrl(site, app.mount, app.tenant === true)
     found.set(name, { name, url })
   }
-  const procedure = procedureUrl(site)
-  if (procedure) found.set('procedure', { name: 'procedure', url: procedure })
+  for (const [name, url] of [['procedure', procedureUrl(site)], ['delivery', deliveryUrl(site)]] as const) if (url) found.set(name, { name, url })
   for (const [variable, value] of Object.entries(source)) {
     const name = NAMED.exec(variable)?.[1]?.toLowerCase().replaceAll('_', '-')
     if (!name || !value?.trim()) continue

@@ -2,6 +2,7 @@ import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from './db.ts'
 import { askOf, duesStandOf, everybodysDues, namesOf } from './dues.ts'
 import type { Stand } from './dues-ways.ts'
+import { writeTo } from './emails.ts'
 import { everybodysHours, hoursIn } from './hours.ts'
 import { dayNow, minutesOf, monthOf, together, yearNow } from './hours-written.ts'
 import type { Member } from './members.ts'
@@ -13,8 +14,8 @@ import type { Site } from './site.ts'
 import { STANDING } from './standing.ts'
 
 /**
- * A line on a member's first page from whoever keeps the hours or the dues:
- * no email, and nobody else is told. Never more than one a month about the
+ * A line on a member's first page from whoever keeps the hours or the dues,
+ * and an email with it where a service delivers those: see `emails.ts`. Never more than one a month about the
  * same thing. It goes as the thing is done, as the year is over, or as they
  * put it away.
  */
@@ -67,8 +68,10 @@ export const sendReminders = async (tenant: string, by: string, { to, about, wor
     const people = await tx.select({ sub: members.sub }).from(members).where(and(eq(members.tenant, tenant), inArray(members.id, known), inArray(members.status, [...STANDING]))).orderBy(members.sub).for('no key update')
     const had = new Set((await tx.select({ sub: reminders.sub }).from(reminders).where(and(eq(reminders.tenant, tenant), eq(reminders.about, about), gt(reminders.sentAt, LATELY)))).map(({ sub }) => sub))
     const left = people.filter(({ sub }) => sub !== by && !had.has(sub))
-    if (left.length > 0) await tx.insert(reminders).values(left.map(({ sub }) => ({ tenant, sub, about, year: yearNow(), words, line, sentBy: by })))
-    return left.length
+    if (left.length === 0) return 0
+    const sent = await tx.insert(reminders).values(left.map(({ sub }) => ({ tenant, sub, about, year: yearNow(), words, line, sentBy: by }))).returning({ id: reminders.id, sub: reminders.sub })
+    await writeTo(tx, tenant, sent.map(({ id, sub }) => ({ sub, about: { what: 'reminder', reminder: id } })))
+    return sent.length
   })
 
 /** Whether anything is written down of what somebody is reminded of. Undefined where there is nothing left of it, or they asked for another arrangement, and it is for somebody else to answer. Where that can't be told, there is. */

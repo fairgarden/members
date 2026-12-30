@@ -2,6 +2,13 @@
 
 ## 0.1.0-alpha.9
 
+- Members are sent emails, where a [delivery service](https://github.com/fairgarden/delivery) is mounted beside this one or `FG_MEMBERS_DELIVERY_URL` names one: that they were let in, that there is an answer to their request or about their dues, that their status or roles changed, by a member, a meeting or the id service, and reminders of hours and dues, which nobody can turn off. Each is in their own language. None says what only some may know: that is on the page it leads to. Migration `0029_emails` adds the tables for this and what follows ([#40](https://github.com/fairgarden/members/pull/40))
+- A reminder's form says that the line somebody writes goes by email too, and who else can read it ([#40](https://github.com/fairgarden/members/pull/40))
+- Procedure can have every member told of something, at `/api/v1alpha1/notices`. It learns how many there are, when it had been sent to all of them, and how many it could not be sent to, such as those on the list the organization had before who have no account. It never learns who ([#40](https://github.com/fairgarden/members/pull/40))
+- Where one deployment serves many sites, and not on Vercel, a request that names its site in the path is answered only at `FG_MEMBERS_URL`. Before, whoever sent one could say where that site's other services are ([#40](https://github.com/fairgarden/members/pull/40))
+- `/api/webhooks/due` sends what is still waiting. On Vercel a schedule calls it four times a day, beside whoever comes by; elsewhere, have something call it ([#40](https://github.com/fairgarden/members/pull/40))
+- The keys this service signs with stay published for sixty days after they were last used, as what they sign is good for that long ([#40](https://github.com/fairgarden/members/pull/40))
+
 ## 0.1.0-alpha.8
 
 - Committees have a page, `/committees`: what each does, who heads it, who is on it, when it meets, and how to be on it. Where the organization's documents leave one open, members join it by themselves, or ask whoever heads it. Whoever lets people in changes the committees of anybody but themselves, with a reason. A committee that the documents call something else keeps everybody on it, and one that they no longer have is over. Nobody can be put on a committee that has the name of an office, such as *President* ([#37](https://github.com/fairgarden/members/pull/37))

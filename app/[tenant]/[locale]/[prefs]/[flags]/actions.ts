@@ -124,7 +124,7 @@ const ask = async (place: Place, site: Site, session: Session, code: string | un
   const referral = referralUnavailable ? undefined : code
   try {
     if (allowed) await admit(site, { ...session, status: await startingStatus(site), referral, referredBy: application?.referredBy })
-    else await applyToJoin(site.tenant, { sub: session.sub, email: session.email!, name: session.name, toldAt: session.toldAt, referral })
+    else await applyToJoin(site.tenant, { sub: session.sub, email: session.email!, name: session.name, locale: session.locale, toldAt: session.toldAt, referral })
   } catch (error) {
     if (!(error instanceof ReferralUnavailableError)) throw error
     // Used up by someone else a moment ago.

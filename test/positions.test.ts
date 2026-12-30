@@ -63,7 +63,7 @@ describe('who holds which position', () => {
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => (await id.answer(url, init)) ?? new Response('no', { status: 500 }))
     warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    for (const table of ['organizations', 'roll', 'members', 'position_sites', 'changes', 'signals', 'committees']) await database.pool.query(`delete from members_${table}`)
+    for (const table of ['organizations', 'roll', 'members', 'position_sites', 'changes', 'signals', 'committees', 'emails']) await database.pool.query(`delete from members_${table}`)
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -74,6 +74,8 @@ describe('who holds which position', () => {
   const add = async (sub: string, ...roles: string[]) =>
     void (await database.pool.query('insert into members_members (tenant, sub, email, name, status, roles) values ($1, $2, $3, $4, $5, $6)', [TENANT, sub, `${sub}@example.com`, sub, 'active', JSON.stringify(roles)]))
   const rolesOf = async (sub: string) => (await database.pool.query('select roles, positions from members_members where sub = $1', [sub])).rows[0] as { roles: string[]; positions: { id: string }[] }
+  /** Who is to be sent an email that something of theirs changed. */
+  const emailed = async () => (await database.pool.query('select sub, about from members_emails order by sub')).rows.map(({ sub, about }) => [sub, about.what])
   const siteKept = async () => (await database.pool.query('select * from members_position_sites')).rows[0] as { handed_over_at: Date | null; asked_at: Date | null; next_at: Date; attempts: number } | undefined
   const minutesUntil = (day: Date) => Math.round((day.getTime() - Date.now()) / 60_000)
   const newcomer = (sub: string) => ({ sub, positionsAt: null })
@@ -98,6 +100,8 @@ describe('who holds which position', () => {
       { roles: [], positions: [] },
     ])
     expect((await app.changesOf(TENANT, 'ben')).map(({ added, taken, through }) => [added, taken, through])).toEqual([[['Tool Committee'], [], 'id']])
+    // It is what they were already.
+    expect(await emailed()).toEqual([])
     expect(id.asked).toEqual([null])
     expect(minutesUntil((await siteKept())!.next_at)).toBe(24 * 60)
 
@@ -108,6 +112,8 @@ describe('who holds which position', () => {
     id.held = [holds('ben', 'Tool Committee Chair')]
     await (await load()).keepPositions(app.site, { sub: 'ana', positionsAt: new Date() })
     expect([id.asked, (await rolesOf('ana')).roles]).toEqual([[null, null], ['Tool Committee']])
+    // Ana holds none any more, which is news to her; Ben’s is as it was.
+    expect(await emailed()).toEqual([['ana', 'membership']])
   })
 
   it('is handed over where there is nothing of it, too: there, that is when somebody may begin to write it down', async () => {

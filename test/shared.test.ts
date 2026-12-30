@@ -68,11 +68,11 @@ describe('what somebody shares through the id service', () => {
   })
 
   it('is there at once for whoever joins from their own session, and not kept of whoever asks', async () => {
-    const shared = { nickname: 'Bo', shownEmail: 'bo@example.com', shownPhone: '555' }
+    const shared = { nickname: 'Bo', shownEmail: 'bo@example.com', shownPhone: '555 0142' }
     expect(await admitMember(TENANT, { sub: 'bo', email: 'bo@example.com', name: 'Bo Berg', status: 'active', ...shared })).toMatchObject(shared)
     await applyToJoin(TENANT, { sub: 'cy', email: 'cy@example.com', name: 'Cy' })
     await signsIn(TENANT, 'cy', { email: 'cy@example.com', name: 'Cy', ...shared })
-    expect(JSON.stringify(await findApplication(TENANT, 'cy'))).not.toMatch(/555|bo@/)
+    expect(JSON.stringify(await findApplication(TENANT, 'cy'))).not.toMatch(/555 0142|bo@/)
 
     // Somebody who was on the list of members as the organization was set up, and signs in with that address.
     const database = await db()
