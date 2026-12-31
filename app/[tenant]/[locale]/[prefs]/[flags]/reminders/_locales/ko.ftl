@@ -1,6 +1,7 @@
 remind-of-hours = 자원봉사 시간 알림
 remind-of-dues = 회비 알림
 remind-lede = 회원의 첫 페이지에 회원님의 이름과 함께 한 줄이 표시됩니다. 다른 사람은 볼 수 없고, 받은 사람이 치울 수 있습니다.
+remind-lede-emailed = 회원의 첫 페이지에 회원님의 이름과 함께 한 줄이 표시되고, 같은 내용의 이메일이 갑니다. 이메일은 조직의 발송을 맡은 사람도 읽을 수 있습니다.
 whom = 누구에게 보낼까요?
 choose-somebody = 회원을 한 명 이상 선택하세요.
 nobody-to-remind = 지금은 알릴 사람이 없습니다.
@@ -11,6 +12,7 @@ once-a-month = 이번 달에 이미 알림을 받은 회원:
 which-words = 어떤 말로 보낼까요?
 your-line = 직접 쓰는 한 줄
 your-line-note = 비워 두셔도 됩니다. 쓰신 그대로 읽습니다. 첫 페이지에는 고르신 말 대신 나오고, 열면 그 말 아래에 나옵니다.
+your-line-emailed = 이메일에도 들어가므로 두 분만 알아야 할 내용은 쓰지 마세요.
 reminders-sent =
     { $count ->
         [0] 아무에게도 보내지 않았습니다.

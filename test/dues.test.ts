@@ -654,7 +654,10 @@ describe('dues, status and reminders', () => {
     beforeEach(async () => {
       signsInAgain.mockClear()
       await start()
+      await app.database.delete(app.schema.emails)
     })
+    /** Who is to be sent an email, and about what. */
+    const emailed = async () => (await app.database.select().from(app.schema.emails)).map(({ sub, about }) => [sub, about.what])
     const [tools, compost] = [{ id: 'tools', name: 'Tool Committee' }, { id: 'compost', name: 'Compost Committee' }]
     const to = (on: string[], status: 'active' | 'lapsed' = 'active') => ({ status, all: [tools, compost], on, because: 'As agreed in May' })
 
@@ -671,6 +674,7 @@ describe('dues, status and reminders', () => {
       expect(await changesOf(TENANT, 'bo')).toEqual([])
       // Once, for the one change there was.
       expect(signsInAgain.mock.calls.map(([, , sub]) => sub)).toEqual(['ana'])
+      expect(await emailed()).toEqual([['ana', 'membership']])
     })
 
     it('stays as it is in all that no form has: what they are besides, and a committee that it did not show', async () => {

@@ -16,7 +16,7 @@ export interface Shared {
 }
 
 /** What this service keeps of what the id service says of somebody, by what it calls each. */
-export type Claim = 'name' | 'email' | keyof Shared
+export type Claim = 'name' | 'email' | 'locale' | keyof Shared
 
 /**
  * What the id service says of somebody, each of it as it is now: null where
@@ -26,6 +26,8 @@ export type Claim = 'name' | 'email' | keyof Shared
  */
 export interface Told extends Shared {
   name?: string | null
+  /** The language they read. */
+  locale?: string | null
   email?: string | null | false
 }
 
@@ -45,7 +47,7 @@ export const scopesFor = (supported: readonly string[] = []): string[] => ['open
 export const textIn = (value: unknown): string | undefined => (typeof value === 'string' ? (seenName(value) ?? undefined) : undefined)
 
 /** Which scope each claim comes with. */
-const COMES_WITH = { name: 'profile', nickname: 'profile', preferred_username: 'profile', email: 'email', email_shown: 'email_shown', phone_number_shown: 'phone_shown' } as const
+const COMES_WITH = { name: 'profile', nickname: 'profile', preferred_username: 'profile', locale: 'profile', email: 'email', email_shown: 'email_shown', phone_number_shown: 'phone_shown' } as const
 
 /**
  * What an ID token says. One that has no word of something that was asked for
@@ -63,6 +65,7 @@ export const toldIn = (claims: Readonly<Record<string, unknown>>, { asked, suppo
     name: told('name'),
     nickname: told('nickname'),
     username: told('preferred_username'),
+    locale: told('locale'),
     // Only ever one they have proven is theirs, whatever the service sends.
     email: isUnproven ? false : email,
     shownEmail: told('email_shown'),

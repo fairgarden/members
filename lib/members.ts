@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm
 import { noLongerAdvises } from './advisors.ts'
 import { takeMembers } from './committee-results.ts'
 import { db, type Transaction } from './db.ts'
+import { writeTo } from './emails.ts'
 import { confirmedBy, keepWithMember, takeBackMeetings } from './meetings.ts'
 import { seenName } from './names.ts'
 import { addressNow, settle } from './people.ts'
@@ -62,6 +63,8 @@ export interface Joining extends Shared {
   sub: string
   email?: string | null
   name: string | null
+  /** The language they read. */
+  locale?: string | null
   /** When the id service said all this, where it is from their own session. */
   toldAt?: number
   status: AdmittedStatus
@@ -109,6 +112,8 @@ export const admitIn = async (tx: Transaction, tenant: string, joining: Joining,
   const waiting = await tx.delete(applications).where(theirs(tenant, sub)).returning({ declinedAt: applications.declinedAt })
   if (asked && !waiting.some(({ declinedAt }) => declinedAt === null)) throw new NoLongerAskingError()
   await noLongerAdvises(tenant, sub, tx)
+  // Whoever joins by themselves is told on the page they are on.
+  if (asked) await writeTo(tx, tenant, [{ sub, about: { what: 'welcome' } }])
   return (await findMember(tenant, sub, tx))!
 }
 
@@ -130,7 +135,7 @@ export const admitMember = async (tenant: string, joining: Joining, how?: { aske
  */
 export const applyToJoin = async (
   tenant: string,
-  { sub, email, name, referral, toldAt }: Pick<Joining, 'sub' | 'name' | 'referral' | 'toldAt'> & { email: string }
+  { sub, email, name, locale, referral, toldAt }: Pick<Joining, 'sub' | 'name' | 'locale' | 'referral' | 'toldAt'> & { email: string }
 ): Promise<Application> =>
   holding(tenant, sub, async (tx) => {
     const link = referral && (await spendReferral(tx, tenant, referral, sub))
@@ -143,7 +148,7 @@ export const applyToJoin = async (
         target: [applications.tenant, applications.sub],
         set: { ...told, appliedAt: sql`case when ${applications.declinedAt} is null then ${applications.appliedAt} else now() end`, declinedAt: null, updatedAt: sql`now()` },
       })
-    await settle(tx, tenant, sub, { email, name, toldAt })
+    await settle(tx, tenant, sub, { email, name, locale, toldAt })
     const [application] = await tx.select().from(applications).where(theirs(tenant, sub))
     return application
   })
@@ -187,6 +192,7 @@ export const declineApplication = async (tenant: string, sub: string): Promise<b
       .returning()
     if (!declined) return false
     await tx.update(answers).set({ handedInAt: null }).where(and(eq(answers.tenant, tenant), eq(answers.sub, sub)))
+    await writeTo(tx, tenant, [{ sub, about: { what: 'turned-down' } }])
     return true
   })
 

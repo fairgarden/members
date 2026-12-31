@@ -6,8 +6,7 @@ import { sentToSignIn, type PageProps } from '@fairgarden/members/lib/member-pag
 import type { Member } from '@fairgarden/members/lib/members'
 import { signInFirst } from '@fairgarden/members/lib/opened'
 import { applicationForm, mayAdminister } from '@fairgarden/members/lib/policy'
-import { procedureUrl } from '@fairgarden/members/lib/policy-deliveries'
-import type { Site } from '@fairgarden/members/lib/site'
+import { procedureUrl, type Site } from '@fairgarden/members/lib/site'
 import { viewerOf } from '@fairgarden/members/lib/viewer'
 
 /**

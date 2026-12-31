@@ -1,4 +1,5 @@
 import { and, eq, notInArray, or, sql } from 'drizzle-orm'
+import { tellAndSend } from './afterwards.ts'
 import { keepChange, oneAtATime } from './changes.ts'
 import { membersAmong } from './committees.ts'
 import { db, type Transaction } from './db.ts'
@@ -33,7 +34,7 @@ import {
   type ActionDone,
 } from './schema.ts'
 import { askedBy, Refusal, type Review } from './services.ts'
-import { signsInAgain, tellAfter } from './signals.ts'
+import { signsInAgain } from './signals.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -351,7 +352,7 @@ export const takeMeetingResult = (request: Request, segment: unknown, say: Say, 
       const { applicant } = said.values
       // As where somebody is let in by hand.
       if (taken.state === 'Done' && applicant !== undefined) after(() => tellOfJoining(site, String(applicant)))
-      after(() => tellAfter(site))
+      after(() => tellAndSend(site))
       return taken
     },
   }

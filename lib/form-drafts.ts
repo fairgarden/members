@@ -3,9 +3,8 @@ import { ANSWER_KINDS, DraftRefusedError, draftsOf, sendDraft, type AnswerKind, 
 import { signingKey } from './client-keys.ts'
 import { db } from './db.ts'
 import type { ApplicationForm } from './policy.ts'
-import { procedureUrl } from './policy-deliveries.ts'
 import { formDrafts } from './schema.ts'
-import type { Site } from './site.ts'
+import { procedureUrl, type Site } from './site.ts'
 
 /**
  * Changing the organization's application where people see it. What it asks is

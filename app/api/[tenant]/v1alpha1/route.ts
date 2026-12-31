@@ -86,5 +86,14 @@ export const GET = () =>
         kind: 'AvailabilityReview',
         verbs: ['create'],
       },
+      {
+        name: 'notices',
+        singularName: 'notice',
+        namespaced: false,
+        group: 'members.fairgarden.org',
+        version: 'v1alpha1',
+        kind: 'Notice',
+        verbs: ['create'],
+      },
     ],
   })

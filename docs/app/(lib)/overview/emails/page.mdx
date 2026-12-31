@@ -1,0 +1,119 @@
+# Emails
+
+Members sends a few emails, through the
+[delivery service](https://github.com/fairgarden/delivery), and knows nobody's address to do it.
+It says whose account each is for; that service asks the id service where that is.
+
+It finds the delivery service beside it in a monolith, or where `FG_MEMBERS_DELIVERY_URL`
+says; deployed apart, that one has to be told where this one is as well, with
+`FG_DELIVERY_SERVICE_MEMBERS_URL`. Without one no email is sent, and nothing else is different: everything an email would
+say is on a page.
+
+## What is sent
+
+| When | To | It leads to |
+| --- | --- | --- |
+| Somebody lets an applicant in | them | the first page |
+| An applicant is turned down | them | the first page, with the answer |
+| Somebody else, [a meeting](/overview/meetings) or the id service changes their status, committees or positions, or a suspension ends | them | [`/status`](/overview/membership) |
+| What somebody asked about their dues is settled | them | `/dues` |
+| Whoever keeps the hours or the dues [reminds](/overview/membership#reminders) somebody | them | `/hours` or `/dues` |
+| A change is to be voted on by the members | every member who is not on hold | the draft, at procedure |
+
+Nobody is sent one about something they did themselves, and several changes at once are one email. Nobody can turn off a reminder, or the
+notice of a vote. A reminder can wait up to two weeks for the digest that somebody gets, and
+then goes by itself; everything else goes at once.
+
+Each is in the language its reader chose at the id service, which comes with `profile` as they
+sign in. Until somebody does so for the first time with this version, it is in English.
+
+## What they don't say
+
+Whoever looks after deliveries can read every email that was sent, and may be nobody who may
+know the rest of somebody's membership. So an email says that a status changed, and not to
+what or why; that there is an answer, and not which. The page it leads to says the rest. A
+reminder has the line that whoever sent it wrote, and the form says so.
+
+## How they get there
+
+What an email is about is written down in the transaction in which it comes about, so there is
+the one exactly where there is the other. The email itself is written as it goes, by how things
+are then: where somebody took their request back or has paid since, none does. It goes once
+whoever brought it about has their answer. What the delivery service does not take is tried
+again, less and less often, for three days.
+
+It is tried as anybody comes by, and as a schedule calls `/api/webhooks/due`. `vercel.json` has
+that four times a day, as Vercel's free plan allows only so many calls a month. Anywhere else,
+have something call it more often:
+
+```bash
+*/15 * * * * curl -fsS https://members.example.org/api/webhooks/due
+```
+
+Who calls it makes no difference: it is told nothing, and nothing goes before its time.
+
+A preview sends only what came about on one, as its links lead there. The delivery service's
+own preview keeps what it is given to itself.
+
+`lib/emails.ts` has the queue, `lib/emails-written.tsx` what each says, `emails/` how it looks,
+and `lib/delivering.ts` the requests.
+
+## Proof
+
+With each email goes a statement, signed with [this service's own key](/overview/signing-in#its-keys),
+that members writes to that account. The id service gives the delivery service an address for
+that, and for nothing less. It is good for sixty days, for a letter that comes back and goes
+another way, so each key stays published for as long after it last signed something.
+
+## Notices to every member
+
+Procedure has something said to every member, such as that a change to the bylaws is to be
+voted on, with a `POST` to `/api/v1alpha1/notices`. It writes the email, in each language it
+has. Members knows who the members are, so it says who gets it, and tells procedure only how
+many that is, when it was sent, which is what the days before a vote are counted from, and how
+many members it could not be sent to.
+
+```json
+{
+  "apiVersion": "members.fairgarden.org/v1alpha1",
+  "kind": "Notice",
+  "spec": {
+    "idempotencyKey": "draft-7f3a-2",
+    "about": "draft-7f3a",
+    "mailbox": "documents",
+    "versions": {
+      "en": { "subject": "A change to the bylaws", "html": "…", "text": "…" }
+    }
+  }
+}
+```
+
+It goes to every member who is not on hold. Whom that is is settled as the first request with a
+key comes, and procedure asks again with the same key until it knows what became of it. Nobody
+gets it twice. One that is `about` the same thing as an earlier one is in place of it: the emails of
+that one that wait don't go, and nor do the letters that nobody has mailed.
+
+| `status.phase` | |
+| --- | --- |
+| `Sending` | It has yet to be sent to `waiting` of them, which is left out where that isn't known. The delivery service sends to a few at a time. `letters` says how many of those are letters that somebody is still to print and mail |
+| `Sent` | It had been sent to everybody it could be: by email as of `sentAt`, and by mail on `mailedOn`, where anybody has theirs on paper. `unreached` says how many members that leaves out |
+| `Failed` | It could be sent to nobody. Asked for again, it is another try |
+
+`sentAt` is when the last email went, and `mailedOn` the day the last letter was mailed, as whoever
+mailed it says. When procedure asks makes no difference.
+
+**Everybody is waited for** until theirs has gone, or can't. A letter waits until somebody has
+mailed it, and the delivery service has it under *To do*. An email that wasn't taken is tried
+again. It becomes a letter after a day where only that member's address doesn't take it, and after
+three where nothing gets through to anybody. After two weeks it goes to
+nobody else. Either way it counts from when the last of those who have it was sent it. The two
+weeks begin again where the delivery service could take none of it for a day, so it doesn't
+matter how long that was away.
+
+A member whom it can't be sent to is one with no address, or one it has not gone to. The people on
+the list of members that [the organization had before](/overview/setting-up) are counted as well,
+for as long as they have no account: nobody here has anywhere to send them anything. Procedure asks
+an officer to tell all of these in another way.
+
+`501` says that nothing here sends email, and `503` to ask again. Only procedure can ask, in a
+request signed for this site and that body. `lib/notices.ts` does this.

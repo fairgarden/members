@@ -41,6 +41,8 @@ export interface Session extends Shared {
   email?: string | null
   emailVerified: boolean
   name: string | null
+  /** The language they read, as they said at the id service. */
+  locale?: string | null
   /** Sent back to the id service when signing out, to say who. Without it, that asks. */
   idToken?: string
   /** What it goes by where it is over. Missing, like the two after it, in one of the release before. */
@@ -153,9 +155,9 @@ export const LONGEST_COOKIE = 3800
  * names of 200 letters are most of a cookie by themselves in some scripts, and
  * the ID token says both again. What goes first is what can be done without.
  */
-export const sealSession = async ({ idToken, name, nickname, username, shownEmail, shownPhone, ...least }: Session, { isMember }: { isMember: boolean }): Promise<string> => {
+export const sealSession = async ({ idToken, name, nickname, username, locale, shownEmail, shownPhone, ...least }: Session, { isMember }: { isMember: boolean }): Promise<string> => {
   // A member's row has these. For anybody else they are what joining would start it with.
-  const known = isMember ? { name: null } : { name, nickname, username, shownEmail, shownPhone }
+  const known = isMember ? { name: null } : { name, nickname, username, locale, shownEmail, shownPhone }
   let sealed = ''
   for (const payload of [{ ...least, ...known, idToken }, { ...least, ...known }, { ...least, name: null }]) {
     sealed = await seal('session', payload, `${SESSION_HOURS}h`)

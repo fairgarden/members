@@ -105,6 +105,8 @@ describe('members', () => {
   it('roll back to nothing and forward again', async () => {
     const migrations = declaredMigrations(ROOT)!
     expect(await rollback(database.pool, migrations.directory, migrations, { to: '0' })).toEqual([
+      '0030_notices_by_letter',
+      '0029_emails',
       '0028_kept_documents',
       '0027_documents_asked',
       '0026_meeting_results',
@@ -165,6 +167,8 @@ describe('members', () => {
       '0026_meeting_results',
       '0027_documents_asked',
       '0028_kept_documents',
+      '0029_emails',
+      '0030_notices_by_letter',
     ])
   })
 })

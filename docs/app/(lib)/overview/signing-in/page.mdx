@@ -87,7 +87,8 @@ only it has, and `/auth/jwks` publishes the other half for id to check it by.
 Each site has its own: serving many tenants, members is somebody else on every
 one, with a key set at each site's `/auth/jwks`. They are made the first time
 someone signs in there, replaced every thirty days, published a day before they
-are used, and kept in the database encrypted with a key made from
+are used and for sixty after, as long as [what they signed](/overview/emails#proof)
+is good for, and kept in the database encrypted with a key made from
 `FG_MEMBERS_SECRET`. Once that is rotated they are encrypted again with the one
 now in use, every site's, as people sign in to any of them. None changes, so the
 id service need not be told. The secret before and the one to come only decrypt.
@@ -269,5 +270,8 @@ The list is for sessions. Everything else that is a token here is over by itself
 | A security event | 5 minutes | | Taken twice, it is the same as once |
 | A question about somebody's membership, from the id service | 2 minutes | the key it is signed with being gone | It is answered with what is so now, and changes nothing |
 | A delivery of the policy, from procedure | 5 minutes | the key it is signed with being gone | It says one thing to one service, which is as true twice |
+| A notice to every member, from procedure | 2 minutes | the key it is signed with being gone | Taken twice, it is sent once |
+| An [email](/overview/emails) handed to the delivery service | 1 minute | | That service takes each once |
+| That this service writes to somebody, which goes with an email | 60 days | the key it is signed with being gone | It is of use to the delivery service alone, and for that person's address alone |
 
 A referral link and an invitation are no such tokens: each is a row here, which is used once.

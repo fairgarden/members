@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders } from 'node:http'
 import { decodeTenant } from '@fairgarden/indicators'
-import { env, getConfig, ID_PACKAGE, isLocal, mountedApps, originAt, publicUrl, trimSlash } from './config.ts'
+import { DELIVERY_PACKAGE, env, getConfig, ID_PACKAGE, isLocal, isOwnHost, isPreview, mountedApps, originAt, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
 import { indicators } from './indicators.ts'
 
 /**
@@ -80,6 +80,40 @@ const idIssuer = (site: Pick<Site, 'base' | 'inPath' | 'tenant' | 'single'>): st
 }
 
 /**
+ * Another of the deployment's services, for a site. A variable says where it
+ * is, with `{tenant}` standing for the tenant's hostname where each has its
+ * own; or it is mounted beside this one in a monolith, where it is as it works
+ * that out itself. Undefined where there is none.
+ */
+const neighborUrl = (site: Site, variable: string, pkg: string, itsOwn: string): string | undefined => {
+  const configured = env(variable)
+  if (configured) return trimSlash(configured.replaceAll('{tenant}', site.tenant))
+  const mounted = mountedApps()[pkg]
+  if (!mounted) return undefined
+  return site.single ? `${trimSlash(env(itsOwn) ?? publicUrl())}${mounted.mount}` : appUrl(site, mounted.mount, mounted.tenant === true)
+}
+
+/** Where the organization's documents are, and what is in force is said from. Without it, nothing is ever delivered. */
+export const procedureUrl = (site: Site): string | undefined => neighborUrl(site, 'FG_MEMBERS_PROCEDURE_URL', PROCEDURE_PACKAGE, 'FG_PROCEDURE_URL')
+
+/** Where email is sent from. Without it, this service sends none: see `delivering.ts`. */
+export const deliveryUrl = (site: Site): string | undefined => neighborUrl(site, 'FG_MEMBERS_DELIVERY_URL', DELIVERY_PACKAGE, 'FG_DELIVERY_URL')
+
+/**
+ * One of the sites this deployment serves, for what is done for them all at
+ * once, as when a schedule calls. Undefined for one it does not serve. Anybody
+ * can call that, and writes whatever host they like: so each is on its own
+ * domain, but where every tenant is under one address, which is so on a preview,
+ * and on a computer this is being worked on.
+ */
+export const siteToDo = (site: Site | undefined, tenant: string): Site | undefined => {
+  const shared = !site?.inPath ? undefined : isPreview() ? publicUrl() : isLocal(site.base) ? site.base : undefined
+  if (!shared) return resolveSite(`host~${tenant}`, { host: tenant })
+  const { host, protocol } = new URL(shared)
+  return resolveSite(`path~${tenant}`, { host, 'x-forwarded-proto': protocol.slice(0, -1) })
+}
+
+/**
  * The site a route's tenant segment and the request's headers name, or
  * undefined for a segment the rewrites did not write.
  */
@@ -94,7 +128,7 @@ export const resolveSite = (segment: unknown, headers: Headers): Site | undefine
   // On a tenant's own domain the rewrite copied the host into the segment;
   // when they disagree the build put one tenant on every host.
   const single = !decoded.inPath && (configured !== undefined || !host || hostnameOf(host) !== decoded.host)
-  if (decoded.inPath && !(host && URL.canParse(`http://${host}`))) return undefined
+  if (decoded.inPath && !(host && URL.canParse(`http://${host}`) && isOwnHost(host))) return undefined
   const base = single ? publicUrl() : originAt(host!, scheme)
   const partial = { tenant: decoded.host, inPath: decoded.inPath, base, single }
   const url = appUrl(partial, getConfig().mount)

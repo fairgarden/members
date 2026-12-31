@@ -98,7 +98,7 @@ describe.skipIf(!hasOpa)('what a meeting has this service do', () => {
   }, 60_000)
   beforeEach(async () => {
     services.publish()
-    for (const table of ['members_meeting_results', 'members_kept_documents', 'members_committee_results', 'members_committees', 'members_hours', 'members_changes', 'members_signals', 'members_applications', 'members_people', 'members_advisors', 'members_members', 'members_policy_decisions']) await database.pool.query(`delete from ${table}`)
+    for (const table of ['members_emails', 'members_meeting_results', 'members_kept_documents', 'members_committee_results', 'members_committees', 'members_hours', 'members_changes', 'members_signals', 'members_applications', 'members_people', 'members_advisors', 'members_members', 'members_policy_decisions']) await database.pool.query(`delete from ${table}`)
     app = await load(written)
     await join('maya', 'active', ['President'])
     await join('ben')
@@ -127,6 +127,8 @@ describe.skipIf(!hasOpa)('what a meeting has this service do', () => {
   const row = async (sub: string) => (await database.pool.query('select status, held_until::text, roles from members_members where tenant = $1 and sub = $2', [TENANT, sub])).rows[0]
   const changes = async (sub: string) => (await app.changesOf(TENANT, sub)).map(({ statusBefore, status, because, until, through, by, meeting: at }) => [statusBefore, status, because, until, through, by.name, at?.name])
   const signals = async () => (await database.pool.query('select sub from members_signals order by sub')).rows.map(({ sub }) => sub)
+  /** Who is to be sent an email, and about what. */
+  const emailed = async () => (await database.pool.query('select sub, about from members_emails order by sub')).rows.map(({ sub, about }) => [sub, about.what])
   const ACCEPT = { action: 'accept-applicant', values: { applicant: 'ana', 'fact.came-to-a-meeting': 'yes' } }
   const HOLD = { action: 'put-on-hold', values: { ...NOTHING_MISSING, until: '2027-03-01', 'fact.heard': 'yes' } }
   const END = { action: 'end-membership', values: { ...NOTHING_MISSING, 'fact.notice-given': 21 }, vote: VOTE }
@@ -261,6 +263,7 @@ describe.skipIf(!hasOpa)('what a meeting has this service do', () => {
       expect(await row('ana')).toEqual({ status: 'probationary', held_until: null, roles: [] })
       expect(await app.findApplication(TENANT, 'ana')).toBeUndefined()
       expect(await changes('ana')).toEqual([[null, 'probationary', null, null, 'meeting', null, 'Annual meeting']])
+      expect(await emailed()).toEqual([['ana', 'welcome']])
       // As anything is that is decided of somebody.
       const { rows } = await database.pool.query("select input from members_policy_decisions where subject = 'ana' and input->>'purpose' = 'Confirm'")
       expect(rows.map(({ input }) => input)).toMatchObject([{ purpose: 'Confirm', user: { name: 'ana' }, facts: { 'members-welcomed': true, 'came-to-a-meeting': true }, confirmed: { 'members-welcomed': 'meeting:k7m2qp.1' } }])
@@ -416,6 +419,27 @@ describe.skipIf(!hasOpa)('what a meeting has this service do', () => {
       expect(await signals()).toEqual(['ben'])
       expect(await told(HOLD)).toEqual({ revision: 1, state: 'Done' })
       expect(await changes('ben')).toHaveLength(1)
+      // Put right before the email went: it is one, of what there is by then.
+      await told({ ...HOLD, revision: 2, values: { ...HOLD.values, until: '2027-06-01' } })
+      expect(await emailed()).toEqual([['ben', 'membership']])
+    })
+
+    it('is told them again once it is for longer, and as it ends, and not where only the reason is put right', async () => {
+      const goes = () => database.pool.query('delete from members_emails')
+      await told(HOLD)
+      const longer = { ...HOLD.values, until: '2027-06-01' }
+      for (const [revision, values, to] of [[2, longer, [['ben', 'membership']]], [3, { ...longer, because: 'As the minutes have it.' }, []]] as const) {
+        await goes()
+        await told({ ...HOLD, revision, values })
+        expect(await emailed(), `${revision}`).toEqual(to)
+      }
+      await database.pool.query("update members_members set held_until = current_date where sub = 'ben'")
+      // A preview can share this, and come by first: the email about it is the site's all the same.
+      vi.stubEnv('VERCEL_ENV', 'preview')
+      await app.endHolds(TENANT)
+      vi.stubEnv('VERCEL_ENV', '')
+      expect([(await row('ben')).status, await emailed()]).toEqual(['active', [['ben', 'membership']]])
+      expect((await database.pool.query('select preview from members_emails')).rows).toEqual([{ preview: false }])
     })
 
     it('is refused by the documents, and says which of them', async () => {

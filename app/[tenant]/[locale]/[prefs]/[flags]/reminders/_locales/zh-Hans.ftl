@@ -1,6 +1,7 @@
 remind-of-hours = 提醒志愿服务时间
 remind-of-dues = 提醒会费
 remind-lede = 在对方的首页上显示一行，附上您的姓名。其他人看不到，对方可以收起。
+remind-lede-emailed = 在对方的首页上显示一行，附上您的姓名，并发送一封内容相同的邮件。负责本组织投递事务的人也能看到这封邮件。
 whom = 提醒谁？
 choose-somebody = 请至少选择一位会员。
 nobody-to-remind = 目前没有需要提醒的人。
@@ -11,6 +12,7 @@ once-a-month = 本月已提醒过：
 which-words = 用哪种说法？
 your-line = 您自己写一行
 your-line-note = 可以留空。对方会看到您写的原文：在首页上代替您选的说法，打开后显示在那段话下面。
+your-line-emailed = 这句话也会写进邮件，所以只属于你们两人的事请不要写。
 reminders-sent =
     { $count ->
         [0] 没有提醒任何人。

@@ -1,6 +1,7 @@
 remind-of-hours = Przypomnij o godzinach wolontariatu
 remind-of-dues = Przypomnij o składce
 remind-lede = Jeden wiersz na pierwszej stronie tej osoby, z Twoim imieniem. Nikt inny go nie widzi i można go odłożyć.
+remind-lede-emailed = Jeden wiersz na pierwszej stronie tej osoby, z Twoim imieniem, i wiadomość e-mail z tą samą treścią. Może ją przeczytać także osoba, która zajmuje się przesyłkami organizacji.
 whom = Komu?
 choose-somebody = Wybierz co najmniej jedną osobę.
 nobody-to-remind = Teraz nie ma komu przypominać.
@@ -11,6 +12,7 @@ once-a-month = W tym miesiącu już przypomniano:
 which-words = Jakie słowa?
 your-line = Twój własny wiersz
 your-line-note = Możesz zostawić to puste. Zostanie przeczytane tak, jak napiszesz: na pierwszej stronie zamiast wybranych słów, a po otwarciu pod nimi.
+your-line-emailed = Będzie to także w wiadomości, więc nie pisz tego, co jest tylko między wami.
 reminders-sent =
     { $count ->
         [0] Nikomu nie przypomniano.

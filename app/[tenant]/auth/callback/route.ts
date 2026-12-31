@@ -1,4 +1,4 @@
-import { after } from 'next/server'
+import { afterwards } from '@fairgarden/members/lib/afterwards'
 import { arrive } from '@fairgarden/members/lib/arrival'
 import { completeSignIn } from '@fairgarden/members/lib/auth'
 import { beganJustNow, pageIn } from '@fairgarden/members/lib/flow-state'
@@ -10,7 +10,6 @@ import { nowVerified, openOrganization } from '@fairgarden/members/lib/organizat
 import { rememberPerson, shownLanguage } from '@fairgarden/members/lib/remember'
 import { currentSession, forgetWanted, keepForAgain, saveCame, startSession, takeFlow } from '@fairgarden/members/lib/session'
 import { finishShowing, SHOWING, tellOfShowing } from '@fairgarden/members/lib/shown'
-import { tellAfter } from '@fairgarden/members/lib/signals'
 import { resolveSite } from '@fairgarden/members/lib/site'
 
 type Params = { params: Promise<{ tenant: string }> }
@@ -62,7 +61,7 @@ export const GET = async (request: Request, { params }: Params) => {
     }
     // Somebody who was one before there were accounts is one again, once it is them; and one who has joined since has what the list says of them.
     const arrived = await arrive(site, { ...session, tenant: site.tenant }, { isMember })
-    after(() => tellAfter(site))
+    afterwards(site)
     // Whatever they chose to show is here with this.
     await tellOfShowing(site, undefined)
     await startSession(site, session, { isMember: isMember || arrived !== undefined })

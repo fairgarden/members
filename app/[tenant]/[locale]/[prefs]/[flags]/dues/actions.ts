@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { chosenIn } from '@fairgarden/members/lib/chosen'
-import { askForArrangement, duesStandOf, duesYears, pickWay, recordDues, takeAskBack, takenFor, toRecordBy } from '@fairgarden/members/lib/dues'
+import { answerAsk, askForArrangement, duesStandOf, duesYears, pickWay, recordDues, takeAskBack, takenFor, toRecordBy } from '@fairgarden/members/lib/dues'
 import { isSameWay, PRESENT_WAY } from '@fairgarden/members/lib/dues-ways'
 import { duesIn, LONGEST_ASK, moneyIn, readAs, type DuesWrongs, type TypedDues } from '@fairgarden/members/lib/dues-written'
 import { memberById, yearAt } from '@fairgarden/members/lib/hours'
@@ -65,7 +65,7 @@ export async function record(place: Place, id: string, year: number, _before: Du
   const settled = await recordDues(site.tenant, member.sub, theirs.sub, about, written.dues, sent.drawn, by)
   if (settled === 'gone') return { ...sent, error: 'outdated' }
   // The last part that is paid settles the year.
-  if (settled.is === 'done' && written.dues.state === 'paid' && (await duesStandOf(site.tenant, theirs, dues, about)).stand.state === 'paid') await takeAskBack(site.tenant, theirs.sub, about)
+  if (settled.is === 'done' && written.dues.state === 'paid' && (await duesStandOf(site.tenant, theirs, dues, about)).stand.state === 'paid') await answerAsk(site.tenant, member.sub, theirs.sub, about)
   // Drawn again either way: what somebody else recorded is over the form then.
   drawAgain(place)
   if (settled.is === 'changed') return { ...sent, error: 'changed', drawn: settled.nth }

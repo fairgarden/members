@@ -115,7 +115,8 @@ const keepAnswer = async (tenant: string, askedAt: Date, holders: readonly Holde
       await tx.update(members).set({ positions, ...(JSON.stringify(roles) === JSON.stringify(before.roles) ? {} : { roles, updatedAt: sql`now()` }) }).where(and(eq(members.tenant, tenant), eq(members.sub, before.sub)))
       // The id service has them sign in again wherever they are to be known by it, so nobody is told of it from here.
       const meeting = newest(before.positions, positions)
-      await keepChange(tx, meeting ? 'meeting' : 'id', after, before, meeting ? { meeting } : {})
+      // The first answer is what they had already.
+      await keepChange(tx, meeting ? 'meeting' : 'id', after, before, meeting ? { meeting } : {}, { isNews: before.positionsAt !== null })
     }
     if (people.length > 0) await tx.update(members).set({ positionsAt: askedAt }).where(older)
   })
@@ -291,7 +292,7 @@ const nowThere = async (tx: Transaction, tenant: string, tell: ReturnType<typeof
     const held = [...before.positions, ...positions.map((position): HeldPosition => ({ ...position, from: null, until: null, meeting: null }))]
     const after = { ...before, roles: [...held.map(({ title }) => title), ...committees] }
     await tx.update(members).set({ positions: held, roles: after.roles }).where(and(eq(members.tenant, tenant), eq(members.sub, before.sub)))
-    await keepChange(tx, 'id', after, before)
+    await keepChange(tx, 'id', after, before, {}, { isNews: false })
   }
   for (const { id, roles, email, claimedBy } of await tx.select().from(roll).where(eq(roll.tenant, tenant)).for('update')) {
     const { positions, committees } = tell(roles)

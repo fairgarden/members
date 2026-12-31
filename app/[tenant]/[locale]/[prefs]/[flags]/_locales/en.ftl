@@ -670,17 +670,6 @@ your-status = Your status
 your-status-lede = What you are in the organization, and each time that changed.
 see-your-status = See Your Status
 send-reminder = Send a Reminder
-# What a member is reminded of on their first page: whoever sends it picks one of three. Kind, and never a demand.
-remind-hours-gentle = Not all of this year's volunteer hours are written down yet. If you have done some, log them. If not, come along whenever it suits you.
-remind-hours-talk = If it's hard to find the time for volunteer hours, tell us. We can find something that fits.
-remind-hours-thanks = Not all of this year's volunteer hours are written down yet. If you have done some, log them. Thank you for everything you do.
-remind-dues-gentle = We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record.
-# The same, where something is written down already.
-remind-dues-gentle-some = Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record.
-remind-dues-talk = If this year's dues are hard to pay, tell us. We can work something out.
-remind-dues-thanks = We have nothing written down for this year's dues yet. If you have paid, tell whoever keeps the record. Thank you for everything you do.
-# The same, where something is written down already.
-remind-dues-thanks-some = Not all of this year's dues are written down yet. If you have paid more, tell whoever keeps the record. Thank you for everything you do.
 # Where whoever sent it wrote a line of their own, on the first page: that in place of the words above. All of it is on the page of reminders.
 # Variables:
 #   $line (String) - What they wrote: “We are at the gate every Sunday”.

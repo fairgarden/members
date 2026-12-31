@@ -23,6 +23,14 @@ export interface Messages {
    */
   RemindLede: Message<Record<never, never>>
   /**
+   * The same, where a service delivers email.
+   *
+   * ```ftl
+   * remind-lede-emailed = A line on their first page, with your name, and an email that says the same. Whoever looks after the organization's deliveries can read that too.
+   * ```
+   */
+  RemindLedeEmailed: Message<Record<never, never>>
+  /**
    * ```ftl
    * whom = Whom?
    * ```
@@ -88,6 +96,14 @@ export interface Messages {
    * ```
    */
   YourLineNote: Message<Record<never, never>>
+  /**
+   * After that, where a service delivers email.
+   *
+   * ```ftl
+   * your-line-emailed = It is in the email as well, so leave out what is only for the two of you.
+   * ```
+   */
+  YourLineEmailed: Message<Record<never, never>>
   /**
    * Variables:
    *   $count (Number) - How many were sent.

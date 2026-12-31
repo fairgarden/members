@@ -47,6 +47,7 @@ describe('sessions', () => {
 
   it("are their site's alone: one made on one site is none on another", async () => {
     const { site, startSession, currentSession } = await load()
+    process.env.VERCEL_ENV = 'preview'
     const here = site('path~one.test', 'preview.example')
     const there = site('path~other.test', 'preview.example')
     await startSession(here, person, AS)

@@ -1,6 +1,7 @@
 remind-of-hours = Rappeler les heures de bénévolat
 remind-of-dues = Rappeler la cotisation
 remind-lede = Une ligne sur sa première page, avec votre nom. Personne d’autre ne la voit, et chacun peut la ranger.
+remind-lede-emailed = Une ligne sur sa première page, avec votre nom, et un e-mail qui dit la même chose. La personne qui s’occupe des envois de l’organisation peut aussi lire cet e-mail.
 whom = À qui ?
 choose-somebody = Choisissez au moins un membre.
 nobody-to-remind = Il n’y a personne à qui le rappeler pour l’instant.
@@ -11,6 +12,7 @@ once-a-month = Déjà prévenus ce mois-ci :
 which-words = Quels mots ?
 your-line = Une ligne de vous
 your-line-note = Vous pouvez laisser ceci vide. La personne le lira comme vous l’écrivez : sur sa première page à la place des mots que vous avez choisis, et sous ceux-ci quand elle l’ouvre.
+your-line-emailed = Ce sera aussi dans l’e-mail : n’écrivez pas ce qui ne regarde que vous deux.
 reminders-sent =
     { $count ->
         [0] Personne n’a reçu de rappel.
