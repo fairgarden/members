@@ -26,6 +26,8 @@ export const useDelivery = () => {
     became: ((count) => ({ sent: count })) as (count: number, key: string) => Partial<Record<'waiting' | 'sent' | 'delivered' | 'failed' | 'cancelled', number>> & { lastSentAt?: string; letters?: { toMail: number; mailed: number; lastMailedOn?: string } },
     /** Each that was taken back, by the key it was sent with. */
     takenBack: [] as { key: string; authorization: string; path: string }[],
+    /** It has none of what it was sent any more. */
+    forgets: () => mailings.clear(),
     /** Whether what came was signed for that service, for this body alone, by one of these keys. */
     isSigned: async ({ authorization, body }: Asked, keys: JSONWebKeySet, issuer: string): Promise<boolean> => {
       const { payload } = await jwtVerify(authorization.replace('Bearer ', ''), createLocalJWKSet(keys), { issuer, audience: delivery.url, typ: 'fg-delivery+jwt', maxTokenAge: '2m', requiredClaims: ['jti', 'exp', 'digest'] })
@@ -41,14 +43,14 @@ export const useDelivery = () => {
     const says = (status: number, what: unknown = {}) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(what))
     if (request.method === 'GET') {
       const mailing = mailings.get(path.split('/').at(-1)!)
-      if (!mailing) return says(404)
+      if (!mailing) return says(404, { reason: 'NotFound' })
       delivery.looked.push({ key: mailing.key, authorization, path: path.split('/api/v1alpha1/')[1] })
       return says(200, { status: { total: mailing.count, waiting: 0, sent: 0, delivered: 0, failed: 0, cancelled: 0, ...delivery.became(mailing.count, mailing.key) } })
     }
     if (request.method === 'DELETE') {
       const mailing = mailings.get(path.split('/').at(-1)!)
       if (mailing) delivery.takenBack.push({ key: mailing.key, authorization, path: path.split('/api/v1alpha1/')[1] })
-      return says(mailing ? 200 : 404)
+      return says(mailing ? 200 : 404, mailing ? {} : { reason: 'NotFound' })
     }
     const { kind, spec } = JSON.parse(body)
     const asked = { path, kind, spec, authorization, body }

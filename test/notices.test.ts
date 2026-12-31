@@ -261,6 +261,12 @@ describe('a notice to every member', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect((await asks(notice('two'))).status).toBe(503)
     expect(delivery.asked).toEqual([])
+    // But where that service has none of it any more, there is nothing to wait for.
+    delivery.forgets()
+    delivery.became = (count) => ({ sent: count })
+    expect(await status(await asks(notice('two')))).toMatchObject({ phase: 'Sent', recipients: 4 })
+    expect(delivery.asked.length).toBeGreaterThan(0)
+    expect(delivery.takenBack).toEqual([])
   })
 
   it('goes once, however often it is asked for, and to whoever was a member then', async () => {

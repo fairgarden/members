@@ -165,10 +165,15 @@ const lookedAtAgain = async (site: Site, url: string, key: string): Promise<void
   const database = await db()
   const [row] = await database.select().from(notices).where(ofRow({ tenant: site.tenant, key, preview: isPreview() }))
   if (!row?.handed || row.doneAt === null || row.reached !== 0) return
-  const names = row.handed.flatMap(({ name }) => name ?? [])
-  const parts = await Promise.all(names.map((name) => howFarIs(site, url, name)))
-  if (parts.some(({ waiting, sent }) => waiting > 0 || sent > 0)) await database.update(notices).set({ doneAt: null, reached: null, mailedOn: null }).where(ofTry(row))
-  else for (const name of names) await takeBack(site, url, name)
+  // What that service no longer has goes nowhere either.
+  const far = async (name: string) =>
+    howFarIs(site, url, name).catch((error: unknown) => {
+      if (error instanceof NotTaken && error.isGone) return undefined
+      throw error
+    })
+  const parts = await Promise.all(row.handed.flatMap(({ name }) => name ?? []).map(async (name) => ({ name, now: await far(name) })))
+  if (parts.some(({ now }) => now && (now.waiting > 0 || now.sent > 0))) await database.update(notices).set({ doneAt: null, reached: null, mailedOn: null }).where(ofTry(row))
+  else for (const { name, now } of parts) if (now) await takeBack(site, url, name)
 }
 
 /** Take it, with whom it goes to; or what was taken before by the same key. */

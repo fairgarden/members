@@ -40,13 +40,15 @@ export interface Email {
   tags?: string[]
 }
 
-/** It was not taken. `isFinal` where asking again would be no use. */
+/** It was not taken. `isFinal` where asking again would be no use, and `isGone` where that service says that it has no such thing. */
 export class NotTaken extends Error {
   readonly isFinal: boolean
-  constructor(message: string, { isFinal = false, cause }: { isFinal?: boolean; cause?: unknown } = {}) {
+  readonly isGone: boolean
+  constructor(message: string, { isFinal = false, isGone = false, cause }: { isFinal?: boolean; isGone?: boolean; cause?: unknown } = {}) {
     super(message, { cause })
     this.name = 'NotTaken'
     this.isFinal = isFinal
+    this.isGone = isGone
   }
 }
 
@@ -76,8 +78,11 @@ const ask = async (sign: Awaited<ReturnType<typeof signerOf>>, url: string, path
   } catch (error) {
     throw new NotTaken('The service that delivers email could not be reached', { cause: error })
   }
-  // Nothing of what it said: it may quote what it was sent.
-  if (!response.ok) throw new NotTaken(`The service that delivers email answered ${response.status}`, { isFinal: NEVER.has(response.status) })
+  // Nothing of what it said, as it may quote what it was sent: but whether it was that service at all that has no such thing, and not whatever is in front of it.
+  if (!response.ok) {
+    const isGone = response.status === 404 && ((await response.json().catch(() => undefined)) as { reason?: unknown } | undefined)?.reason === 'NotFound'
+    throw new NotTaken(`The service that delivers email answered ${response.status}`, { isFinal: NEVER.has(response.status), isGone })
+  }
   return response
 }
 
