@@ -30,7 +30,7 @@ export const keepChange = async (
   { tenant, sub, status, roles }: Pick<typeof members.$inferSelect, 'tenant' | 'sub' | keyof Standing>,
   before: Standing | null = { status, roles: [] },
   by: Pick<Change, 'because' | 'changedBy' | 'meeting' | 'until' | 'changedAt'> = {},
-  { isNews = true }: { /** To whoever it is about, as far as `through` is. */ isNews?: boolean } = {}
+  { isNews = true, byItself }: { /** To whoever it is about, as far as `through` is. */ isNews?: boolean; /** Nobody did it just now: a day has come. */ byItself?: boolean } = {}
 ): Promise<string | undefined> => {
   const isSame = before?.status === status && JSON.stringify([...before.roles].sort()) === JSON.stringify([...roles].sort())
   if (isSame && by.until === undefined) return undefined
@@ -39,6 +39,6 @@ export const keepChange = async (
     .values({ tenant, sub, statusBefore: before?.status ?? null, status, rolesBefore: before?.roles ?? [], roles, through, changedAt: sql`clock_timestamp()`, ...by })
     .returning({ id: membershipChanges.id })
   // Whom a meeting made a member is welcomed.
-  if (isNews && before && IS_NEWS.includes(through) && by.changedBy !== sub) await writeTo(tx, tenant, [{ sub, about: { what: 'membership' } }])
+  if (isNews && before && IS_NEWS.includes(through) && by.changedBy !== sub) await writeTo(tx, tenant, [{ sub, about: { what: 'membership' } }], { byItself })
   return id
 }

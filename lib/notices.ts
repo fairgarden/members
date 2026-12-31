@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
-import { and, count, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
+import { and, count, eq, inArray, isNull, lt, lte, ne, sql } from 'drizzle-orm'
 import { atMost, KEYS_PATH, TooLargeError } from '@fairgarden/policy/delivery'
 import { isPreview } from './config.ts'
 import { db } from './db.ts'
-import { deliverToMany, howFarIs, NotTaken } from './delivering.ts'
+import { deliverToMany, howFarIs, NotTaken, takeBack, type HowFar } from './delivering.ts'
 import { indicators } from './indicators.ts'
 import { DEFAULT_LANGUAGE } from './languages.ts'
 import { withoutValues } from './log.ts'
@@ -25,13 +25,23 @@ import { STANDING } from './standing.ts'
  * has made no account yet: nobody here has anywhere to send them anything.
  *
  * It was sent once that service has sent it to everybody it can, and not as it
- * takes it: the days before a vote are counted from then. Procedure asks again
- * with the same key until that is so, and only once does anybody get it. The
- * first that comes with a key is the one that counts, unless it got to nobody.
+ * takes it: the days before a vote are counted from then, which is when the
+ * last email went, or the day the last letter was mailed, whenever anybody
+ * asks. Procedure asks again with the same key until that is so, and only once
+ * does anybody get it. The first that comes with a key is the one that counts,
+ * unless it got to nobody.
  *
- * It is tried for a day from when it was asked for. So where none of it could
- * be handed on for a good while, it is begun again as it is next asked for, and
- * has a whole day: however long the service that delivers email was away.
+ * Whoever has theirs on paper has a letter, and so has whoever an email doesn't
+ * reach. That waits for somebody to mail it, and so does everybody's notice, as
+ * they are to be told as well. An email that was tried and not taken is tried
+ * again, for a day where it is only their address, and waited for: it can be
+ * that nothing gets through to anybody, and that is not to be taken for having
+ * gone. After two weeks it goes to nobody else.
+ *
+ * Where none of it could be handed on for a good while, it is begun again as it
+ * is next asked for, and has the whole of that: however long the service that
+ * delivers email was away. And one that is of the same thing as one before it
+ * is in its place: what has not gone of that does not.
  */
 
 const VERSION = 'members.fairgarden.org/v1alpha1'
@@ -41,13 +51,14 @@ const MOST_BYTES = 4 * 1024 * 1024
 /** As many as go in one mailing. */
 const MOST_AT_ONCE = 5_000
 /** Whoever it has not gone to in all this time it does not: the others' notice waits for them. */
-const TRIED_FOR_MS = 24 * 60 * 60_000
+const TRIED_FOR_MS = 14 * 24 * 60 * 60_000
 /**
- * Where that service has taken none of it for this long, the day begins again.
- * Procedure asks about every hour, so where the service had taken it and the
- * answer was lost, it has nearly always asked again by then, and is told so.
+ * Where that service has taken none of it for this long, all of that begins again.
+ * Procedure asks four times a day at the least, by its schedule. So where the
+ * service had taken it and the answer was lost, it has asked again long before,
+ * and nobody gets it twice.
  */
-const NOT_BEGUN_FOR_MS = 3 * 60 * 60_000
+const NOT_BEGUN_FOR_MS = 24 * 60 * 60_000
 /** Two services' clocks are no further apart than this. */
 const CLOCKS_APART_MS = 5 * 60_000
 /** Long after anybody would ask again. */
@@ -107,7 +118,7 @@ const isLine = (value: unknown, most: number): value is string => isText(value, 
 const isName = (value: unknown, most: number): value is string => isLine(value, most) && /^[^/\\?#%]*[\p{L}\p{N}][^/\\?#%]*$/u.test(value)
 
 /** What is asked for, or what is wrong with it. */
-const read = (text: string): { key: string; notice: ToEverybody } | string => {
+const read = (text: string): { key: string; about?: string; notice: ToEverybody } | string => {
   let body: unknown
   try {
     body = JSON.parse(text)
@@ -115,10 +126,11 @@ const read = (text: string): { key: string; notice: ToEverybody } | string => {
     return 'Send a Notice as JSON.'
   }
   if (!isObject(body) || body.apiVersion !== VERSION || body.kind !== 'Notice' || !isObject(body.spec)) return `Send a ${VERSION} Notice with a spec.`
-  const { idempotencyKey, mailbox, campaign, tags = [], versions, ...others } = body.spec
+  const { idempotencyKey, about, mailbox, campaign, tags = [], versions, ...others } = body.spec
   const [unknown] = Object.keys(others)
   if (unknown !== undefined) return `spec.${unknown} means nothing here.`
   if (!isText(idempotencyKey, 150)) return 'spec.idempotencyKey is what you know it by.'
+  if (about !== undefined && !isText(about, 150)) return 'spec.about is what you know the thing by that it is of.'
   if (mailbox !== undefined && !(typeof mailbox === 'string' && mailbox.length <= 40 && /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(mailbox))) return 'spec.mailbox is a word for what it is about: small letters and numbers, with a - or a . between them.'
   if (campaign !== undefined && !isName(campaign, 100)) return 'spec.campaign is a name in words, with no / \\ ? # or % in it.'
   if (!Array.isArray(tags) || tags.length > 10 || new Set(tags).size < tags.length || !tags.every((tag): tag is string => isName(tag, 40))) return 'spec.tags is a list of up to ten words, each there once, with no / \\ ? # or % in them.'
@@ -129,7 +141,7 @@ const read = (text: string): { key: string; notice: ToEverybody } | string => {
     if (!isObject(version) || !isLine(version.subject, 500) || !isText(version.html, MOST_BYTES) || !isText(version.text, MOST_BYTES)) return `spec.versions.${locale} has a subject, html and text.`
     says[locale] = { subject: version.subject, html: version.html, text: version.text }
   }
-  return { key: idempotencyKey, notice: { ...(mailbox ? { mailbox } : {}), ...(campaign ? { campaign } : {}), tags, versions: says } }
+  return { key: idempotencyKey, ...(about ? { about } : {}), notice: { ...(mailbox ? { mailbox } : {}), ...(campaign ? { campaign } : {}), tags, versions: says } }
 }
 
 type Row = typeof notices.$inferSelect
@@ -142,8 +154,25 @@ const ofTry = ({ tenant, id }: Pick<Row, 'tenant' | 'id'>) => and(eq(notices.ten
 /** Nobody has it: it went as far as it can, or for a good while there was no handing on any of it. */
 const cameToNothing = ({ doneAt, reached, handed, takenAt }: Row): boolean => (doneAt !== null ? reached === 0 : handed === null && Date.now() - takenAt.getTime() > NOT_BEGUN_FOR_MS)
 
+/**
+ * One that got to nobody is looked at once more before it is another try. The
+ * service that delivers it may have had it go after all since, as somebody
+ * there saw to what was wrong: it is on its way then, or was sent, and it goes
+ * on from there. Otherwise nothing of it can go any more, by whoever: nobody
+ * is to have it twice.
+ */
+const lookedAtAgain = async (site: Site, url: string, key: string): Promise<void> => {
+  const database = await db()
+  const [row] = await database.select().from(notices).where(ofRow({ tenant: site.tenant, key, preview: isPreview() }))
+  if (!row?.handed || row.doneAt === null || row.reached !== 0) return
+  const names = row.handed.flatMap(({ name }) => name ?? [])
+  const parts = await Promise.all(names.map((name) => howFarIs(site, url, name)))
+  if (parts.some(({ waiting, sent }) => waiting > 0 || sent > 0)) await database.update(notices).set({ doneAt: null, reached: null, mailedOn: null }).where(ofTry(row))
+  else for (const name of names) await takeBack(site, url, name)
+}
+
 /** Take it, with whom it goes to; or what was taken before by the same key. */
-const take = async (tenant: string, key: string, says: ToEverybody): Promise<Row> =>
+const take = async (tenant: string, { key, about, notice: says }: Exclude<ReturnType<typeof read>, string>): Promise<Row> =>
   (await db()).transaction(async (tx) => {
     const itself = { tenant, key, preview: isPreview() }
     const [before] = await tx.select().from(notices).where(ofRow(itself))
@@ -155,7 +184,7 @@ const take = async (tenant: string, key: string, says: ToEverybody): Promise<Row
     const [{ without }] = await tx.select({ without: count() }).from(roll).where(and(eq(roll.tenant, tenant), isNull(roll.claimedBy)))
     const accounts: Record<string, string[]> = {}
     for (const { sub, locale } of people) (accounts[locale !== null && Object.hasOwn(says.versions, locale) ? locale : DEFAULT_LANGUAGE] ??= []).push(sub)
-    const [made] = await tx.insert(notices).values({ ...itself, says, accounts, recipients: people.length, without }).onConflictDoNothing().returning()
+    const [made] = await tx.insert(notices).values({ ...itself, about, says, accounts, recipients: people.length, without }).onConflictDoNothing().returning()
     // Somebody else took it just now.
     return made ?? (await tx.select().from(notices).where(ofRow(itself)))[0]
   })
@@ -183,17 +212,42 @@ const hand = async (site: Site, url: string, row: Row, { versions, mailbox, camp
   return handed
 }
 
+/**
+ * Whatever has not gone of those that this one is in place of does not go:
+ * whoever mails a letter would have two for the same person, and one of them
+ * old. Nor is any of them known by its key from then on. Asked for once more,
+ * as where a draft is as it was, it is another, since what they were told last
+ * is something else. Where that can't be had now, it is no more than that.
+ */
+const instead = async (site: Site, url: string, { tenant, key, preview, about, takenAt }: Row): Promise<void> => {
+  if (about === null) return
+  const database = await db()
+  const before = await database.select({ id: notices.id, handed: notices.handed }).from(notices).where(and(eq(notices.tenant, tenant), eq(notices.preview, preview), eq(notices.about, about), ne(notices.key, key), lte(notices.takenAt, takenAt)))
+  for (const { id, handed } of before) {
+    try {
+      for (const { name } of handed ?? []) if (name !== null) await takeBack(site, url, name)
+      await database.delete(notices).where(ofTry({ tenant, id }))
+    } catch (error) {
+      console.warn('[members] what has not gone of a notice before this one could not be taken back', withoutValues(error))
+    }
+  }
+}
+
+/** With how many it has yet to go to, and how many of those by a letter that nobody has mailed. */
+type OnItsWay = Row & { waiting?: number; letters?: number }
+
 /** See how far it is, and take it further. Throws `NotTaken` where that can't be done now. */
-const goOn = async (site: Site, url: string, row: Row): Promise<Row & { waiting?: number }> => {
+const goOn = async (site: Site, url: string, row: Row): Promise<OnItsWay> => {
   if (row.doneAt) return row
   const database = await db()
   let handed = row.handed ?? []
   // Where somebody else is handing it on as well, what they hand on is the same, and has the same names.
   if (row.says && row.accounts) {
     handed = await hand(site, url, row, row.says, row.accounts)
+    await instead(site, url, row)
     await database.update(notices).set({ handed, says: null, accounts: null }).where(ofTry(row))
   }
-  let parts: { waiting: number; sent: number }[]
+  let parts: HowFar[]
   try {
     parts = await Promise.all(handed.flatMap(({ name }) => (name === null ? [] : [howFarIs(site, url, name)])))
   } catch (error) {
@@ -202,21 +256,25 @@ const goOn = async (site: Site, url: string, row: Row): Promise<Row & { waiting?
     console.warn('[members] how far a notice to every member is could not be asked', withoutValues(error))
     return row
   }
-  const [waiting, reached] = [parts.reduce((sum, part) => sum + part.waiting, 0), parts.reduce((sum, part) => sum + part.sent, 0)]
-  // After that they are not sent it, though it may take that service until it would have tried again to say so.
-  if (waiting > 0 && Date.now() < row.takenAt.getTime() + TRIED_FOR_MS + CLOCKS_APART_MS) return { ...row, waiting }
-  const [done] = await database.update(notices).set({ doneAt: sql`now()`, reached }).where(and(ofTry(row), isNull(notices.doneAt))).returning()
-  // Where somebody else saw that first, it counts from when they did.
+  const sum = (of: (part: HowFar) => number) => parts.reduce((many, part) => many + of(part), 0)
+  const [waiting, letters, reached] = [sum((part) => part.waiting), sum((part) => part.letters), sum((part) => part.sent)]
+  const [sentAt, mailedOn] = [parts.flatMap((part) => part.sentAt ?? []).toSorted((a, b) => b.getTime() - a.getTime())[0], parts.flatMap((part) => part.mailedOn ?? []).toSorted().at(-1)]
+  // After all that time they are not sent it, though it may take that service until it would have tried again to say so.
+  if (waiting > 0 && Date.now() < row.takenAt.getTime() + TRIED_FOR_MS + CLOCKS_APART_MS) return { ...row, waiting, letters }
+  // From when the last of those who have it was sent it, however long anybody else was waited for.
+  const doneAt = sentAt ?? (mailedOn ? row.takenAt : new Date())
+  const [done] = await database.update(notices).set({ doneAt, mailedOn, reached }).where(and(ofTry(row), isNull(notices.doneAt))).returning()
+  // Where somebody else saw that first, it is as they did.
   return done ?? (await database.select().from(notices).where(ofRow(row)))[0]
 }
 
-const asObject = ({ key, recipients, without, reached, doneAt, waiting }: Row & { waiting?: number }) => ({
+const asObject = ({ key, recipients, without, reached, doneAt, mailedOn, waiting, letters }: OnItsWay) => ({
   apiVersion: VERSION,
   kind: 'Notice',
   spec: { idempotencyKey: key },
   status: {
     recipients,
-    ...(doneAt === null || reached === null ? { phase: 'Sending', ...(waiting === undefined ? {} : { waiting }) } : reached === 0 ? { phase: 'Failed', unreached: recipients + without } : { phase: 'Sent', sentAt: doneAt.toISOString(), unreached: recipients + without - reached }),
+    ...(doneAt === null || reached === null ? { phase: 'Sending', ...(waiting === undefined ? {} : { waiting }), ...(letters ? { letters } : {}) } : reached === 0 ? { phase: 'Failed', unreached: recipients + without } : { phase: 'Sent', sentAt: doneAt.toISOString(), ...(mailedOn ? { mailedOn } : {}), unreached: recipients + without - reached }),
   },
 })
 
@@ -236,7 +294,8 @@ export const takeNotice = async (request: Request, segment: unknown): Promise<Re
   const asked = read(body)
   if (typeof asked === 'string') return failure(422, 'Invalid', asked)
   try {
-    const now = await goOn(site, url, await take(site.tenant, asked.key, asked.notice))
+    await lookedAtAgain(site, url, asked.key)
+    const now = await goOn(site, url, await take(site.tenant, asked))
     return answer(now.doneAt ? 200 : 202, asObject(now))
   } catch (error) {
     console.error('[members] a notice to every member could not be handed on', withoutValues(error))

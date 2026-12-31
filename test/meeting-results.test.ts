@@ -434,8 +434,12 @@ describe.skipIf(!hasOpa)('what a meeting has this service do', () => {
         expect(await emailed(), `${revision}`).toEqual(to)
       }
       await database.pool.query("update members_members set held_until = current_date where sub = 'ben'")
+      // A preview can share this, and come by first: the email about it is the site's all the same.
+      vi.stubEnv('VERCEL_ENV', 'preview')
       await app.endHolds(TENANT)
+      vi.stubEnv('VERCEL_ENV', '')
       expect([(await row('ben')).status, await emailed()]).toEqual(['active', [['ben', 'membership']]])
+      expect((await database.pool.query('select preview from members_emails')).rows).toEqual([{ preview: false }])
     })
 
     it('is refused by the documents, and says which of them', async () => {

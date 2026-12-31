@@ -22,11 +22,11 @@ import { signsInAgain } from './signals.ts'
 export type Standing = Pick<Member, 'status' | 'roles' | 'heldUntil'>
 
 /** What a member is here changes, in a transaction that has what members are to itself: it is kept with who did it, or what, and the other services have them sign in again. What the change is kept by. */
-export const changeStanding = async (tx: Transaction, before: Member, after: Standing, through: Parameters<typeof keepChange>[1], by: Parameters<typeof keepChange>[4]): Promise<string | undefined> => {
+export const changeStanding = async (tx: Transaction, before: Member, after: Standing, through: Parameters<typeof keepChange>[1], by: Parameters<typeof keepChange>[4], how?: Parameters<typeof keepChange>[5]): Promise<string | undefined> => {
   const { tenant, sub } = before
   const heldUntil = after.status === 'suspended' ? after.heldUntil : null
   await tx.update(members).set({ status: after.status, roles: after.roles, heldUntil, updatedAt: sql`now()` }).where(and(eq(members.tenant, tenant), eq(members.sub, sub)))
-  const id = await keepChange(tx, through, { ...before, ...after }, before, by)
+  const id = await keepChange(tx, through, { ...before, ...after }, before, by, how)
   await signsInAgain(tx, tenant, sub)
   return id
 }
@@ -95,7 +95,7 @@ export const endHolds = async (tenant: string, only?: string): Promise<void> => 
       const { status, meeting } = await beforeHold(tx, member)
       // That it ends is part of what was decided, and nobody's change since.
       const last = await lastChange(tx, member)
-      await changeStanding(tx, member, { ...member, status }, 'meeting', { meeting })
+      await changeStanding(tx, member, { ...member, status }, 'meeting', { meeting }, { byItself: true })
       await standsAs(tx, member, last)
     }
   })

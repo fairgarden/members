@@ -211,6 +211,13 @@
       "when": 1798671782617,
       "tag": "0029_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798673722035,
+      "tag": "0030_notices_by_letter",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,10 @@ import { useDelivery } from './helpers/delivery'
 const TENANT = 'elm.example'
 const MEMBERS = `https://${TENANT}`
 const PROCEDURE = `https://${TENANT}/procedure`
+const DAY = 24 * 60 * 60_000
+/** The same in one test, however long that takes. */
+const NOW = Date.now()
+const ago = (ms: number) => new Date(NOW - ms).toISOString()
 
 const load = async (env: Record<string, string>) => {
   vi.resetModules()
@@ -61,7 +65,7 @@ describe('a notice to every member', () => {
   }
 
   const jwks = async () => (await import('@fairgarden/members/lib/client-keys')).publishedKeys(TENANT).then((keys) => ({ keys }) as never as { keys: JWK[] })
-  const status = async (response: Response) => (await response.json()).status as { phase: string; recipients: number; waiting?: number; unreached?: number; sentAt?: string }
+  const status = async (response: Response) => (await response.json()).status as { phase: string; recipients: number; waiting?: number; letters?: number; unreached?: number; sentAt?: string; mailedOn?: string }
 
   it('goes to each who is one and not on hold, in the language they read, as what nobody can turn off', async () => {
     const response = await asks(notice('one'))
@@ -79,8 +83,8 @@ describe('a notice to every member', () => {
       // It goes by itself, and waits for no digest: the days are counted from when it was sent.
       expect(spec).not.toHaveProperty('readBy')
       // Nor does everybody’s notice wait for ever for somebody it can’t be sent to.
-      expect(Date.parse(spec.expiresAt) - Date.now()).toBeGreaterThan(23 * 60 * 60_000)
-      expect(Date.parse(spec.expiresAt) - Date.now()).toBeLessThanOrEqual(24 * 60 * 60_000)
+      expect(Date.parse(spec.expiresAt) - Date.now()).toBeGreaterThan(13.9 * DAY)
+      expect(Date.parse(spec.expiresAt) - Date.now()).toBeLessThanOrEqual(14 * DAY)
     }
     // Neither what it said nor whom it went to is kept once it is handed on.
     expect((await database.pool.query('select says, accounts, recipients, reached from members_notices')).rows).toEqual([{ says: null, accounts: null, recipients: 4, reached: 4 }])
@@ -107,17 +111,64 @@ describe('a notice to every member', () => {
     expect(await status(await asks(notice('one')))).toEqual({ ...how, sentAt })
   })
 
-  it('waits a day for whoever it can’t be sent to, and no longer', async () => {
-    delivery.became = (count, key) => (key.includes('-en-') ? { waiting: 1, sent: count - 1 } : { sent: count })
-    expect((await asks(notice('one'))).status).toBe(202)
-    await database.pool.query(`update members_notices set taken_at = now() - interval '23 hours'`)
-    expect((await asks(notice('one'))).status).toBe(202)
-    // That service only finds that it is over as it would have tried again.
-    await database.pool.query(`update members_notices set taken_at = now() - interval '25 hours'`)
-    expect(await status(await asks(notice('one')))).toMatchObject({ phase: 'Sent', recipients: 4, unreached: 1 })
+  it('was sent when the last of it went, whenever it is asked about', async () => {
+    delivery.became = (count, key) => ({ sent: count, lastSentAt: key.includes('-en-') ? '2027-01-05T15:00:00.000Z' : '2027-01-05T14:00:00.000Z', letters: { toMail: 0, mailed: 0 } })
+    expect(await status(await asks(notice('one')))).toEqual({ phase: 'Sent', recipients: 4, unreached: 0, sentAt: '2027-01-05T15:00:00.000Z' })
   })
 
-  it('has a whole day once there is a service that takes it, however long there was none', async () => {
+  it('waits for the letters of those who have theirs on paper, and says how many are still to be mailed, and the day the last was', async () => {
+    const letters = (toMail: number, lastMailedOn?: string) => void (delivery.became = (count, key) => (key.includes('-en-') ? { waiting: toMail, sent: count - toMail, lastSentAt: ago(3 * DAY), letters: { toMail, mailed: 2 - toMail, ...(lastMailedOn ? { lastMailedOn } : {}) } } : { sent: count, lastSentAt: ago(4 * DAY) }))
+    letters(2)
+    expect(await status(await asks(notice('one')))).toEqual({ phase: 'Sending', recipients: 4, waiting: 2, letters: 2 })
+    await database.pool.query(`update members_notices set taken_at = now() - interval '3 days'`)
+    letters(1, '2027-01-07')
+    expect(await status(await asks(notice('one')))).toEqual({ phase: 'Sending', recipients: 4, waiting: 1, letters: 1 })
+    letters(0, '2027-01-08')
+    expect(await status(await asks(notice('one')))).toEqual({ phase: 'Sent', recipients: 4, unreached: 0, sentAt: ago(3 * DAY), mailedOn: '2027-01-08' })
+  })
+
+  it('waits for every email, however often it was tried: it may be that nothing gets through to anybody', async () => {
+    delivery.became = (count) => ({ waiting: count, sent: 0 })
+    expect((await asks(notice('one'))).status).toBe(202)
+    await database.pool.query(`update members_notices set taken_at = now() - interval '3 days'`)
+    expect(await status(await asks(notice('one')))).toEqual({ phase: 'Sending', recipients: 4, waiting: 4 })
+    // All but one of them went once it did, and it counts from then.
+    delivery.became = (count, key) => (key.includes('-en-') ? { failed: 1, sent: count - 1, lastSentAt: ago(61 * 60_000) } : { sent: count, lastSentAt: ago(2 * DAY) })
+    expect(await status(await asks(notice('one')))).toEqual({ phase: 'Sent', recipients: 4, unreached: 1, sentAt: ago(61 * 60_000) })
+  })
+
+  it('goes to nobody else after two weeks, and counts from when the others were sent it', async () => {
+    delivery.became = (count, key) => (key.includes('-en-') ? { waiting: 1, sent: count - 1, lastSentAt: ago(13 * DAY), letters: { toMail: 1, mailed: 0 } } : { sent: count })
+    expect((await asks(notice('one'))).status).toBe(202)
+    await database.pool.query(`update members_notices set taken_at = now() - interval '13 days 23 hours'`)
+    expect((await asks(notice('one'))).status).toBe(202)
+    // That service only finds that it is over as it would have tried again.
+    await database.pool.query(`update members_notices set taken_at = now() - interval '14 days 1 hour'`)
+    expect(await status(await asks(notice('one')))).toEqual({ phase: 'Sent', recipients: 4, unreached: 1, sentAt: ago(13 * DAY) })
+  })
+
+  it('is in place of an earlier one of the same thing, and of no other', async () => {
+    delivery.became = (count) => ({ waiting: 1, sent: count - 1, lastSentAt: ago(0), letters: { toMail: 1, mailed: 0 } })
+    await asks(notice('draft-1', { about: 'draft' }))
+    await asks(notice('other-1', { about: 'other' }))
+    await asks(notice('alone'))
+    const [first] = (await database.pool.query(`select id from members_notices where key = 'draft-1'`)).rows
+    expect(delivery.takenBack).toEqual([])
+    await asks(notice('draft-2', { about: 'draft' }))
+    expect(delivery.takenBack.map(({ key }) => key).toSorted()).toEqual([`notice-${first.id}-en-0`, `notice-${first.id}-es-0`])
+    const { keys } = await jwks()
+    for (const { path, authorization } of delivery.takenBack) expect(await delivery.isSigned({ authorization, body: `DELETE ${path}` } as never, { keys }, MEMBERS)).toBe(true)
+    // Once, however often it is asked how far it is.
+    await asks(notice('draft-2', { about: 'draft' }))
+    expect(delivery.takenBack).toHaveLength(2)
+    // As it was before, it is another: what they were told last is something else.
+    delivery.asked.length = 0
+    await asks(notice('draft-1', { about: 'draft' }))
+    expect(delivery.asked).toHaveLength(2)
+    expect(delivery.takenBack).toHaveLength(4)
+  })
+
+  it('has all of that time once there is a service that takes it, however long there was none', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     delivery.answers = () => 401
     expect((await asks(notice('one'))).status).toBe(503)
@@ -127,7 +178,19 @@ describe('a notice to every member', () => {
     delivery.answers = () => 201
     delivery.asked.length = 0
     expect(await status(await asks(notice('one')))).toMatchObject({ phase: 'Sent', recipients: 5, unreached: 0 })
-    for (const { spec } of delivery.asked) expect(Date.parse(spec.expiresAt) - Date.now()).toBeGreaterThan(23 * 60 * 60_000)
+    for (const { spec } of delivery.asked) expect(Date.parse(spec.expiresAt) - Date.now()).toBeGreaterThan(13.9 * DAY)
+  })
+
+  it('is by the name it had where the answer was lost, for as long as it takes procedure to ask again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    delivery.answers = () => 503
+    expect((await asks(notice('one'))).status).toBe(503)
+    const names = new Set(delivery.asked.map(({ spec }) => spec.idempotencyKey))
+    await database.pool.query(`update members_notices set taken_at = now() - interval '13 hours'`)
+    delivery.answers = () => 201
+    expect((await asks(notice('one'))).status).toBe(200)
+    expect(delivery.asked.filter(({ spec }) => !names.has(spec.idempotencyKey)).length).toBeLessThanOrEqual(1)
+    expect(delivery.asked.at(0)!.spec.idempotencyKey).toMatch(new RegExp((await database.pool.query('select id from members_notices')).rows[0].id))
   })
 
   it('is not begun again once some of them may have it', async () => {
@@ -135,7 +198,7 @@ describe('a notice to every member', () => {
     let first = ''
     delivery.answers = ({ spec }) => ((first ||= spec.idempotencyKey) === spec.idempotencyKey ? 201 : 503)
     expect((await asks(notice('one'))).status).toBe(503)
-    await database.pool.query(`update members_notices set taken_at = now() - interval '4 hours'`)
+    await database.pool.query(`update members_notices set taken_at = now() - interval '30 hours'`)
     delivery.answers = () => 201
     expect(await status(await asks(notice('one')))).toMatchObject({ phase: 'Sent', recipients: 4 })
     const names = delivery.asked.map(({ spec }) => spec.idempotencyKey)
@@ -170,13 +233,34 @@ describe('a notice to every member', () => {
     expect(how).toEqual({ phase: 'Failed', unreached: recipients + 1 })
     const before = new Set(delivery.asked.map(({ spec }) => spec.idempotencyKey))
     delivery.answers = () => 201
-    delivery.became = (count) => ({ sent: count })
+    delivery.became = (count, key) => (before.has(key) ? { failed: count } : { sent: count })
     await database.pool.query(`insert into members_members (tenant, sub, name, status) values ($1, 'new', 'New', 'active')`, [TENANT])
     delivery.asked.length = 0
     expect(await status(await asks(notice('one')))).toMatchObject({ phase: 'Sent', recipients: recipients + 1, unreached: 1 })
     // By another name, or that service would say that it has it already.
     expect(delivery.asked.length).toBeGreaterThan(0)
     for (const { spec } of delivery.asked) expect(before).not.toContain(spec.idempotencyKey)
+    // What was handed on before can't go any more, whoever presses for it there.
+    expect(delivery.takenBack.every(({ key }) => before.has(key))).toBe(true)
+  })
+
+  it('goes on from there where it went after all, since somebody saw to it, and nobody gets it twice', async () => {
+    delivery.became = (count) => ({ failed: count })
+    expect(await status(await asks(notice('one')))).toMatchObject({ phase: 'Failed' })
+    delivery.asked.length = 0
+    delivery.became = (count) => ({ waiting: 1, sent: count - 1, lastSentAt: ago(DAY) })
+    expect(await status(await asks(notice('one')))).toMatchObject({ phase: 'Sending' })
+    delivery.became = (count) => ({ sent: count, lastSentAt: ago(DAY) })
+    expect(await status(await asks(notice('one')))).toEqual({ phase: 'Sent', recipients: 4, unreached: 0, sentAt: ago(DAY) })
+    expect([delivery.asked, delivery.takenBack]).toEqual([[], []])
+    // And where that is not to be had now, it is not begun again for it.
+    delivery.became = (count) => ({ failed: count })
+    expect(await status(await asks(notice('two')))).toMatchObject({ phase: 'Failed' })
+    delivery.asked.length = 0
+    delivery.became = () => ({ waiting: 'some' as never })
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect((await asks(notice('two'))).status).toBe(503)
+    expect(delivery.asked).toEqual([])
   })
 
   it('goes once, however often it is asked for, and to whoever was a member then', async () => {

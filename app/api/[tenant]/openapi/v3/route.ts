@@ -81,6 +81,7 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
         required: ['idempotencyKey', 'versions'],
         properties: {
           idempotencyKey: { type: 'string', maxLength: 150, description: 'What procedure knows it by. The first that comes with a key is the one that is sent, however often it is asked for. One that has `Failed` is tried anew.' },
+          about: { type: 'string', maxLength: 150, description: 'What procedure knows the thing by that it is of, such as a draft. What has not gone of an earlier one about the same is taken back: the emails that wait, and the letters that nobody has mailed.' },
           mailbox: { type: 'string', description: 'What it is about, in a word, which is in the address it is from where the organization has one for each thing.' },
           campaign: { type: 'string', maxLength: 100 },
           tags: { type: 'array', items: { type: 'string', maxLength: 40 } },
@@ -94,8 +95,10 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
           phase: { enum: ['Sending', 'Sent', 'Failed'], description: '`Sending` while it is on its way to somebody. `Sent` once it has been sent to everybody it could be, and `Failed` where that is nobody.' },
           recipients: { type: 'integer', description: 'How many members with an account there are, who are not on hold.' },
           waiting: { type: 'integer', description: 'How many of them it has yet to be sent to, while it is `Sending`. Left out where that can’t be asked now.' },
+          letters: { type: 'integer', description: 'How many of those have theirs on paper, as a letter that somebody is still to print and mail. Whose they are is not said. Left out where there are none.' },
           unreached: { type: 'integer', description: 'How many members it could not be sent to, once it is not. Those with no account yet, who are only on the list that the organization had before, are counted here.' },
-          sentAt: { type: 'string', format: 'date-time', description: 'When it had been sent to all the others.' },
+          sentAt: { type: 'string', format: 'date-time', description: 'When it had been sent to all the others: when the last email went, and not when somebody asked.' },
+          mailedOn: { type: 'string', format: 'date', description: 'The day the last letter was mailed, as whoever mailed it says. It had been sent to everybody by the later of the two. Left out where there was none.' },
         },
       },
     },
@@ -375,7 +378,7 @@ export const GET = async (request: Request, { params }: { params: Promise<{ tena
           operationId: 'createNotice',
           summary: 'Have every member told of something, by email',
           description:
-            'Called by procedure, such as for a change to the bylaws that members vote on. It goes to everybody who is a member and not on hold, in the language they read, and nobody can turn it off. Procedure is told how many that is, and never who. Ask again with the same `spec.idempotencyKey` for as long as `status.phase` is `Sending`. It is tried for a day: whoever it has not gone to by then it does not.',
+            'Called by procedure, such as for a change to the bylaws that members vote on. It goes to everybody who is a member and not on hold, in the language they read, and nobody can turn it off. Procedure is told how many that is, and never who. Ask again with the same `spec.idempotencyKey` for as long as `status.phase` is `Sending`. Whoever has theirs on paper is waited for until somebody has mailed it. After two weeks it goes to nobody else.',
           security: [{ noticeFromProcedure: [] }],
           requestBody: { required: true, content: { 'application/json': { schema: notice } } },
           responses: {

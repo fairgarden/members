@@ -23,7 +23,9 @@ export const useDelivery = () => {
     /** Each mailing that somebody asked after since, by the key it was sent with. */
     looked: [] as { key: string; authorization: string; path: string }[],
     /** How far one of these is, where that is not at its end: of so many people, by the key it was sent with. */
-    became: ((count) => ({ sent: count })) as (count: number, key: string) => Partial<Record<'waiting' | 'sent' | 'delivered' | 'failed' | 'cancelled', number>>,
+    became: ((count) => ({ sent: count })) as (count: number, key: string) => Partial<Record<'waiting' | 'sent' | 'delivered' | 'failed' | 'cancelled', number>> & { lastSentAt?: string; letters?: { toMail: number; mailed: number; lastMailedOn?: string } },
+    /** Each that was taken back, by the key it was sent with. */
+    takenBack: [] as { key: string; authorization: string; path: string }[],
     /** Whether what came was signed for that service, for this body alone, by one of these keys. */
     isSigned: async ({ authorization, body }: Asked, keys: JSONWebKeySet, issuer: string): Promise<boolean> => {
       const { payload } = await jwtVerify(authorization.replace('Bearer ', ''), createLocalJWKSet(keys), { issuer, audience: delivery.url, typ: 'fg-delivery+jwt', maxTokenAge: '2m', requiredClaims: ['jti', 'exp', 'digest'] })
@@ -43,6 +45,11 @@ export const useDelivery = () => {
       delivery.looked.push({ key: mailing.key, authorization, path: path.split('/api/v1alpha1/')[1] })
       return says(200, { status: { total: mailing.count, waiting: 0, sent: 0, delivered: 0, failed: 0, cancelled: 0, ...delivery.became(mailing.count, mailing.key) } })
     }
+    if (request.method === 'DELETE') {
+      const mailing = mailings.get(path.split('/').at(-1)!)
+      if (mailing) delivery.takenBack.push({ key: mailing.key, authorization, path: path.split('/api/v1alpha1/')[1] })
+      return says(mailing ? 200 : 404)
+    }
     const { kind, spec } = JSON.parse(body)
     const asked = { path, kind, spec, authorization, body }
     delivery.asked.push(asked)
@@ -59,6 +66,7 @@ export const useDelivery = () => {
   beforeEach(() => {
     delivery.asked.length = 0
     delivery.looked.length = 0
+    delivery.takenBack.length = 0
     mailings.clear()
     delivery.answers = () => 201
     delivery.became = (count) => ({ sent: count })

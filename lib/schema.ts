@@ -235,6 +235,8 @@ export const notices = pgTable(
     tenant: tenant(),
     /** What the service that gave it knows it by. */
     key: text('key').notNull(),
+    /** What that is of, as it has it: a later one of the same is in place of this one. */
+    about: text('about'),
     preview: boolean('preview').notNull().default(false),
     /** What the service that delivers email knows it by: asked for again once it has got to nobody, it is another. */
     id: uuid('id').notNull().defaultRandom(),
@@ -248,8 +250,10 @@ export const notices = pgTable(
     /** What the service that delivers email has each part of it as, once that has the first; and how many that is for. */
     handed: jsonb('handed').$type<Handed[]>(),
     takenAt: timestamp('taken_at', { withTimezone: true }).notNull().defaultNow(),
-    /** When it had been sent to everybody that it could be. */
+    /** When it had been sent to everybody that it could be: when the last email went. */
     doneAt: timestamp('done_at', { withTimezone: true }),
+    /** The day the last letter was mailed, to those who have theirs on paper, as whoever mailed it says. */
+    mailedOn: date('mailed_on', { mode: 'string' }),
     /** How many that was. */
     reached: integer('reached'),
   },

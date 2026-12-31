@@ -61,13 +61,13 @@ const signerOf = async (site: Site) => {
 /** That this service writes to somebody: for as long as one may be good, as a letter can come back and go another way. */
 const recipientOf = async (site: Site, sign: Awaited<ReturnType<typeof signerOf>>, account: string) => ({ account, proof: await sign({ sub: account }, WRITER_TYPE, site.issuer, `${SIGNED_LASTS_DAYS}d`) })
 
-/** Ask that service something: with a `body`, to take it; without, what became of what is at that path. What it answers. */
-const ask = async (sign: Awaited<ReturnType<typeof signerOf>>, url: string, path: string, body?: string): Promise<Response> => {
-  const token = await sign({ digest: createHash('sha256').update(body ?? path).digest('base64url') }, REQUEST_TYPE, url, '60s')
+/** Ask that service something: with a `body`, to take it; without, what became of what is at that path, or to take that back. What it answers. */
+const ask = async (sign: Awaited<ReturnType<typeof signerOf>>, url: string, path: string, body?: string, method: 'GET' | 'POST' | 'DELETE' = body === undefined ? 'GET' : 'POST'): Promise<Response> => {
+  const token = await sign({ digest: createHash('sha256').update(body ?? (method === 'GET' ? path : `${method} ${path}`)).digest('base64url') }, REQUEST_TYPE, url, '60s')
   let response: Response
   try {
     response = await fetch(`${url}/api/v1alpha1/${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       headers: { accept: 'application/json', authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body,
       signal: AbortSignal.timeout(PATIENCE_MS),
@@ -112,10 +112,37 @@ export const deliverToMany = async (site: Site, url: string, accounts: readonly 
   return name
 }
 
-/** How many of those it has yet to be sent to, and how many it was. The rest it can't be. */
-export const howFarIs = async (site: Site, url: string, name: string): Promise<{ waiting: number; sent: number }> => {
+/** How far one of those is. The rest it can't be sent to. */
+export interface HowFar {
+  /** How many it has yet to go to, by email or as a letter. */
+  waiting: number
+  /** How many of those are letters that nobody has mailed. */
+  letters: number
+  /** How many it went to. */
+  sent: number
+  /** When the last email went, and the day the last letter was mailed, as far as that service says. */
+  sentAt?: Date
+  mailedOn?: string
+}
+
+const isDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value))
+
+export const howFarIs = async (site: Site, url: string, name: string): Promise<HowFar> => {
   const response = await ask(await signerOf(site), url, `mailings/${name}`)
-  const { waiting, sent, delivered } = ((await response.json().catch(() => undefined)) as { status?: Record<string, unknown> } | undefined)?.status ?? {}
+  const { waiting, sent, delivered, lastSentAt, letters } = ((await response.json().catch(() => undefined)) as { status?: Record<string, unknown> } | undefined)?.status ?? {}
   if (typeof waiting !== 'number' || typeof sent !== 'number' || typeof delivered !== 'number') throw unclear()
-  return { waiting, sent: sent + delivered }
+  const { toMail, lastMailedOn } = (letters ?? {}) as Record<string, unknown>
+  const at = new Date(typeof lastSentAt === 'string' ? lastSentAt : Number.NaN)
+  return {
+    waiting,
+    letters: typeof toMail === 'number' ? toMail : 0,
+    sent: sent + delivered,
+    ...(Number.isNaN(at.getTime()) ? {} : { sentAt: at }),
+    ...(isDay(lastMailedOn) ? { mailedOn: lastMailedOn } : {}),
+  }
+}
+
+/** What has not gone of one does not go: the emails that wait, and the letters that nobody has mailed. */
+export const takeBack = async (site: Site, url: string, name: string): Promise<void> => {
+  await ask(await signerOf(site), url, `mailings/${name}`, undefined, 'DELETE')
 }

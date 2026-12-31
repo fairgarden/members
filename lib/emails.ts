@@ -39,25 +39,27 @@ export type Row = typeof emails.$inferSelect
 
 const looking = lookingFor('emails')
 /** Those of a preview are a preview's to send, and those of the site the site's. */
-const ofThisOne = (tenant: string) => and(eq(emails.tenant, tenant), eq(emails.preview, isPreview()))
+const ofThisOne = (tenant: string, preview = isPreview()) => and(eq(emails.tenant, tenant), eq(emails.preview, preview))
 
 /**
  * Each of these is sent an email, once the transaction in which this comes
  * about is over. One about the same that nobody has begun to send is about this
  * as well: it says no more than where to read it, so several changes at once are
- * one email.
+ * one email. What nobody did, as a day that has come, is no preview's: it can
+ * share the site's database, and only came by first.
  */
-export const writeTo = async (tx: Pick<Transaction, 'insert' | 'select'>, tenant: string, whom: readonly { sub: string; about: About }[]): Promise<void> => {
+export const writeTo = async (tx: Pick<Transaction, 'insert' | 'select'>, tenant: string, whom: readonly { sub: string; about: About }[], { byItself = false }: { byItself?: boolean } = {}): Promise<void> => {
+  const preview = !byItself && isPreview()
   if (whom.length === 0) return
   // Held on to until this is over, or it could go, and be read, before there is anything of this to see.
   const waiting = await tx
     .select({ sub: emails.sub, about: emails.about })
     .from(emails)
-    .where(and(ofThisOne(tenant), eq(emails.attempts, 0), inArray(emails.sub, [...new Set(whom.map(({ sub }) => sub))])))
+    .where(and(ofThisOne(tenant, preview), eq(emails.attempts, 0), inArray(emails.sub, [...new Set(whom.map(({ sub }) => sub))])))
     .orderBy(emails.id)
     .for('update')
   const more = whom.filter(({ sub, about }) => !waiting.some((one) => one.sub === sub && isDeepStrictEqual(one.about, about)))
-  if (more.length > 0) await tx.insert(emails).values(more.map(({ sub, about }) => ({ tenant, sub, about, preview: isPreview(), nextAt: now, expiresAt: inDays(GIVEN_UP_DAYS) })))
+  if (more.length > 0) await tx.insert(emails).values(more.map(({ sub, about }) => ({ tenant, sub, about, preview, nextAt: now, expiresAt: inDays(GIVEN_UP_DAYS) })))
   looking.wasWritten()
 }
 
@@ -115,13 +117,14 @@ export const sendEmails = async (of: Site): Promise<void> => {
   if (!url) return
   if (gone.length > 0) console.warn(`[members] ${gone.length} emails could not be sent in ${GIVEN_UP_DAYS} days, and are not any more`)
   while (Date.now() < until) {
-    const problems = await Promise.all((await take(tenant)).map((row) => sendOne(site, url, row)))
+    const taken = await take(tenant)
+    const problems = await Promise.all(taken.map((row) => sendOne(site, url, row)))
     const problem = problems.find((one) => one !== undefined)
     if (problem) console.warn('[members] an email has not been sent yet', problem)
     const next = await secondsUntilNext(tenant)
     if (next === null || next > RIGHT_AWAY_S) return
-    // What somebody else is just writing is not to be had yet.
-    if (next > 0 || problem) await wait(Math.max(0.2, next) * 1000)
+    // What somebody else is just writing, or has a hold of, is not to be had yet.
+    if (next > 0 || problem || taken.length === 0) await wait(Math.max(0.2, next) * 1000)
   }
 }
 

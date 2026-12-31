@@ -79,6 +79,7 @@ many members it could not be sent to.
   "kind": "Notice",
   "spec": {
     "idempotencyKey": "draft-7f3a-2",
+    "about": "draft-7f3a",
     "mailbox": "documents",
     "versions": {
       "en": { "subject": "A change to the bylaws", "html": "…", "text": "…" }
@@ -89,17 +90,27 @@ many members it could not be sent to.
 
 It goes to every member who is not on hold. Whom that is is settled as the first request with a
 key comes, and procedure asks again with the same key until it knows what became of it. Nobody
-gets it twice.
+gets it twice. One that is `about` the same thing as an earlier one is in place of it: the emails of
+that one that wait don't go, and nor do the letters that nobody has mailed.
 
 | `status.phase` | |
 | --- | --- |
-| `Sending` | It has yet to be sent to `waiting` of them, which is left out where that isn't known. The delivery service sends to a few at a time |
-| `Sent` | As of `sentAt`, it had been sent to everybody it could be. `unreached` says how many members that leaves out |
+| `Sending` | It has yet to be sent to `waiting` of them, which is left out where that isn't known. The delivery service sends to a few at a time. `letters` says how many of those are letters that somebody is still to print and mail |
+| `Sent` | It had been sent to everybody it could be: by email as of `sentAt`, and by mail on `mailedOn`, where anybody has theirs on paper. `unreached` says how many members that leaves out |
 | `Failed` | It could be sent to nobody. Asked for again, it is another try |
 
-A member whom it can't be sent to is one with no address, or one it has not gone to within a day, so
-that everybody's notice does not wait for them. The day begins again where the delivery service
-could take none of it for three hours, so it doesn't matter how long that was away. The people on
+`sentAt` is when the last email went, and `mailedOn` the day the last letter was mailed, as whoever
+mailed it says. When procedure asks makes no difference.
+
+**Everybody is waited for** until theirs has gone, or can't. A letter waits until somebody has
+mailed it, and the delivery service has it under *To do*. An email that wasn't taken is tried
+again. It becomes a letter after a day where only that member's address doesn't take it, and after
+three where nothing gets through to anybody. After two weeks it goes to
+nobody else. Either way it counts from when the last of those who have it was sent it. The two
+weeks begin again where the delivery service could take none of it for a day, so it doesn't
+matter how long that was away.
+
+A member whom it can't be sent to is one with no address, or one it has not gone to. The people on
 the list of members that [the organization had before](/overview/setting-up) are counted as well,
 for as long as they have no account: nobody here has anywhere to send them anything. Procedure asks
 an officer to tell all of these in another way.
