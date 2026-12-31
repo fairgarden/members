@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.10
+
 ## 0.1.0-alpha.9
 
 - Members are sent emails, where a [delivery service](https://github.com/fairgarden/delivery) is mounted beside this one or `FG_MEMBERS_DELIVERY_URL` names one: that they were let in, that there is an answer to their request or about their dues, that their status or roles changed, by a member, a meeting or the id service, and reminders of hours and dues, which nobody can turn off. Each is in their own language. None says what only some may know: that is on the page it leads to. Migrations `0029_emails` and `0030_notices_by_letter` add the tables for this and what follows ([#40](https://github.com/fairgarden/members/pull/40))
